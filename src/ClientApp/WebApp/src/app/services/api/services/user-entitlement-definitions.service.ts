@@ -17,8 +17,9 @@ export class UserEntitlementDefinitionsService extends BaseService {
    * @param orderBy string
    */
   getPage(keyword: string | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<UserEntitlementDefinitionItemDto>> {
-    const _url = `/api/UserEntitlementDefinitions?Keyword=${keyword ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<UserEntitlementDefinitionItemDto>>('get', _url);
+    const _url = `/api/UserEntitlementDefinitions/filter`;
+    const data = { keyword: keyword ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<UserEntitlementDefinitionItemDto>>('post', _url, data);
   }
   /**
    * create

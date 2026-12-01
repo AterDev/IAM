@@ -24,8 +24,9 @@ export class RolesService extends BaseService {
    * @param orderBy string
    */
   getRoles(name: string | null, startDate: Date | null, endDate: Date | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<RoleItemDto>> {
-    const _url = `/api/Roles?Name=${name ?? ''}&StartDate=${startDate ?? ''}&EndDate=${endDate ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<RoleItemDto>>('get', _url);
+    const _url = `/api/Roles/filter`;
+    const data = { name: name ?? null, startDate: startDate ?? null, endDate: endDate ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<RoleItemDto>>('post', _url, data);
   }
   /**
    * createRole
@@ -107,7 +108,8 @@ export class RolesService extends BaseService {
    * @param orderBy string
    */
   getPermissionTree(id: string, clientId: string | null, clientCode: string | null, type: PermissionType | null, parentId: string | null, keyword: string | null, onlyNonBusiness: boolean | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PermissionTreeNodeDto[]> {
-    const _url = `/api/Roles/${id}/permission-tree?ClientId=${clientId ?? ''}&ClientCode=${clientCode ?? ''}&Type=${type ?? ''}&ParentId=${parentId ?? ''}&Keyword=${keyword ?? ''}&OnlyNonBusiness=${onlyNonBusiness ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PermissionTreeNodeDto[]>('get', _url);
+    const _url = `/api/Roles/${id}/permission-tree`;
+    const data = { clientId: clientId ?? null, clientCode: clientCode ?? null, type: type ?? null, parentId: parentId ?? null, keyword: keyword ?? null, onlyNonBusiness: onlyNonBusiness ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PermissionTreeNodeDto[]>('post', _url, data);
   }
 }

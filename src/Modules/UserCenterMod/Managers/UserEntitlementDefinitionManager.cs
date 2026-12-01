@@ -24,15 +24,15 @@ public class UserEntitlementDefinitionManager(
             .OrderBy(item => item.EntitlementCode);
 
         var count = await query.CountAsync(cancellationToken);
-        var data = await query.Skip((filter.PageIndex - 1) * filter.PageSize)
-            .Take(filter.PageSize)
+        var data = await query.Skip((filter.PageIndex.GetValueOrDefault(1) - 1) * filter.PageSize.GetValueOrDefault(20))
+            .Take(filter.PageSize.GetValueOrDefault(20))
             .ToListAsync(cancellationToken);
 
         return new PageList<UserEntitlementDefinitionItemDto>
         {
             Count = count,
             Data = data.Select(ToItem).ToList(),
-            PageIndex = filter.PageIndex,
+            PageIndex = filter.PageIndex.GetValueOrDefault(1),
         };
     }
 

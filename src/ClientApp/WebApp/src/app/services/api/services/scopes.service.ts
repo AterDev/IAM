@@ -21,8 +21,9 @@ export class ScopesService extends BaseService {
    * @param orderBy string
    */
   getScopes(name: string | null, displayName: string | null, required: boolean | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<ScopeItemDto>> {
-    const _url = `/api/Scopes?Name=${name ?? ''}&DisplayName=${displayName ?? ''}&Required=${required ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<ScopeItemDto>>('get', _url);
+    const _url = `/api/Scopes/filter`;
+    const data = { name: name ?? null, displayName: displayName ?? null, required: required ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<ScopeItemDto>>('post', _url, data);
   }
   /**
    * createScope

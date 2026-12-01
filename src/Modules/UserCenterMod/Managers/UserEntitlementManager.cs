@@ -31,9 +31,9 @@ public class UserEntitlementManager(
         var query = _dbContext.UserEntitlements.Where(item => item.UserId == filter.UserId)
             .OrderBy(item => item.EntitlementDefinition!.EntitlementCode);
         var count = await query.CountAsync(cancellationToken);
-        var data = await query.Include(item => item.EntitlementDefinition).Skip((filter.PageIndex - 1) * filter.PageSize).Take(filter.PageSize)
+        var data = await query.Include(item => item.EntitlementDefinition).Skip((filter.PageIndex.GetValueOrDefault(1) - 1) * filter.PageSize.GetValueOrDefault(20)).Take(filter.PageSize.GetValueOrDefault(20))
             .ToListAsync(cancellationToken);
-        return new PageList<UserEntitlementDetailDto> { Count = count, Data = data.Select(ToDetail).ToList(), PageIndex = filter.PageIndex };
+        return new PageList<UserEntitlementDetailDto> { Count = count, Data = data.Select(ToDetail).ToList(), PageIndex = filter.PageIndex.GetValueOrDefault(1) };
     }
 
     public async Task<UserEntitlementDetailDto?> GetDetailAsync(Guid id, CancellationToken cancellationToken = default)

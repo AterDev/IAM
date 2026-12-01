@@ -26,8 +26,9 @@ export class SecurityService extends BaseService {
    * @param orderBy string
    */
   getSessions(userId: string | null, sessionId: string | null, ipAddress: string | null, isActive: boolean | null, startDate: Date | null, endDate: Date | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<LoginSessionItemDto>> {
-    const _url = `/api/Security/sessions?UserId=${userId ?? ''}&SessionId=${sessionId ?? ''}&IpAddress=${ipAddress ?? ''}&IsActive=${isActive ?? ''}&StartDate=${startDate ?? ''}&EndDate=${endDate ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<LoginSessionItemDto>>('get', _url);
+    const _url = `/api/Security/sessions/filter`;
+    const data = { userId: userId ?? null, sessionId: sessionId ?? null, ipAddress: ipAddress ?? null, isActive: isActive ?? null, startDate: startDate ?? null, endDate: endDate ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<LoginSessionItemDto>>('post', _url, data);
   }
   /**
    * getSessionDetail

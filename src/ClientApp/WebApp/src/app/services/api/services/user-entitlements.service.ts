@@ -18,8 +18,9 @@ export class UserEntitlementsService extends BaseService {
    * @param orderBy string
    */
   getPage(userId: string, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<UserEntitlementDetailDto>> {
-    const _url = `/api/UserEntitlements?UserId=${userId ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<UserEntitlementDetailDto>>('get', _url);
+    const _url = `/api/UserEntitlements/filter`;
+    const data = { userId: userId ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<UserEntitlementDetailDto>>('post', _url, data);
   }
   /**
    * getDetail

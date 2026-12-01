@@ -33,19 +33,19 @@ public class PermissionManager(
         var clientId = await ResolveClientIdAsync(filter.ClientId, filter.ClientCode);
         var query = await BuildFilteredPermissionQueryAsync(filter, clientId);
 
-        query = OrderPermissions(query, filter.OrderBy);
+        query = query.OrderBy(item => item.Code);
 
         var count = await query.CountAsync();
         var data = await query
-            .Skip((filter.PageIndex - 1) * filter.PageSize)
-            .Take(filter.PageSize)
+            .Skip((filter.PageIndex.GetValueOrDefault(1) - 1) * filter.PageSize.GetValueOrDefault(20))
+            .Take(filter.PageSize.GetValueOrDefault(20))
             .ToListAsync();
 
         return new PageList<PermissionItemDto>
         {
             Count = count,
             Data = data.Select(PermissionItemDto.FromEntity).ToList(),
-            PageIndex = filter.PageIndex,
+            PageIndex = filter.PageIndex.GetValueOrDefault(1),
         };
     }
 
@@ -513,34 +513,6 @@ public class PermissionManager(
         }
 
         return query;
-    }
-
-    private static IQueryable<Permission> OrderPermissions(IQueryable<Permission> query, Dictionary<string, bool>? orderBy)
-    {
-        IOrderedQueryable<Permission>? ordered = null;
-        foreach (var (field, ascending) in orderBy ?? [])
-        {
-            ordered = field.ToUpperInvariant() switch
-            {
-                "ID" => AddOrder(item => item.Id, ascending),
-                "CODE" => AddOrder(item => item.Code, ascending),
-                "NAME" => AddOrder(item => item.Name, ascending),
-                "DESCRIPTION" => AddOrder(item => item.Description, ascending),
-                "TYPE" => AddOrder(item => item.Type, ascending),
-                "PATH" => AddOrder(item => item.Path, ascending),
-                "PARENTID" => AddOrder(item => item.ParentId, ascending),
-                "OWNEDCLIENTID" => AddOrder(item => item.OwnedClientId, ascending),
-                "CREATEDTIME" => AddOrder(item => item.CreatedTime, ascending),
-                "UPDATEDTIME" => AddOrder(item => item.UpdatedTime, ascending),
-                _ => ordered,
-            };
-        }
-        return ordered ?? query.OrderBy(item => item.Code);
-
-        IOrderedQueryable<Permission> AddOrder<TKey>(Expression<Func<Permission, TKey>> key, bool ascending) =>
-            ordered is null
-                ? (ascending ? query.OrderBy(key) : query.OrderByDescending(key))
-                : (ascending ? ordered.ThenBy(key) : ordered.ThenByDescending(key));
     }
 
     private static List<string> NormalizePermissionCodes(IEnumerable<string>? permissionCodes)

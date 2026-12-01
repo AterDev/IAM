@@ -10,6 +10,7 @@ public static class ModuleExtensions
     /// </summary>
     public static IHostApplicationBuilder AddUserCenterMod(this IHostApplicationBuilder builder)
     {
+        builder.Services.AddSingleton<Func<DefaultDbContext, CancellationToken, Task>>(InitModule.InitializeAsync);
         builder.AddModServices();
         return builder;
     }

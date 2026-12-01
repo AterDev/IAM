@@ -22,8 +22,9 @@ export class OrganizationsService extends BaseService {
    * @param orderBy string
    */
   getOrganizations(name: string | null, parentId: string | null, level: any | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<OrganizationItemDto>> {
-    const _url = `/api/Organizations?Name=${name ?? ''}&ParentId=${parentId ?? ''}&Level=${level ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<OrganizationItemDto>>('get', _url);
+    const _url = `/api/Organizations/filter`;
+    const data = { name: name ?? null, parentId: parentId ?? null, level: level ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<OrganizationItemDto>>('post', _url, data);
   }
   /**
    * createOrganization
@@ -38,8 +39,9 @@ export class OrganizationsService extends BaseService {
    * @param parentId string
    */
   getTree(parentId: string | null): Observable<OrganizationTreeDto[]> {
-    const _url = `/api/Organizations/tree?parentId=${parentId ?? ''}`;
-    return this.request<OrganizationTreeDto[]>('get', _url);
+    const _url = `/api/Organizations/tree`;
+    const data = { parentId: parentId ?? null };
+    return this.request<OrganizationTreeDto[]>('post', _url, data);
   }
   /**
    * getDetail

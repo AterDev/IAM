@@ -40,7 +40,7 @@ public class OAuthService(
         ArgumentNullException.ThrowIfNull(signingKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(expiresInSeconds);
 
-        RSA rsa = HashCrypto.ImportRsaPrivateKey(signingKey.PrivateKey);
+        using RSA rsa = RSAHelper.ImportPrivateKey(signingKey.PrivateKey);
         try
         {
             var issuedAt = DateTimeOffset.UtcNow;

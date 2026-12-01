@@ -5,12 +5,20 @@ namespace Perigon.AspNetCore.Abstraction;
 /// </summary>
 public interface IEntityBase
 {
-    Guid Id { get; set; }
-    DateTimeOffset CreatedTime { get; }
-    DateTimeOffset UpdatedTime { get; set; }
-    bool IsDeleted { get; set; }
+    Guid Id
+    {
+        get; set;
+    }
+    DateTimeOffset CreatedTime
+    {
+        get;
+    }
+    DateTimeOffset UpdatedTime
+    {
+        get; set;
+    }
+    bool IsDeleted
+    {
+        get; set;
+    }
 }
-
-/// <summary>
-/// entity base interface with tenant support
-/// </summary>

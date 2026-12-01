@@ -51,11 +51,11 @@ public class UserManager(
 
         var count = await query.CountAsync();
         var users = await query.OrderByDescending(item => item.CreatedTime)
-            .Skip((filter.PageIndex - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync();
+            .Skip((filter.PageIndex.GetValueOrDefault(1) - 1) * filter.PageSize.GetValueOrDefault(20)).Take(filter.PageSize.GetValueOrDefault(20)).ToListAsync();
         return new PageList<UserItemDto>
         {
             Count = count,
-            PageIndex = filter.PageIndex,
+            PageIndex = filter.PageIndex.GetValueOrDefault(1),
             Data = users.Select(UserItemDto.FromEntity).ToList(),
         };
     }

@@ -36,7 +36,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
-    <PackageVersion Include="Perigon.PostgreSQL" Version="0.4.0" />
+    <PackageVersion Include="Perigon.PostgreSQL" Version="0.4.3" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
     <PackageVersion Include="Perigon.AspNetCore.SourceGeneration" Version="1.1.5" />
     <!-- Security & Authentication -->

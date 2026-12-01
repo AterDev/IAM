@@ -20,6 +20,7 @@ public class UserContext : IUserContext
     public string? CurrentRole { get; set; }
     public List<string>? Roles { get; set; }
     IReadOnlyList<string>? IUserContext.Roles => Roles;
+    public IReadOnlyList<Guid> RoleIds { get; } = [];
 
     public HttpContext? HttpContext { get; set; }
 
@@ -49,6 +50,10 @@ public class UserContext : IUserContext
             ?? principal?.FindFirstValue(JwtRegisteredClaimNames.Email);
         CurrentRole = principal?.FindFirstValue(ClaimTypes.Role);
         Roles = principal?.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
+        RoleIds = principal?.FindAll(CustomClaimTypes.RoleId)
+            .Select(claim => Guid.TryParse(claim.Value, out var roleId) ? roleId : Guid.Empty)
+            .Where(roleId => roleId != Guid.Empty)
+            .ToArray() ?? [];
 
         if (Roles != null)
         {

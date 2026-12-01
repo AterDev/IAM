@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Perigon.AspNetCore.Utils;
 
@@ -10,26 +11,22 @@ public class SimpleHttp
 
     public SimpleHttp() { }
 
-    /// <summary>
-    /// json post请求
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="url"></param>
-    /// <param name="data"></param>
-    /// <returns></returns>
-    public async Task<T?> PostJsonAsync<T>(string url, object data)
+    /// <summary>Posts a statically described JSON request and reads a statically described response.</summary>
+    public async Task<TResponse?> PostJsonAsync<TRequest, TResponse>(
+        string url,
+        TRequest data,
+        JsonTypeInfo<TRequest> requestTypeInfo,
+        JsonTypeInfo<TResponse> responseTypeInfo)
     {
         client.Timeout = TimeSpan.FromSeconds(5);
-        HttpResponseMessage res = await client.PostAsJsonAsync(url, data);
+        using HttpResponseMessage res = await client.PostAsJsonAsync(url, data, requestTypeInfo);
         if (res.IsSuccessStatusCode)
         {
-            return await res.Content.ReadFromJsonAsync<T>();
+            return await res.Content.ReadFromJsonAsync(responseTypeInfo);
         }
-        else
-        {
-            StatusCode = (int)res.StatusCode;
-            ResponseContent = await res.Content.ReadAsStringAsync();
-            return default;
-        }
+
+        StatusCode = (int)res.StatusCode;
+        ResponseContent = await res.Content.ReadAsStringAsync();
+        return default;
     }
 }

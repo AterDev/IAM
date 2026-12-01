@@ -11,7 +11,11 @@ public static class WebConst
 
     public const string Default = "Default";
     public const string Limited = "Limited";
+
+    /// <summary>令牌相关接口限流策略</summary>
     public const string TokenEndpoint = "TokenEndpoint";
+
+    /// <summary>设备码相关接口限流策略</summary>
     public const string DeviceEndpoint = "DeviceEndpoint";
 
     /// <summary>
@@ -62,7 +66,6 @@ public static class WebConst
     /// <summary>
     /// 枚举缓存
     /// </summary>
-    public const string EnumCacheName = "EnumConfigs";
 
     /// <summary>
     /// 权限缓存前缀
@@ -81,3 +84,4 @@ public static class WebConst
     public const string Authorization = "Authorization";
     public const string AllPlatform = "AllPlatform";
 }
+

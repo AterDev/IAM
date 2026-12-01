@@ -7,9 +7,6 @@ var aspireSetting = AppSettingsHelper.LoadAspireSettings(builder.Configuration);
 var isTesting = builder.Configuration["ASPIRE_ENVIRONMENT"]?.ToLowerInvariant() == "testing";
 var publicOrigin = builder.AddParameter("public-origin");
 
-builder.AddDockerComposeEnvironment("compose")
-    .WithDashboard(enabled: false);
-
 IResourceBuilder<IResourceWithConnectionString>? database = null;
 IResourceBuilder<IResourceWithConnectionString>? cache = null;
 
@@ -25,7 +22,6 @@ if (!string.IsNullOrWhiteSpace(externalCache))
 {
     cache = builder.AddConnectionString(AppConst.Cache);
 }
-
 
 #region containers
 // 未提供外部连接串时，回退到本地容器资源，便于开发环境开箱即用。
@@ -60,21 +56,17 @@ if (cache is null)
 
 #endregion
 
-var migration = builder.AddDotnetProject("MigrationService", "../Services/MigrationService/MigrationService.csproj");
 var apiService = builder.AddDotnetProject("ApiService", "../Services/ApiService/ApiService.csproj")
-    .WaitForCompletion(migration)
     .WithExternalHttpEndpoints();
 
 if (builder.ExecutionContext.IsRunMode)
 {
     var issuer = apiService.GetEndpoint("https");
     apiService.WithEnvironment("Authentication__Issuer", issuer);
-    migration.WithEnvironment("Authentication__Issuer", issuer);
 }
 else
 {
     apiService.WithEnvironment("Authentication__Issuer", publicOrigin);
-    migration.WithEnvironment("Authentication__Issuer", publicOrigin);
 }
 
 var adminApp = builder.AddJavaScriptApp("AdminApp", "../ClientApp/WebApp", "start")
@@ -87,7 +79,6 @@ apiService.PublishWithContainerFiles(adminApp, "./wwwroot");
 if (builder.ExecutionContext.IsRunMode)
 {
     var apiSampleService = builder.AddDotnetProject("ApiSampleService", "../Services/ApiSampleService/ApiSampleService.csproj")
-        .WaitForCompletion(migration)
         .WithReference(apiService)
         .WithEnvironment("Authentication__OAuth__Authority", apiService.GetEndpoint("https"));
 
@@ -109,13 +100,11 @@ if (builder.ExecutionContext.IsRunMode)
 
 if (database != null)
 {
-    migration.WithReference(database).WaitFor(database);
-    apiService.WithReference(database);
+    apiService.WithReference(database).WaitFor(database);
 }
 if (cache != null)
 {
-    migration.WithReference(cache).WaitFor(cache);
-    apiService.WithReference(cache);
+    apiService.WithReference(cache).WaitFor(cache);
 }
 
 builder.Build().Run();

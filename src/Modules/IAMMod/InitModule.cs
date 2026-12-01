@@ -1,34 +1,38 @@
+using EntityFramework.AppDbContext;
 using Microsoft.Extensions.Configuration;
-using Perigon.PostgreSQL.RawSql;
 using Microsoft.Extensions.Hosting;
-using Perigon.AspNetCore.Services;
-using Share.Constants;
+using Microsoft.Extensions.Logging;
+using Perigon.PostgreSQL.RawSql;
 
-namespace IAMMod.Services;
+namespace IAMMod;
 
 /// <summary>
-/// Initializes IAM data after the PostgreSQL schema is ready.
+/// IAM 模块数据初始化，在数据库结构就绪后由宿主调用。
 /// </summary>
-public class InitHostService(
-    IConfiguration configuration,
-    IHostEnvironment hostEnvironment,
-    ILogger<InitHostService> logger
-)
+public static class InitModule
 {
-    /// <summary>
-    /// Applies the initial IAM signing key and seed catalog after migrations.
-    /// This is also called by MigrationService so the API does not race schema setup.
-    /// </summary>
-    public Task SeedAsync(DefaultDbContext dbContext, CancellationToken cancellationToken = default) =>
-        dbContext.TransactionAsync(ct => SeedInTransactionAsync(dbContext, ct), cancellationToken);
+    public static Task InitializeAsync(
+        DefaultDbContext context,
+        IConfiguration configuration,
+        IHostEnvironment hostEnvironment,
+        ILogger logger,
+        CancellationToken cancellationToken = default) =>
+        context.TransactionAsync(
+            ct => SeedInTransactionAsync(context, configuration, hostEnvironment, logger, ct),
+            cancellationToken);
 
-    private async Task SeedInTransactionAsync(DefaultDbContext dbContext, CancellationToken cancellationToken)
+    private static async Task SeedInTransactionAsync(
+        DefaultDbContext context,
+        IConfiguration configuration,
+        IHostEnvironment hostEnvironment,
+        ILogger logger,
+        CancellationToken cancellationToken)
     {
-        // Serialize first-time initialization and roll back the signing key if any seed fails.
-        await dbContext.SqlCommand($"SELECT pg_advisory_xact_lock(hashtextextended({"iam-seed-v1"}, 0))")
+        // 串行化首次初始化；任一环节失败时签名密钥一并回滚。
+        await context.SqlCommand($"SELECT pg_advisory_xact_lock(hashtextextended({"iam-seed-v1"}, 0))")
             .ExecuteAsync(cancellationToken);
         var now = DateTimeOffset.UtcNow;
-        var hasActiveKey = await dbContext.SigningKeys
+        var hasActiveKey = await context.SigningKeys
             .Where(k => k.IsActive && k.ActivationDate <= now && (k.ExpirationDate == null || k.ExpirationDate > now))
             .AnyAsync(cancellationToken);
         if (hasActiveKey)
@@ -37,7 +41,7 @@ public class InitHostService(
         }
 
         logger.LogInformation("No active signing key found, generating initial key...");
-        var (publicKey, privateKey) = HashCrypto.GenerateRsaKeyPair(2048);
+        var (publicKey, privateKey) = RSAHelper.GenerateKeys();
         var signingKey = new SigningKey
         {
             KeyId = Guid.CreateVersion7().ToString(),
@@ -52,29 +56,26 @@ public class InitHostService(
             IsDeleted = false
         };
 
-        await dbContext.SigningKeys.InsertAsync(signingKey, returning: false, cancellationToken: cancellationToken);
+        await context.SigningKeys.InsertAsync(signingKey, returning: false, cancellationToken: cancellationToken);
         logger.LogInformation("Initial signing key generated: {KeyId}", signingKey.KeyId);
-        await SeedOAuthDataAsync(dbContext, cancellationToken);
-        await SeedInitialDataAsync(dbContext, cancellationToken);
-        await SeedPermissionDataAsync(dbContext, cancellationToken);
+        await SeedOAuthDataAsync(context, configuration, hostEnvironment, cancellationToken);
+        await SeedInitialDataAsync(context, logger, cancellationToken);
+        await SeedPermissionDataAsync(context, cancellationToken);
     }
 
-    /// <summary>
-    /// Seed initial data including default admin account
-    /// </summary>
-    private async Task SeedInitialDataAsync(
-        DefaultDbContext dbContext,
-        CancellationToken cancellationToken
-    )
+    private static async Task SeedInitialDataAsync(
+        DefaultDbContext context,
+        ILogger logger,
+        CancellationToken cancellationToken)
     {
         var superAdminRole = await EnsureRoleAsync(
-            dbContext,
+            context,
             WebConst.SuperAdmin,
             "System Administrator Role",
             cancellationToken);
 
         await EnsureRoleAsync(
-            dbContext,
+            context,
             WebConst.AdminUser,
             "System Administrator User Role",
             cancellationToken);
@@ -84,11 +85,12 @@ public class InitHostService(
         var adminEmail = "admin@default.com";
         var normalizedAdminEmail = adminEmail.ToUpperInvariant();
         var adminUser = await FindAdminUserAsync(
-            dbContext,
+            context,
             adminUserName,
             normalizedAdminUserName,
             adminEmail,
             normalizedAdminEmail,
+            logger,
             cancellationToken);
 
         if (adminUser == null)
@@ -111,7 +113,7 @@ public class InitHostService(
                 AccessFailedCount = 0,
             };
 
-            await dbContext.Users.InsertAsync(adminUser, returning: false, cancellationToken: cancellationToken);
+            await context.Users.InsertAsync(adminUser, returning: false, cancellationToken: cancellationToken);
         }
         else
         {
@@ -138,7 +140,7 @@ public class InitHostService(
             if (requiresUpdate)
             {
                 adminUser.UpdatedTime = DateTimeOffset.UtcNow;
-                await dbContext.Users
+                await context.Users
                     .Where(item => item.Id == adminUser.Id)
                     .ExecuteUpdateAsync(update => update
                         .Set(item => item.Email, adminUser.Email)
@@ -149,28 +151,29 @@ public class InitHostService(
             }
         }
 
-        var hasSuperAdminRole = await dbContext.UserRoles.AnyAsync(
+        var hasSuperAdminRole = await context.UserRoles.AnyAsync(
             item => item.UserId == adminUser.Id && item.RoleId == superAdminRole.Id,
             cancellationToken);
 
         if (!hasSuperAdminRole)
         {
-            await dbContext.UserRoles.InsertAsync(
+            await context.UserRoles.InsertAsync(
                 new UserRole { UserId = adminUser.Id, RoleId = superAdminRole.Id },
                 returning: false,
                 cancellationToken: cancellationToken);
         }
     }
 
-    private async Task<User?> FindAdminUserAsync(
-        DefaultDbContext dbContext,
+    private static async Task<User?> FindAdminUserAsync(
+        DefaultDbContext context,
         string adminUserName,
         string normalizedAdminUserName,
         string adminEmail,
         string normalizedAdminEmail,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
-        var adminUser = await dbContext.Users
+        var adminUser = await context.Users
             .Where(u => u.NormalizedEmail == normalizedAdminEmail)
             .OrderBy(u => u.CreatedTime)
             .ThenBy(u => u.Id)
@@ -181,7 +184,7 @@ public class InitHostService(
             return adminUser;
         }
 
-        adminUser = await dbContext.Users
+        adminUser = await context.Users
             .Where(u => u.Email == adminEmail || (u.Email != null && u.Email.ToUpper() == normalizedAdminEmail))
             .OrderBy(u => u.CreatedTime)
             .ThenBy(u => u.Id)
@@ -192,7 +195,7 @@ public class InitHostService(
             return adminUser;
         }
 
-        var legacyAdminCandidates = await dbContext.Users
+        var legacyAdminCandidates = await context.Users
             .Where(u => u.NormalizedUserName == normalizedAdminUserName || u.UserName == adminUserName)
             .OrderBy(u => u.CreatedTime)
             .ThenBy(u => u.Id)
@@ -215,15 +218,12 @@ public class InitHostService(
         return null;
     }
 
-    /// <summary>
-    /// Seed OAuth/OIDC initial data including default clients and scopes
-    /// </summary>
-    private async Task SeedOAuthDataAsync(
-        DefaultDbContext dbContext,
-        CancellationToken cancellationToken
-    )
+    private static async Task SeedOAuthDataAsync(
+        DefaultDbContext context,
+        IConfiguration configuration,
+        IHostEnvironment hostEnvironment,
+        CancellationToken cancellationToken)
     {
-        // Create default scopes
         var defaultScopes = new List<(string Name, string DisplayName, string Description, bool Required)>
         {
             ("openid", "OpenID", "OpenID Connect身份认证", true),
@@ -235,11 +235,7 @@ public class InitHostService(
 
         foreach (var (name, displayName, description, required) in defaultScopes)
         {
-            var scopeExists = await dbContext.ApiScopes.AnyAsync(
-                s => s.Name == name,
-                cancellationToken
-            );
-
+            var scopeExists = await context.ApiScopes.AnyAsync(s => s.Name == name, cancellationToken);
             if (!scopeExists)
             {
                 var scope = new ApiScope
@@ -250,16 +246,13 @@ public class InitHostService(
                     Required = required,
                     Emphasize = required
                 };
-
-                await dbContext.ApiScopes.InsertAsync(scope, returning: false, cancellationToken: cancellationToken);
+                await context.ApiScopes.InsertAsync(scope, returning: false, cancellationToken: cancellationToken);
             }
         }
 
-        // add default API resource
-        var defaultResource = await dbContext.ApiResources.FirstOrDefaultAsync(
+        var defaultResource = await context.ApiResources.FirstOrDefaultAsync(
             r => r.Name == "SampleAPI",
-            cancellationToken
-        );
+            cancellationToken);
         if (defaultResource == null)
         {
             defaultResource = new ApiResource
@@ -268,24 +261,21 @@ public class InitHostService(
                 DisplayName = "SampleAPI",
                 Description = "示例API资源",
             };
-            await dbContext.ApiResources.InsertAsync(defaultResource, returning: false, cancellationToken: cancellationToken);
+            await context.ApiResources.InsertAsync(defaultResource, returning: false, cancellationToken: cancellationToken);
         }
 
-        // Get all scopes for client assignment
-        var openidScope = await dbContext.ApiScopes.FirstAsync(s => s.Name == "openid", cancellationToken);
-        var profileScope = await dbContext.ApiScopes.FirstAsync(s => s.Name == "profile", cancellationToken);
-        var emailScope = await dbContext.ApiScopes.FirstAsync(s => s.Name == "email", cancellationToken);
-        var offlineAccessScope = await dbContext.ApiScopes.FirstAsync(s => s.Name == "offline_access", cancellationToken);
-        var sampleApiScope = await dbContext.ApiScopes.FirstAsync(s => s.Name == "SampleAPI", cancellationToken);
+        var openidScope = await context.ApiScopes.FirstAsync(s => s.Name == "openid", cancellationToken);
+        var profileScope = await context.ApiScopes.FirstAsync(s => s.Name == "profile", cancellationToken);
+        var emailScope = await context.ApiScopes.FirstAsync(s => s.Name == "email", cancellationToken);
+        var offlineAccessScope = await context.ApiScopes.FirstAsync(s => s.Name == "offline_access", cancellationToken);
+        var sampleApiScope = await context.ApiScopes.FirstAsync(s => s.Name == "SampleAPI", cancellationToken);
 
-        // Create AdminWebClient for IAM management portal
         var adminWebClientId = "AdminWebClient";
-        var adminWebClientRedirectUris = GetAdminWebClientRedirectUris();
-        var adminWebClientPostLogoutRedirectUris = GetAdminWebClientPostLogoutRedirectUris();
-        var adminWebClientExists = await dbContext.Clients.AnyAsync(
+        var adminWebClientRedirectUris = GetAdminWebClientRedirectUris(configuration, hostEnvironment);
+        var adminWebClientPostLogoutRedirectUris = GetAdminWebClientPostLogoutRedirectUris(configuration, hostEnvironment);
+        var adminWebClientExists = await context.Clients.AnyAsync(
             c => c.ClientIdentifier == adminWebClientId,
-            cancellationToken
-        );
+            cancellationToken);
 
         if (!adminWebClientExists)
         {
@@ -302,7 +292,7 @@ public class InitHostService(
                 PostLogoutRedirectUris = [.. adminWebClientPostLogoutRedirectUris],
             };
 
-            await dbContext.Clients.InsertAsync(adminWebClient, returning: false, cancellationToken: cancellationToken);
+            await context.Clients.InsertAsync(adminWebClient, returning: false, cancellationToken: cancellationToken);
 
             var adminWebClientScopes = new[]
             {
@@ -311,11 +301,13 @@ public class InitHostService(
                 new ClientScope { ClientId = adminWebClient.Id, ScopeId = emailScope.Id },
                 new ClientScope { ClientId = adminWebClient.Id, ScopeId = offlineAccessScope.Id }
             };
-            await dbContext.ClientScopes.BulkInsertAsync(adminWebClientScopes, cancellationToken: cancellationToken);
+            await context.ClientScopes.BulkInsertAsync(adminWebClientScopes, cancellationToken: cancellationToken);
         }
         else
         {
-            var adminWebClient = await dbContext.Clients.FirstAsync(c => c.ClientIdentifier == adminWebClientId, cancellationToken);
+            var adminWebClient = await context.Clients.FirstAsync(
+                c => c.ClientIdentifier == adminWebClientId,
+                cancellationToken);
             var updated = false;
 
             foreach (var redirectUri in adminWebClientRedirectUris)
@@ -338,7 +330,7 @@ public class InitHostService(
 
             if (updated)
             {
-                await dbContext.Clients
+                await context.Clients
                     .Where(item => item.Id == adminWebClient.Id)
                     .ExecuteUpdateAsync(update => update
                         .Set(item => item.RedirectUriValues, adminWebClient.RedirectUriValues)
@@ -346,7 +338,7 @@ public class InitHostService(
                         cancellationToken: cancellationToken);
             }
 
-            var existingAdminWebScopeIds = await dbContext.ClientScopes
+            var existingAdminWebScopeIds = await context.ClientScopes
                 .Where(cs => cs.ClientId == adminWebClient.Id)
                 .Select(cs => cs.ScopeId)
                 .ToScalarListAsync(cancellationToken);
@@ -366,11 +358,10 @@ public class InitHostService(
 
             if (missingAdminWebScopes.Count > 0)
             {
-                await dbContext.ClientScopes.BulkInsertAsync(missingAdminWebScopes, cancellationToken: cancellationToken);
+                await context.ClientScopes.BulkInsertAsync(missingAdminWebScopes, cancellationToken: cancellationToken);
             }
         }
 
-        // Create FrontSampleClient for sample frontend application
         var frontSampleClientId = "FrontSampleClient";
         var frontSampleClientRedirectUris = new[]
         {
@@ -384,10 +375,9 @@ public class InitHostService(
             "http://localhost:4201",
             "https://localhost:4201"
         };
-        var frontSampleClientExists = await dbContext.Clients.AnyAsync(
+        var frontSampleClientExists = await context.Clients.AnyAsync(
             c => c.ClientIdentifier == frontSampleClientId,
-            cancellationToken
-        );
+            cancellationToken);
 
         if (!frontSampleClientExists)
         {
@@ -404,7 +394,7 @@ public class InitHostService(
                 PostLogoutRedirectUris = [.. frontSampleClientPostLogoutRedirectUris],
             };
 
-            await dbContext.Clients.InsertAsync(frontSampleClient, returning: false, cancellationToken: cancellationToken);
+            await context.Clients.InsertAsync(frontSampleClient, returning: false, cancellationToken: cancellationToken);
 
             var frontSampleClientScopes = new[]
             {
@@ -418,12 +408,14 @@ public class InitHostService(
             {
                 new ClientResource { ClientId = frontSampleClient.Id, ApiResourceId = defaultResource.Id }
             };
-            await dbContext.ClientResources.BulkInsertAsync(frontSampleClientResources, cancellationToken: cancellationToken);
-            await dbContext.ClientScopes.BulkInsertAsync(frontSampleClientScopes, cancellationToken: cancellationToken);
+            await context.ClientResources.BulkInsertAsync(frontSampleClientResources, cancellationToken: cancellationToken);
+            await context.ClientScopes.BulkInsertAsync(frontSampleClientScopes, cancellationToken: cancellationToken);
         }
         else
         {
-            var frontSampleClient = await dbContext.Clients.FirstAsync(c => c.ClientIdentifier == frontSampleClientId, cancellationToken);
+            var frontSampleClient = await context.Clients.FirstAsync(
+                c => c.ClientIdentifier == frontSampleClientId,
+                cancellationToken);
             var updated = false;
 
             foreach (var redirectUri in frontSampleClientRedirectUris)
@@ -446,7 +438,7 @@ public class InitHostService(
 
             if (updated)
             {
-                await dbContext.Clients
+                await context.Clients
                     .Where(item => item.Id == frontSampleClient.Id)
                     .ExecuteUpdateAsync(update => update
                         .Set(item => item.RedirectUriValues, frontSampleClient.RedirectUriValues)
@@ -454,7 +446,7 @@ public class InitHostService(
                         cancellationToken: cancellationToken);
             }
 
-            var existingFrontSampleScopeIds = await dbContext.ClientScopes
+            var existingFrontSampleScopeIds = await context.ClientScopes
                 .Where(cs => cs.ClientId == frontSampleClient.Id)
                 .Select(cs => cs.ScopeId)
                 .ToScalarListAsync(cancellationToken);
@@ -475,36 +467,27 @@ public class InitHostService(
 
             if (missingFrontSampleScopes.Count > 0)
             {
-                await dbContext.ClientScopes.BulkInsertAsync(missingFrontSampleScopes, cancellationToken: cancellationToken);
-                updated = true;
+                await context.ClientScopes.BulkInsertAsync(missingFrontSampleScopes, cancellationToken: cancellationToken);
             }
 
-            var hasDefaultResource = await dbContext.ClientResources.AnyAsync(
+            var hasDefaultResource = await context.ClientResources.AnyAsync(
                 cr => cr.ClientId == frontSampleClient.Id && cr.ApiResourceId == defaultResource.Id,
                 cancellationToken);
 
             if (!hasDefaultResource)
             {
-                await dbContext.ClientResources.InsertAsync(new ClientResource
+                await context.ClientResources.InsertAsync(new ClientResource
                 {
                     ClientId = frontSampleClient.Id,
                     ApiResourceId = defaultResource.Id,
                 }, returning: false, cancellationToken: cancellationToken);
-                updated = true;
-            }
-
-            if (updated)
-            {
-                // Perigon commands execute immediately.
             }
         }
 
-        // Create ApiClient for backend API services
         var apiClientId = "ApiService";
-        var apiClientExists = await dbContext.Set<Client>().AnyAsync(
+        var apiClientExists = await context.Set<Client>().AnyAsync(
             c => c.ClientIdentifier == apiClientId,
-            cancellationToken
-        );
+            cancellationToken);
 
         if (!apiClientExists)
         {
@@ -523,9 +506,8 @@ public class InitHostService(
                 ConsentType = ConsentType.Implicit,
             };
 
-            await dbContext.Clients.InsertAsync(apiClient, returning: false, cancellationToken: cancellationToken);
+            await context.Clients.InsertAsync(apiClient, returning: false, cancellationToken: cancellationToken);
 
-            // Assign scopes to ApiClient
             var apiClientScopes = new[]
             {
                 new ClientScope { ClientId = apiClient.Id, ScopeId = openidScope.Id },
@@ -537,13 +519,15 @@ public class InitHostService(
                 new ClientResource { ClientId = apiClient.Id, ApiResourceId = defaultResource.Id }
             };
 
-            await dbContext.ClientScopes.BulkInsertAsync(apiClientScopes, cancellationToken: cancellationToken);
-            await dbContext.ClientResources.BulkInsertAsync(apiClientResources, cancellationToken: cancellationToken);
+            await context.ClientScopes.BulkInsertAsync(apiClientScopes, cancellationToken: cancellationToken);
+            await context.ClientResources.BulkInsertAsync(apiClientResources, cancellationToken: cancellationToken);
         }
         else
         {
-            var apiClient = await dbContext.Clients.FirstAsync(c => c.ClientIdentifier == apiClientId, cancellationToken);
-            var existingApiClientScopeIds = await dbContext.ClientScopes
+            var apiClient = await context.Clients.FirstAsync(
+                c => c.ClientIdentifier == apiClientId,
+                cancellationToken);
+            var existingApiClientScopeIds = await context.ClientScopes
                 .Where(cs => cs.ClientId == apiClient.Id)
                 .Select(cs => cs.ScopeId)
                 .ToScalarListAsync(cancellationToken);
@@ -561,31 +545,29 @@ public class InitHostService(
 
             if (missingApiClientScopes.Count > 0)
             {
-                await dbContext.ClientScopes.BulkInsertAsync(missingApiClientScopes, cancellationToken: cancellationToken);
+                await context.ClientScopes.BulkInsertAsync(missingApiClientScopes, cancellationToken: cancellationToken);
             }
 
-            var hasDefaultResource = await dbContext.ClientResources.AnyAsync(
+            var hasDefaultResource = await context.ClientResources.AnyAsync(
                 cr => cr.ClientId == apiClient.Id && cr.ApiResourceId == defaultResource.Id,
                 cancellationToken);
 
             if (!hasDefaultResource)
             {
-                await dbContext.ClientResources.InsertAsync(new ClientResource
+                await context.ClientResources.InsertAsync(new ClientResource
                 {
                     ClientId = apiClient.Id,
                     ApiResourceId = defaultResource.Id,
                 }, returning: false, cancellationToken: cancellationToken);
             }
         }
-
     }
 
-    /// <summary>
-    /// Seed the unified permission model and assign default admin permissions.
-    /// </summary>
-    private async Task SeedPermissionDataAsync(DefaultDbContext dbContext, CancellationToken cancellationToken)
+    private static async Task SeedPermissionDataAsync(
+        DefaultDbContext context,
+        CancellationToken cancellationToken)
     {
-        var adminClient = await dbContext.Clients
+        var adminClient = await context.Clients
             .FirstAsync(item => item.ClientIdentifier == PermissionSeedCatalog.AdminWebClientCode, cancellationToken);
 
         var seededPermissions = new Dictionary<string, Permission>(StringComparer.Ordinal);
@@ -593,56 +575,56 @@ public class InitHostService(
         foreach (var rootSeed in PermissionSeedCatalog.AdminWebMenuPermissions)
         {
             await UpsertPermissionSeedAsync(
-                dbContext,
-                seed: rootSeed,
-                ownerClientId: adminClient.Id,
-                attachToClientId: adminClient.Id,
-                parent: null,
-                lookup: seededPermissions,
-                cancellationToken: cancellationToken);
+                context,
+                rootSeed,
+                adminClient.Id,
+                adminClient.Id,
+                null,
+                seededPermissions,
+                cancellationToken);
         }
 
         foreach (var businessSeed in PermissionSeedCatalog.DefaultBusinessPermissions)
         {
             await UpsertPermissionSeedAsync(
-                dbContext,
-                seed: businessSeed,
-                ownerClientId: null,
-                attachToClientId: adminClient.Id,
-                parent: null,
-                lookup: seededPermissions,
-                cancellationToken: cancellationToken);
+                context,
+                businessSeed,
+                null,
+                adminClient.Id,
+                null,
+                seededPermissions,
+                cancellationToken);
         }
 
-
-        var adminRoleIds = await dbContext.Roles
+        var adminRoleIds = await context.Roles
             .Where(item => item.Name == WebConst.SuperAdmin || item.Name == WebConst.AdminUser)
             .Select(item => item.Id)
             .ToScalarListAsync(cancellationToken);
 
-        var allPermissionIds = await dbContext.Permissions
+        var allPermissionIds = await context.Permissions
             .Select(item => item.Id)
             .ToScalarListAsync(cancellationToken);
 
         foreach (var roleId in adminRoleIds)
         {
-            await dbContext.RolePermissions
+            await context.RolePermissions
                 .Where(item => item.RoleId == roleId)
                 .ExecuteDeleteAsync(cancellationToken: cancellationToken);
 
             if (allPermissionIds.Count > 0)
             {
-                await dbContext.RolePermissions.BulkInsertAsync(allPermissionIds.Select(permissionId => new RolePermission
+                await context.RolePermissions.BulkInsertAsync(allPermissionIds.Select(permissionId => new RolePermission
                 {
                     RoleId = roleId,
                     PermissionId = permissionId,
                 }), cancellationToken: cancellationToken);
             }
         }
-
     }
 
-    private IReadOnlyList<string> GetAdminWebClientRedirectUris()
+    private static IReadOnlyList<string> GetAdminWebClientRedirectUris(
+        IConfiguration configuration,
+        IHostEnvironment hostEnvironment)
     {
         if (hostEnvironment.IsDevelopment())
         {
@@ -655,7 +637,7 @@ public class InitHostService(
             };
         }
 
-        var baseOrigin = ResolveAdminWebClientBaseOrigin();
+        var baseOrigin = ResolveAdminWebClientBaseOrigin(configuration);
         return new[]
         {
             baseOrigin,
@@ -663,7 +645,9 @@ public class InitHostService(
         };
     }
 
-    private IReadOnlyList<string> GetAdminWebClientPostLogoutRedirectUris()
+    private static IReadOnlyList<string> GetAdminWebClientPostLogoutRedirectUris(
+        IConfiguration configuration,
+        IHostEnvironment hostEnvironment)
     {
         if (hostEnvironment.IsDevelopment())
         {
@@ -674,11 +658,11 @@ public class InitHostService(
             };
         }
 
-        var baseOrigin = ResolveAdminWebClientBaseOrigin();
+        var baseOrigin = ResolveAdminWebClientBaseOrigin(configuration);
         return new[] { baseOrigin };
     }
 
-    private string ResolveAdminWebClientBaseOrigin()
+    private static string ResolveAdminWebClientBaseOrigin(IConfiguration configuration)
     {
         var configuredOrigin = configuration["Authentication:Issuer"]
             ?? configuration["Authentication:PublicOrigin"];
@@ -719,13 +703,13 @@ public class InitHostService(
     }
 
     private static async Task<Role> EnsureRoleAsync(
-        DefaultDbContext dbContext,
+        DefaultDbContext context,
         string roleName,
         string description,
         CancellationToken cancellationToken)
     {
         var normalizedRoleName = roleName.ToUpperInvariant();
-        var role = await dbContext.Roles.FirstOrDefaultAsync(
+        var role = await context.Roles.FirstOrDefaultAsync(
             item => item.NormalizedName == normalizedRoleName,
             cancellationToken);
 
@@ -742,12 +726,12 @@ public class InitHostService(
             ConcurrencyStamp = Guid.NewGuid().ToString(),
         };
 
-        await dbContext.Roles.InsertAsync(role, returning: false, cancellationToken: cancellationToken);
+        await context.Roles.InsertAsync(role, returning: false, cancellationToken: cancellationToken);
         return role;
     }
 
     private static async Task<Permission> UpsertPermissionSeedAsync(
-        DefaultDbContext dbContext,
+        DefaultDbContext context,
         PermissionSeedDefinition seed,
         Guid? ownerClientId,
         Guid? attachToClientId,
@@ -758,9 +742,8 @@ public class InitHostService(
         var isNewPermission = false;
         if (!lookup.TryGetValue(seed.Code, out var permission))
         {
-            var existingPermission = await dbContext.Permissions
-                .FirstOrDefaultAsync(item => item.Code == seed.Code, cancellationToken)
-                ;
+            var existingPermission = await context.Permissions
+                .FirstOrDefaultAsync(item => item.Code == seed.Code, cancellationToken);
             permission = existingPermission ?? new Permission { Code = seed.Code, Name = seed.Name };
             isNewPermission = existingPermission is null;
 
@@ -768,7 +751,7 @@ public class InitHostService(
             if (isNewPermission)
             {
                 permission.Id = Guid.CreateVersion7();
-                await dbContext.Permissions.InsertAsync(permission, returning: false, cancellationToken);
+                await context.Permissions.InsertAsync(permission, returning: false, cancellationToken);
             }
         }
 
@@ -782,7 +765,7 @@ public class InitHostService(
         permission.IsDeleted = false;
         if (!isNewPermission)
         {
-            await dbContext.Permissions
+            await context.Permissions
                 .Where(item => item.Id == permission.Id)
                 .ExecuteUpdateAsync(update => update
                     .Set(item => item.Name, permission.Name)
@@ -795,11 +778,11 @@ public class InitHostService(
                     cancellationToken: cancellationToken);
         }
 
-        if (attachToClientId.HasValue && !await dbContext.ClientPermissions
+        if (attachToClientId.HasValue && !await context.ClientPermissions
             .Where(item => item.ClientId == attachToClientId && item.PermissionId == permission.Id)
             .AnyAsync(cancellationToken))
         {
-            await dbContext.ClientPermissions.InsertAsync(new ClientPermission
+            await context.ClientPermissions.InsertAsync(new ClientPermission
             {
                 ClientId = attachToClientId.Value,
                 PermissionId = permission.Id,
@@ -809,7 +792,7 @@ public class InitHostService(
         foreach (var child in seed.Children)
         {
             await UpsertPermissionSeedAsync(
-                dbContext,
+                context,
                 child,
                 ownerClientId,
                 attachToClientId,

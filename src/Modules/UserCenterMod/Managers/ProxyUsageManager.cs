@@ -84,13 +84,13 @@ public class ProxyUsageManager(
         var query = _dbSet.Where(item => item.UserId == userId);
         var count = await query.CountAsync(cancellationToken);
         var usage = await query.OrderByDescending(item => item.Date)
-            .Skip((filter.PageIndex - 1) * filter.PageSize)
-            .Take(filter.PageSize)
+            .Skip((filter.PageIndex.GetValueOrDefault(1) - 1) * filter.PageSize.GetValueOrDefault(20))
+            .Take(filter.PageSize.GetValueOrDefault(20))
             .ToListAsync(cancellationToken);
         return new PageList<ProxyUsageItemDto>
         {
             Count = count,
-            PageIndex = filter.PageIndex,
+            PageIndex = filter.PageIndex.GetValueOrDefault(1),
             Data = usage.Select(item => new ProxyUsageItemDto
             {
                 Id = item.Id,

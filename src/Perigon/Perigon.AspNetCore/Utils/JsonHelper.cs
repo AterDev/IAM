@@ -3,7 +3,9 @@
 // Author: Ater Team
 // Description: Provides utility methods for common operations on JsonElement and JsonNode, supporting multi-level path access and node CRUD.
 // -----------------------------------------------------------------------------
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Perigon.AspNetCore.Utils;
 
@@ -95,14 +97,8 @@ public class JsonHelper
         return node?.ValueKind == JsonValueKind.Number ? node.Value.GetInt32() : null;
     }
 
-    /// <summary>
-    /// Add or update a JsonNode at the specified multi-level path.
-    /// </summary>
-    /// <param name="root">The root node.</param>
-    /// <param name="keyPath">Dot-separated multi-level path.</param>
-    /// <param name="newValue">The new value to set.</param>
-    /// <exception cref="ArgumentNullException">Thrown if root is null.</exception>
-    public static void AddOrUpdateJsonNode(JsonNode root, string keyPath, object? newValue)
+    /// <summary>Adds or updates a node using compile-time JSON metadata.</summary>
+    public static void AddOrUpdateJsonNode<T>(JsonNode root, string keyPath, T newValue, JsonTypeInfo<T> typeInfo)
     {
         ArgumentNullException.ThrowIfNull(root, nameof(root));
         var paths = keyPath.Split('.');
@@ -120,7 +116,7 @@ public class JsonHelper
                 current = newNode;
             }
         }
-        current[paths[^1]] = JsonValue.Create(newValue);
+        current[paths[^1]] = JsonSerializer.SerializeToNode(newValue, typeInfo);
     }
 
     /// <summary>

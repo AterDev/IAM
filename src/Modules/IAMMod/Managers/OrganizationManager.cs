@@ -30,8 +30,8 @@ public class OrganizationManager(
 
         var count = await query.CountAsync();
         var rows = await query.OrderByDescending(item => item.CreatedTime)
-            .Skip((filter.PageIndex - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync();
-        return new PageList<OrganizationItemDto> { Count = count, PageIndex = filter.PageIndex, Data = rows.Select(OrganizationItemDto.FromEntity).ToList() };
+            .Skip((filter.PageIndex.GetValueOrDefault(1) - 1) * filter.PageSize.GetValueOrDefault(20)).Take(filter.PageSize.GetValueOrDefault(20)).ToListAsync();
+        return new PageList<OrganizationItemDto> { Count = count, PageIndex = filter.PageIndex.GetValueOrDefault(1), Data = rows.Select(OrganizationItemDto.FromEntity).ToList() };
     }
 
     /// <summary>

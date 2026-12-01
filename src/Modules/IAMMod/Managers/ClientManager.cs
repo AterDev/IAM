@@ -39,14 +39,14 @@ public class ClientManager(
         var ordered = Queryable.OrderByDescending(item => item.CreatedTime);
         var count = await ordered.CountAsync();
         var clients = await ordered
-            .Skip((filter.PageIndex - 1) * filter.PageSize)
-            .Take(filter.PageSize)
+            .Skip((filter.PageIndex.GetValueOrDefault(1) - 1) * filter.PageSize.GetValueOrDefault(20))
+            .Take(filter.PageSize.GetValueOrDefault(20))
             .ToListAsync();
         ResetQuery();
         return new PageList<ClientItemDto>
         {
             Count = count,
-            PageIndex = filter.PageIndex,
+            PageIndex = filter.PageIndex.GetValueOrDefault(1),
             Data = clients.Select(item => new ClientItemDto
             {
                 Id = item.Id,

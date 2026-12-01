@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
 namespace Perigon.AspNetCore.Services;
@@ -8,11 +9,31 @@ namespace Perigon.AspNetCore.Services;
 /// </summary>
 public class CacheService(
     HybridCache cache,
+    IMemoryCache memory,
     IOptions<CacheOption> options,
     IOptions<ComponentOption> component
 )
 {
-    //public HybridCache Cache { get; init; } = cache;
+
+    public void SetMemory<T>(string key, T data, TimeSpan? timeSpan = null)
+    {
+        timeSpan ??= TimeSpan.FromHours(2);
+        memory.Set(key, data, timeSpan.Value);
+    }
+
+    public T? GetMemory<T>(string key)
+    {
+        return memory.TryGetValue<T>(key, out var value) ? value : default;
+    }
+
+    /// <summary>
+    /// Removes an entry from the local memory cache.
+    /// </summary>
+    public void RemoveMemory(string key)
+    {
+        memory.Remove(key);
+    }
+
 
     /// <summary>
     /// 缓存存储
@@ -42,8 +63,18 @@ public class CacheService(
     )
     {
         var cacheOption = options.Value;
-        var cacheOptions = GetCacheEntryOptions(expiration, localExpiration, flags);
-        await cache.SetAsync(key, data, cacheOptions);
+        var entryOption = new HybridCacheEntryOptions()
+        {
+            Expiration = expiration.HasValue
+                ? TimeSpan.FromSeconds(expiration.Value)
+                : TimeSpan.FromMinutes(cacheOption.Expiration),
+            Flags = flags ?? GetGlobalCacheFlags(cacheOption),
+            LocalCacheExpiration = localExpiration.HasValue
+                ? TimeSpan.FromMinutes(localExpiration.Value)
+                : TimeSpan.FromMinutes(cacheOption.LocalCacheExpiration),
+        };
+
+        await cache.SetAsync(key, data, entryOption);
     }
 
     /// <summary>
@@ -72,58 +103,43 @@ public class CacheService(
         return cachedValue;
     }
 
+    /// <summary>
+    /// 读穿缓存并按指定过期时间写入。
+    /// </summary>
+    public async Task<T> GetOrCreateWithExpirationAsync<T>(
+        string key,
+        Func<CancellationToken, ValueTask<T>> factory,
+        int? expiration = null,
+        int? localExpiration = null,
+        CancellationToken cancellation = default
+    )
+    {
+        var cacheOption = options.Value;
+        var entryOption = new HybridCacheEntryOptions
+        {
+            Expiration = expiration.HasValue
+                ? TimeSpan.FromSeconds(expiration.Value)
+                : TimeSpan.FromMinutes(cacheOption.Expiration),
+            LocalCacheExpiration = localExpiration.HasValue
+                ? TimeSpan.FromMinutes(localExpiration.Value)
+                : TimeSpan.FromMinutes(cacheOption.LocalCacheExpiration),
+            Flags = GetGlobalCacheFlags(cacheOption),
+        };
+        return await cache.GetOrCreateAsync(key, factory, entryOption, cancellationToken: cancellation);
+    }
+
     public async Task<T> GetOrCreateAsync<T>(
         string key,
         Func<CancellationToken, ValueTask<T>> factory,
         CancellationToken cancellation = default
     )
     {
-        var cacheOptions = GetCacheEntryOptions();
         var cachedValue = await cache.GetOrCreateAsync(
             key,
             factory,
-            cacheOptions,
             cancellationToken: cancellation
         );
         return cachedValue;
-    }
-
-    public async Task<T> GetOrCreateWithExpirationAsync<T>(
-        string key,
-        Func<CancellationToken, ValueTask<T>> factory,
-        int? expiration = null,
-        int? localExpiration = null,
-        HybridCacheEntryFlags? flags = null,
-        CancellationToken cancellation = default
-    )
-    {
-        var cacheOptions = GetCacheEntryOptions(expiration, localExpiration, flags);
-        var cachedValue = await cache.GetOrCreateAsync(
-            key,
-            factory,
-            cacheOptions,
-            cancellationToken: cancellation
-        );
-        return cachedValue;
-    }
-
-    private HybridCacheEntryOptions GetCacheEntryOptions(
-        int? expiration = null,
-        int? localExpiration = null,
-        HybridCacheEntryFlags? flags = null
-    )
-    {
-        var cacheOption = options.Value;
-        return new HybridCacheEntryOptions()
-        {
-            Expiration = expiration.HasValue
-                ? TimeSpan.FromSeconds(expiration.Value)
-                : TimeSpan.FromMinutes(cacheOption.Expiration),
-            Flags = flags ?? GetGlobalCacheFlags(cacheOption),
-            LocalCacheExpiration = localExpiration.HasValue
-                ? TimeSpan.FromMinutes(localExpiration.Value)
-                : TimeSpan.FromMinutes(cacheOption.LocalCacheExpiration),
-        };
     }
 
     private HybridCacheEntryFlags GetGlobalCacheFlags(CacheOption cacheOption)

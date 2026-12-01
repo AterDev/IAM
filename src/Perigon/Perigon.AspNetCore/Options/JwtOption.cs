@@ -1,11 +1,22 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Perigon.AspNetCore.Options;
 
 public class JwtOption
 {
     public const string ConfigPath = "Authentication:Jwt";
 
-    public string ValidAudiences { get; set; } = string.Empty;
-    public string Sign { get; set; } = string.Empty;
+    [SetsRequiredMembers]
+    public JwtOption()
+    {
+        ValidAudiences = string.Empty;
+        ValidIssuer = string.Empty;
+        Sign = string.Empty;
+    }
+
+    public required string ValidAudiences { get; set; }
+    public required string ValidIssuer { get; set; }
+    public required string Sign { get; set; }
 
     /// <summary>
     /// 过期时间:秒

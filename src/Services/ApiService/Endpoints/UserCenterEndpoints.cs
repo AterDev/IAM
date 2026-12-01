@@ -12,7 +12,7 @@ public sealed class UserCenterEndpoints : RestEndpointBase
             .AllowAnonymous();
         group.MapPost("/login", Login).WithName("UserCenter_Login");
         group.MapPost("/proxyUsage", AddProxyUsage).WithName("UserCenter_AddProxyUsage");
-        group.MapGet("/proxyUsage", GetProxyUsage).WithName("UserCenter_GetProxyUsage");
+        group.MapPost("/proxyUsage/filter", GetProxyUsage).WithName("UserCenter_GetProxyUsage");
         group.MapGet("/GetEntitlement", GetEntitlement).WithName("UserCenter_GetEntitlement");
     }
 
@@ -39,10 +39,7 @@ public sealed class UserCenterEndpoints : RestEndpointBase
 
     private static async Task<ApiResult<PageList<ProxyUsageItemDto>>> GetProxyUsage(
         HttpContext context,
-        [AsParameters] ProxyUsageFilterDto filter,
-        int? pageIndex,
-        int? pageSize,
-        string? orderBy,
+        ProxyUsageFilterDto filter,
         UserCenterManager manager,
         ProxyUsageManager proxyUsageManager,
         CancellationToken cancellationToken)
@@ -52,7 +49,7 @@ public sealed class UserCenterEndpoints : RestEndpointBase
         {
             return TypedResults.Unauthorized();
         }
-        return await proxyUsageManager.GetProxyUsagePageAsync(tokenUser.UserId, FilterQuery.Apply(filter, pageIndex, pageSize, orderBy), cancellationToken);
+        return await proxyUsageManager.GetProxyUsagePageAsync(tokenUser.UserId, filter, cancellationToken);
     }
 
     private static async Task<ApiResult<UserEntitlementDetailDto>> GetEntitlement(

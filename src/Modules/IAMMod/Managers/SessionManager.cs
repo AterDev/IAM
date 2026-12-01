@@ -40,8 +40,8 @@ public class SessionManager(
 
         var count = await query.CountAsync();
         var sessions = await query.OrderByDescending(item => item.CreatedTime)
-            .Skip((filter.PageIndex - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync();
-        return new PageList<LoginSessionItemDto> { Count = count, PageIndex = filter.PageIndex, Data = sessions.Select(LoginSessionItemDto.FromEntity).ToList() };
+            .Skip((filter.PageIndex.GetValueOrDefault(1) - 1) * filter.PageSize.GetValueOrDefault(20)).Take(filter.PageSize.GetValueOrDefault(20)).ToListAsync();
+        return new PageList<LoginSessionItemDto> { Count = count, PageIndex = filter.PageIndex.GetValueOrDefault(1), Data = sessions.Select(LoginSessionItemDto.FromEntity).ToList() };
     }
 
     /// <summary>

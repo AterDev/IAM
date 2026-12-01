@@ -34,8 +34,9 @@ export class UserCenterService extends BaseService {
    * @param orderBy string
    */
   getProxyUsage(pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<ProxyUsageItemDto>> {
-    const _url = `/api/UserCenter/proxyUsage?pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<ProxyUsageItemDto>>('get', _url);
+    const _url = `/api/UserCenter/proxyUsage/filter`;
+    const data = { pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<ProxyUsageItemDto>>('post', _url, data);
   }
   /**
    * getEntitlement

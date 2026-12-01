@@ -97,7 +97,7 @@ docker run -d --name iam-redis \
   redis:7.4-alpine
 ```
 
-使用同一 PostgreSQL 连接串和 `Authentication__Issuer` 先运行 `MigrationService`。等待退出码为 0，然后启动 API 镜像。
+使用同一 PostgreSQL 连接串和 `Authentication__Issuer` 启动 API 镜像；`ApiService` 会在数据库可用后自动执行迁移与初始化，无需单独运行迁移服务。
 
 ```bash
 docker run -d --name iam-app \
@@ -140,7 +140,7 @@ docker run -d --name iam-app \
   niltor/iam:latest
 ```
 
-这样在生产环境里，`InitHostService` 初始化 `AdminWebClient` 时会优先使用 `Authentication:Issuer`，例如：
+这样在生产环境里，`IAMMod.InitModule` 初始化 `AdminWebClient` 时会优先使用 `Authentication:Issuer`，例如：
 
 - `https://auth.xxx.cn`
 - `https://auth.xxx.cn/auth/callback`
@@ -170,7 +170,7 @@ docker run -d --name iam \
 
 ### 启动行为
 
-`MigrationService` 在配置的 PostgreSQL 空库上执行初始迁移并初始化签名密钥、默认管理员、客户端和权限。部署编排在迁移进程退出码为 0 后启动 `ApiService`。升级现有 IAM 安装时，请为此版本提供新的 PostgreSQL 数据库。
+`ApiService` 启动后先应用 PostgreSQL 迁移，再按模块执行数据初始化（`IAMMod.InitModule` 初始化签名密钥、默认管理员、客户端和权限）。请确保数据库与缓存资源可用；升级现有 IAM 安装时，请为此版本提供新的 PostgreSQL 数据库。
 
 ### 访问地址
 
@@ -185,11 +185,10 @@ docker run -d --name iam \
 docker logs -f iam-app
 ```
 
-如果启动迁移与初始化成功，日志中会看到类似输出：
+首次初始化时，日志中会看到类似输出：
 
-- `Starting application initialization...`
-- `Database migration completed.`
-- `Application initialization completed successfully`
+- `No active signing key found, generating initial key...`
+- `Initial signing key generated: {KeyId}`
 
 ## Docker Compose 部署
 
@@ -221,7 +220,6 @@ aspire publish
 
 - `ApiService` 作为对外主服务参与 Docker Compose 发布
 - `AdminApp` 在发布期作为前端构建资源，产物注入到 `ApiService` 容器中
-- `MigrationService` 作为独立发布资源参与部署
 - 本地示例资源 `ApiSampleService` 与 `FrontSampleService` 仅在 run mode 下参与编排，不进入发布输出
 
 ### 说明
@@ -238,7 +236,7 @@ Compose 默认暴露的是 HTTP `8080` 端口，因此编排里显式关闭了�
 
 ## 初始化数据
 
-应用首次启动并在数据库可用时，会在 `InitHostService` 中自动初始化以下数据：
+应用首次启动并在数据库可用时，会在 `IAMMod.InitModule` 中自动初始化以下数据：
 
 - 一个默认管理员账号
   - 用户名：`admin`

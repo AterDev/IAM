@@ -35,6 +35,14 @@ public static class ModuleExtensions
     {
         builder.Services.AddScoped<OAuthService>();
         builder.Services.AddScoped<PermissionManager>();
+        builder.Services.AddSingleton<Func<DefaultDbContext, CancellationToken, Task>>(sp =>
+        {
+            var configuration = sp.GetRequiredService<IConfiguration>();
+            var hostEnvironment = sp.GetRequiredService<IHostEnvironment>();
+            var logger = sp.GetRequiredService<ILoggerFactory>().CreateLogger("IAMMod.InitModule");
+            return (context, cancellationToken) =>
+                InitModule.InitializeAsync(context, configuration, hostEnvironment, logger, cancellationToken);
+        });
         builder.AddModServices();
         return builder;
     }

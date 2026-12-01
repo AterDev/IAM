@@ -24,8 +24,9 @@ export class UsersService extends BaseService {
    * @param orderBy string
    */
   getUsers(userName: string | null, email: string | null, phoneNumber: string | null, lockoutEnabled: boolean | null, startDate: Date | null, endDate: Date | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<UserItemDto>> {
-    const _url = `/api/Users?UserName=${userName ?? ''}&Email=${email ?? ''}&PhoneNumber=${phoneNumber ?? ''}&LockoutEnabled=${lockoutEnabled ?? ''}&StartDate=${startDate ?? ''}&EndDate=${endDate ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<UserItemDto>>('get', _url);
+    const _url = `/api/Users/filter`;
+    const data = { userName: userName ?? null, email: email ?? null, phoneNumber: phoneNumber ?? null, lockoutEnabled: lockoutEnabled ?? null, startDate: startDate ?? null, endDate: endDate ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<UserItemDto>>('post', _url, data);
   }
   /**
    * createUser

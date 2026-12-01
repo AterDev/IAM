@@ -1,6 +1,7 @@
 using ApiService.Extension;
 using ApiService.Serialization;
 using ApiService.Browser;
+using ApiService.Workers;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddManagers();
 builder.AddModules();
+builder.Services.AddHostedService<DatabaseInitializationWorker>();
 builder.Services.AddAntiforgery();
 builder.Services.AddSingleton<BrowserFlowState>();
 

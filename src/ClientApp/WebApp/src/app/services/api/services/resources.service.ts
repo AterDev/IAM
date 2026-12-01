@@ -27,8 +27,9 @@ export class ResourcesService extends BaseService {
    * @param orderBy string
    */
   getResources(name: string | null, displayName: string | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<ResourceItemDto>> {
-    const _url = `/api/Resources?Name=${name ?? ''}&DisplayName=${displayName ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<ResourceItemDto>>('get', _url);
+    const _url = `/api/Resources/filter`;
+    const data = { name: name ?? null, displayName: displayName ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<ResourceItemDto>>('post', _url, data);
   }
   /**
    * createResource

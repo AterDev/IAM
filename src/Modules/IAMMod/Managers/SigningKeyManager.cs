@@ -65,7 +65,7 @@ public class SigningKeyManager(
     {
         _logger.LogInformation("Generating new signing key with algorithm {Algorithm}", algorithm);
 
-        var (publicKey, privateKey) = HashCrypto.GenerateRsaKeyPair(2048);
+        var (publicKey, privateKey) = RSAHelper.GenerateKeys();
 
         var signingKey = new SigningKey
         {

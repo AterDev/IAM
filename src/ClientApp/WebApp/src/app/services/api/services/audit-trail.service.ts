@@ -21,8 +21,9 @@ export class AuditTrailService extends BaseService {
    * @param orderBy string
    */
   getAuditLogs(category: string | null, eventValue: string | null, subjectId: string | null, startDate: Date | null, endDate: Date | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<AuditLogItemDto>> {
-    const _url = `/api/AuditTrail?Category=${category ?? ''}&Event=${eventValue ?? ''}&SubjectId=${subjectId ?? ''}&StartDate=${startDate ?? ''}&EndDate=${endDate ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<AuditLogItemDto>>('get', _url);
+    const _url = `/api/AuditTrail/filter`;
+    const data = { category: category ?? null, event: eventValue ?? null, subjectId: subjectId ?? null, startDate: startDate ?? null, endDate: endDate ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<AuditLogItemDto>>('post', _url, data);
   }
   /**
    * getDetail

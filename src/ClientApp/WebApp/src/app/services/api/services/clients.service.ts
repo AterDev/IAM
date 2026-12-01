@@ -34,8 +34,9 @@ export class ClientsService extends BaseService {
    * @param orderBy string
    */
   getClients(clientId: string | null, displayName: string | null, type: ClientType | null, applicationType: ApplicationType | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<ClientItemDto>> {
-    const _url = `/api/Clients?ClientId=${clientId ?? ''}&DisplayName=${displayName ?? ''}&Type=${type ?? ''}&ApplicationType=${applicationType ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<ClientItemDto>>('get', _url);
+    const _url = `/api/Clients/filter`;
+    const data = { clientId: clientId ?? null, displayName: displayName ?? null, type: type ?? null, applicationType: applicationType ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<ClientItemDto>>('post', _url, data);
   }
   /**
    * createClient
@@ -165,8 +166,9 @@ export class ClientsService extends BaseService {
    * @param orderBy string
    */
   getPermissionTree(id: string, clientId: string | null, clientCode: string | null, type: PermissionType | null, parentId: string | null, keyword: string | null, onlyNonBusiness: boolean | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PermissionTreeNodeDto[]> {
-    const _url = `/api/Clients/${id}/permission-tree?ClientId=${clientId ?? ''}&ClientCode=${clientCode ?? ''}&Type=${type ?? ''}&ParentId=${parentId ?? ''}&Keyword=${keyword ?? ''}&OnlyNonBusiness=${onlyNonBusiness ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PermissionTreeNodeDto[]>('get', _url);
+    const _url = `/api/Clients/${id}/permission-tree`;
+    const data = { clientId: clientId ?? null, clientCode: clientCode ?? null, type: type ?? null, parentId: parentId ?? null, keyword: keyword ?? null, onlyNonBusiness: onlyNonBusiness ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PermissionTreeNodeDto[]>('post', _url, data);
   }
   /**
    * syncMenuPermissions

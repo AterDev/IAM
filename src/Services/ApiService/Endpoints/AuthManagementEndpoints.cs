@@ -104,7 +104,7 @@ public sealed class AdminAuthEndpoints : RestEndpointBase
         await sessions.AddAsync(new LoginSessionAddDto { UserId = user.Id, SessionId = sid, IpAddress = ip, UserAgent = agent, DeviceInfo = agent, ExpirationTime = expiry }, ip, agent);
         jwt.Claims = [new Claim(ClaimTypes.Name, user.UserName), new Claim(ClaimTypes.Email, user.Email ?? string.Empty), new Claim(JwtRegisteredClaimNames.Sid, sid)];
         var signingKey = await keys.GetActiveSigningKeyAsync(); if (signingKey is null) { logger.LogError("No active signing key found for JWT generation."); return Problem("no active signing key found for JWT generation."); }
-        using var rsa = HashCrypto.ImportRsaPrivateKey(signingKey.PrivateKey); var credentials = new SigningCredentials(new RsaSecurityKey(rsa) { KeyId = signingKey.KeyId }, SecurityAlgorithms.RsaSha256) { CryptoProviderFactory = new CryptoProviderFactory { CacheSignatureProviders = false } };
+        using var rsa = RSAHelper.ImportPrivateKey(signingKey.PrivateKey); var credentials = new SigningCredentials(new RsaSecurityKey(rsa) { KeyId = signingKey.KeyId }, SecurityAlgorithms.RsaSha256) { CryptoProviderFactory = new CryptoProviderFactory { CacheSignatureProviders = false } };
         return new AdminLoginResponseDto { AccessToken = jwt.GetToken(credentials, user.Id.ToString(), [.. roleNames]), TokenType = "Bearer", ExpiresIn = expires, SessionId = sid, User = new AdminUserInfo { Id = user.Id, UserName = user.UserName, Email = user.Email, Roles = roleNames } };
     }
 
@@ -128,7 +128,7 @@ public sealed class ClientsEndpoints : RestEndpointBase
     public static void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var group = MapGroup(endpoints, "/api/Clients", "Clients", WebConst.AdminUser);
-        group.MapGet("", GetPage).WithName("Clients_GetClients");
+        group.MapPost("/filter", GetPage).WithName("Clients_GetClients");
         group.MapGet("/{id:guid}", GetDetail).WithName("Clients_GetDetail");
         group.MapPost("", Create).WithName("Clients_CreateClient").RequireAuthorization(WebConst.AdminUser);
         group.MapPost("/register", Register).WithName("Clients_RegisterClient").RequireAuthorization();
@@ -143,10 +143,10 @@ public sealed class ClientsEndpoints : RestEndpointBase
         group.MapGet("/{id:guid}/authorizations", GetAuthorizations).WithName("Clients_GetAuthorizations").RequireAuthorization();
         group.MapPost("/{id:guid}/permissions", AssignPermissions).WithName("Clients_AssignPermissions").RequireAuthorization(WebConst.AdminUser);
         group.MapGet("/{id:guid}/permissions", GetPermissions).WithName("Clients_GetPermissions").RequireAuthorization(WebConst.AdminUser);
-        group.MapGet("/{id:guid}/permission-tree", GetPermissionTree).WithName("Clients_GetPermissionTree").RequireAuthorization(WebConst.AdminUser);
+        group.MapPost("/{id:guid}/permission-tree", GetPermissionTree).WithName("Clients_GetPermissionTree").RequireAuthorization(WebConst.AdminUser);
         group.MapPost("/{id:guid}/menu-permissions:sync", SyncMenuPermissions).WithName("Clients_SyncMenuPermissions").RequireAuthorization(WebConst.AdminUser);
     }
-    private static Task<PageList<ClientItemDto>> GetPage([AsParameters] ClientFilterDto filter, int? pageIndex, int? pageSize, string? orderBy, ClientManager manager) => manager.GetPageAsync(FilterQuery.Apply(filter, pageIndex, pageSize, orderBy));
+    private static Task<PageList<ClientItemDto>> GetPage(ClientFilterDto filter, ClientManager manager) => manager.GetPageAsync(filter);
     private static async Task<ApiResult<ClientDetailDto>> GetDetail(Guid id, ClientManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("Client not found");
     private static Task<string?> Create(ClientAddDto dto, ClientManager manager) => manager.AddAsync(dto);
     private static async Task<ApiResult<ClientRegistrationResultDto>> Register(ClientRegistrationRequestDto dto, ClientManager manager) => await manager.RegisterAsync(dto);
@@ -161,6 +161,6 @@ public sealed class ClientsEndpoints : RestEndpointBase
     private static Task<List<AuthorizationItemDto>> GetAuthorizations(Guid id, ClientManager manager) => manager.GetAuthorizationsAsync(id);
     private static async Task<ApiResult<bool>> AssignPermissions(Guid id, List<string> codes, PermissionManager manager) => await manager.AssignClientPermissionsAsync(id, codes) ? TypedResults.NoContent() : Problem("Failed to assign client permissions", StatusCodes.Status400BadRequest);
     private static Task<List<string>> GetPermissions(Guid id, PermissionManager manager) => manager.GetClientPermissionCodesAsync(id);
-    private static Task<List<PermissionTreeNodeDto>> GetPermissionTree(Guid id, [AsParameters] PermissionFilterDto filter, int? pageIndex, int? pageSize, string? orderBy, PermissionManager manager) => manager.GetClientPermissionTreeAsync(id, FilterQuery.Apply(filter, pageIndex, pageSize, orderBy));
+    private static Task<List<PermissionTreeNodeDto>> GetPermissionTree(Guid id, PermissionFilterDto filter, PermissionManager manager) => manager.GetClientPermissionTreeAsync(id, filter);
     private static async Task<ApiResult<bool>> SyncMenuPermissions(Guid id, ClientPermissionSyncDto dto, PermissionManager manager, HttpContext context) => await manager.SyncClientMenuPermissionsAsync(id, dto, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()) ? TypedResults.NoContent() : Problem("Failed to synchronize client menu permissions", StatusCodes.Status400BadRequest);
 }

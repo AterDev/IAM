@@ -19,6 +19,16 @@ public class RSAHelper
     }
 
     /// <summary>
+    /// 从 Base64 编码的 PKCS#1 私钥创建 RSA 实例。
+    /// </summary>
+    public static RSA ImportPrivateKey(string privateKey)
+    {
+        var rsa = RSA.Create();
+        rsa.ImportRSAPrivateKey(Convert.FromBase64String(privateKey), out _);
+        return rsa;
+    }
+
+    /// <summary>
     /// 使用提供的公钥加密指定的明文。
     /// </summary>
     /// <param name="publicKey">公钥。</param>

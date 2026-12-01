@@ -26,8 +26,9 @@ export class PermissionsService extends BaseService {
    * @param orderBy string
    */
   getPermissions(clientId: string | null, clientCode: string | null, type: PermissionType | null, parentId: string | null, keyword: string | null, onlyNonBusiness: boolean | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<PermissionItemDto>> {
-    const _url = `/api/Permissions?ClientId=${clientId ?? ''}&ClientCode=${clientCode ?? ''}&Type=${type ?? ''}&ParentId=${parentId ?? ''}&Keyword=${keyword ?? ''}&OnlyNonBusiness=${onlyNonBusiness ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PageList<PermissionItemDto>>('get', _url);
+    const _url = `/api/Permissions/filter`;
+    const data = { clientId: clientId ?? null, clientCode: clientCode ?? null, type: type ?? null, parentId: parentId ?? null, keyword: keyword ?? null, onlyNonBusiness: onlyNonBusiness ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PageList<PermissionItemDto>>('post', _url, data);
   }
   /**
    * create
@@ -50,8 +51,9 @@ export class PermissionsService extends BaseService {
    * @param orderBy string
    */
   getPermissionTree(clientId: string | null, clientCode: string | null, type: PermissionType | null, parentId: string | null, keyword: string | null, onlyNonBusiness: boolean | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PermissionTreeNodeDto[]> {
-    const _url = `/api/Permissions/tree?ClientId=${clientId ?? ''}&ClientCode=${clientCode ?? ''}&Type=${type ?? ''}&ParentId=${parentId ?? ''}&Keyword=${keyword ?? ''}&OnlyNonBusiness=${onlyNonBusiness ?? ''}&pageIndex=${pageIndex ?? ''}&pageSize=${pageSize ?? ''}&orderBy=${orderBy ?? ''}`;
-    return this.request<PermissionTreeNodeDto[]>('get', _url);
+    const _url = `/api/Permissions/tree`;
+    const data = { clientId: clientId ?? null, clientCode: clientCode ?? null, type: type ?? null, parentId: parentId ?? null, keyword: keyword ?? null, onlyNonBusiness: onlyNonBusiness ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    return this.request<PermissionTreeNodeDto[]>('post', _url, data);
   }
   /**
    * getUserPermissions

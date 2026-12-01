@@ -1,8 +1,7 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Perigon.AspNetCore.Services;
 
@@ -12,15 +11,13 @@ namespace Perigon.AspNetCore.Services;
 /// <param name="sign"></param>
 /// <param name="audience"></param>
 /// <param name="issuer"></param>
-public class JwtService(IOptions<JwtOption> options, IConfiguration configuration)
+public class JwtService(IOptions<JwtOption> options)
 {
     public readonly int ExpiredSecond = options.Value.ExpiredSecond;
     public readonly int RefreshExpiredSecond = options.Value.RefreshExpiredSecond;
     private readonly string Sign = options.Value.Sign;
     private readonly string Audience = options.Value.ValidAudiences;
-    private readonly string Issuer = configuration["Authentication:Issuer"]
-        ?? configuration[$"{JwtOption.ConfigPath}:ValidIssuer"]
-        ?? throw new InvalidOperationException("未找到有效的Issuer配置");
+    private readonly string Issuer = options.Value.ValidIssuer;
     public List<Claim>? Claims { get; set; }
 
     /// <summary>
@@ -29,8 +26,10 @@ public class JwtService(IOptions<JwtOption> options, IConfiguration configuratio
     /// <param name="claims">Token claims</param>
     /// <param name="expiresIn">Expiration time in seconds (default: 3600)</param>
     /// <returns>JWT token string</returns>
-    public string GetToken(IEnumerable<Claim> claims, SigningCredentials signingCredentials, int expiresIn = 3600)
+    public string GetToken(IEnumerable<Claim> claims, int expiresIn = 3600)
     {
+        SymmetricSecurityKey signingKey = new(Encoding.UTF8.GetBytes(Sign));
+        SigningCredentials signingCredentials = new(signingKey, SecurityAlgorithms.HmacSha256);
         JwtSecurityToken jwt = new(
             Issuer,
             Audience,
@@ -43,12 +42,44 @@ public class JwtService(IOptions<JwtOption> options, IConfiguration configuratio
     }
 
     /// <summary>
+    /// 使用外部签名凭据生成 JWT，供 IAM 的 RSA 签名密钥链路使用。
+    /// </summary>
+    public string GetToken(IEnumerable<Claim> claims, SigningCredentials signingCredentials, int expiresIn = 3600)
+    {
+        JwtSecurityToken jwt = new(
+            Issuer,
+            Audience,
+            claims,
+            expires: DateTime.UtcNow.AddSeconds(expiresIn),
+            signingCredentials: signingCredentials
+        );
+        return new JwtSecurityTokenHandler().WriteToken(jwt);
+    }
+
+    /// <summary>
+    /// 使用外部签名凭据生成 JWT。
+    /// </summary>
+    public string GetToken(SigningCredentials signingCredentials, string id, string[] roles)
+    {
+        List<Claim> claims = [new Claim(ClaimTypes.NameIdentifier, id)];
+        foreach (var role in roles)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, role));
+        }
+        if (Claims != null && Claims.Count != 0)
+        {
+            claims.AddRange(Claims);
+        }
+        return GetToken(claims, signingCredentials, ExpiredSecond);
+    }
+
+    /// <summary>
     /// 生成jwt token
     /// </summary>
     /// <param name="id"></param>
     /// <param name="roles">角色</param>
     /// <returns></returns>
-    public string GetToken(SigningCredentials signingCredentials, string id, string[] roles)
+    public string GetToken(string id, string[] roles)
     {
         List<Claim> claims = [new Claim(ClaimTypes.NameIdentifier, id)];
         if (roles.Length != 0)
@@ -62,7 +93,7 @@ public class JwtService(IOptions<JwtOption> options, IConfiguration configuratio
         {
             claims.AddRange(Claims);
         }
-        return GetToken(claims, signingCredentials, ExpiredSecond);
+        return GetToken(claims, ExpiredSecond);
     }
 
     /// <summary>

@@ -8,21 +8,37 @@ namespace Perigon.AspNetCore.Utils;
 /// </summary>
 public class HashCrypto
 {
+    public const int DefaultPbkdf2Iterations = 210_000;
+    private const int Pbkdf2OutputLength = 32;
+    private const int AesIvSize = 16;
+    private const string AesPayloadPrefix = "v2:";
     private static readonly RandomNumberGenerator Rng = RandomNumberGenerator.Create();
+    private static JsonSerializerOptions JsonSerializerOptions =>
+        new()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            ReferenceHandler = ReferenceHandler.IgnoreCycles,
+        };
+
     /// <summary>
     /// SHA512 encrypt
     /// </summary>
     /// <param name="value"></param>
     /// <param name="salt"></param>
     /// <returns></returns>
-    public static string GeneratePwd(string value, string salt)
+    public static string GeneratePwd(
+        string value,
+        string salt,
+        int iterations = DefaultPbkdf2Iterations
+    )
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(iterations, 1);
         var valueBytes = Rfc2898DeriveBytes.Pbkdf2(
             password: value,
             salt: Encoding.UTF8.GetBytes(salt),
-            iterations: 100,
+            iterations: iterations,
             hashAlgorithm: HashAlgorithmName.SHA512,
-            outputLength: 32
+            outputLength: Pbkdf2OutputLength
         );
         return Convert.ToBase64String(valueBytes);
     }
@@ -31,16 +47,21 @@ public class HashCrypto
     /// 生成PAT
     /// </summary>
     /// <param name="value"></param>
+    /// <param name="salt"></param>
     /// <returns></returns>
-    public static string GeneratePAT(string value)
+    public static string GeneratePAT(
+        string value,
+        int iterations = DefaultPbkdf2Iterations
+    )
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(iterations, 1);
         var salt = BuildSalt();
         var valueBytes = Rfc2898DeriveBytes.Pbkdf2(
             password: value,
             salt: Encoding.UTF8.GetBytes(salt),
-            iterations: 100,
+            iterations: iterations,
             hashAlgorithm: HashAlgorithmName.SHA512,
-            outputLength: 32
+            outputLength: Pbkdf2OutputLength
         );
         return Convert.ToBase64String(valueBytes);
     }
@@ -55,10 +76,20 @@ public class HashCrypto
     public static bool Validate(
         string value,
         string salt,
-        string hash
+        string hash,
+        int iterations = DefaultPbkdf2Iterations
     )
     {
-        return GeneratePwd(value, salt) == hash;
+        try
+        {
+            var expected = Convert.FromBase64String(hash);
+            var actual = Convert.FromBase64String(GeneratePwd(value, salt, iterations));
+            return CryptographicOperations.FixedTimeEquals(actual, expected);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -193,22 +224,17 @@ public class HashCrypto
     /// <param name="text">源文</param>
     /// <param name="key"></param>
     /// <returns></returns>
-    public static string AesEncrypt(string text, string key)
+    public static string AesEncrypt(string text, string key, byte[]? iv = null)
     {
-        byte[] encrypted;
+        var actualIv = iv ?? RandomNumberGenerator.GetBytes(AesIvSize);
+        ValidateAesIv(actualIv);
+
         var bytes = Encoding.UTF8.GetBytes(text);
-        using (var aesAlg = Aes.Create())
-        {
-            aesAlg.Key = Encoding.UTF8.GetBytes(Md5Hash(key));
-            aesAlg.IV = aesAlg.Key[..16];
-            ICryptoTransform encryptor = aesAlg.CreateEncryptor();
-            using MemoryStream memoryStream = new();
-            using var csEncrypt = new CryptoStream(memoryStream, encryptor, CryptoStreamMode.Write);
-            csEncrypt.Write(bytes, 0, bytes.Length);
-            csEncrypt.FlushFinalBlock();
-            encrypted = memoryStream.ToArray();
-        }
-        return Convert.ToBase64String(encrypted);
+        var encrypted = EncryptAes(bytes, GetAesKey(key), actualIv);
+        var payload = new byte[AesIvSize + encrypted.Length];
+        Buffer.BlockCopy(actualIv, 0, payload, 0, AesIvSize);
+        Buffer.BlockCopy(encrypted, 0, payload, AesIvSize, encrypted.Length);
+        return AesPayloadPrefix + Convert.ToBase64String(payload);
     }
 
     /// <summary>
@@ -217,128 +243,90 @@ public class HashCrypto
     /// <param name="cipherText"></param>
     /// <param name="key"></param>
     /// <returns></returns>
-    public static string AesDecrypt(string cipherText, string key)
+    public static string AesDecrypt(string cipherText, string key, byte[]? iv = null)
     {
         if (string.IsNullOrWhiteSpace(cipherText))
         {
             return string.Empty;
         }
-        string? plaintext = null;
-        using (var aesAlg = Aes.Create())
+
+        if (cipherText.StartsWith(AesPayloadPrefix, StringComparison.Ordinal))
         {
-            aesAlg.Key = Encoding.UTF8.GetBytes(Md5Hash(key));
-            aesAlg.IV = aesAlg.Key[..16];
-            ICryptoTransform decryptor = aesAlg.CreateDecryptor();
-            using MemoryStream msDecrypt = new(Convert.FromBase64String(cipherText));
-            using CryptoStream csDecrypt = new(msDecrypt, decryptor, CryptoStreamMode.Read);
-            using StreamReader srDecrypt = new(csDecrypt, Encoding.UTF8);
-            plaintext = srDecrypt.ReadToEnd();
-        }
-        return plaintext;
-    }
-
-    /// <summary>
-    /// 生成 RSA 密钥对
-    /// </summary>
-    /// <param name="keySize">密钥大小，推荐 2048 或 4096</param>
-    /// <returns>包含公钥和私钥的元组</returns>
-    public static (string PublicKey, string PrivateKey) GenerateRsaKeyPair(int keySize = 2048)
-    {
-        using var rsa = RSA.Create(keySize);
-
-        var publicKeyBytes = rsa.ExportSubjectPublicKeyInfo();
-        var privateKeyBytes = rsa.ExportPkcs8PrivateKey();
-
-        return (
-            Convert.ToBase64String(publicKeyBytes),
-            Convert.ToBase64String(privateKeyBytes)
-        );
-    }
-
-    /// <summary>
-    /// 从 Base64 字符串导入 RSA 公钥
-    /// </summary>
-    public static RSA ImportRsaPublicKey(string publicKeyBase64)
-    {
-        var publicKeyBytes = Convert.FromBase64String(publicKeyBase64);
-        var rsa = RSA.Create();
-        rsa.ImportSubjectPublicKeyInfo(publicKeyBytes, out _);
-        return rsa;
-    }
-
-    /// <summary>
-    /// 从 Base64 字符串导入 RSA 私钥
-    /// </summary>
-    public static RSA ImportRsaPrivateKey(string privateKeyBase64)
-    {
-        var privateKeyBytes = Convert.FromBase64String(privateKeyBase64);
-        var rsa = RSA.Create();
-        rsa.ImportPkcs8PrivateKey(privateKeyBytes, out _);
-        return rsa;
-    }
-
-    /// <summary>
-    /// 使用 RSA 私钥签名
-    /// </summary>
-    public static string SignWithRsa(string data, string privateKeyBase64)
-    {
-        ArgumentNullException.ThrowIfNull(data);
-        ArgumentNullException.ThrowIfNull(privateKeyBase64);
-
-        using var rsa = ImportRsaPrivateKey(privateKeyBase64);
-        var dataBytes = Encoding.UTF8.GetBytes(data);
-        var signatureBytes = rsa.SignData(dataBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        return Convert.ToBase64String(signatureBytes);
-    }
-
-    /// <summary>
-    /// 使用 RSA 公钥验证签名
-    /// </summary>
-    public static bool VerifyWithRsa(string data, string signature, string publicKeyBase64)
-    {
-        if (string.IsNullOrEmpty(data) || string.IsNullOrEmpty(publicKeyBase64))
-        {
-            return false;
-        }
-
-        try
-        {
-            using var rsa = ImportRsaPublicKey(publicKeyBase64);
-            var dataBytes = Encoding.UTF8.GetBytes(data);
-
-            if (string.IsNullOrEmpty(signature))
+            var payload = Convert.FromBase64String(cipherText[AesPayloadPrefix.Length..]);
+            if (payload.Length <= AesIvSize)
             {
-                return false;
+                throw new CryptographicException("Invalid AES payload.");
             }
 
-            var signatureBytes = Convert.FromBase64String(signature);
-            return rsa.VerifyData(dataBytes, signatureBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            var actualIv = payload[..AesIvSize];
+            var encrypted = payload[AesIvSize..];
+            return DecryptAes(encrypted, GetAesKey(key), actualIv);
         }
-        catch (FormatException)
+
+        var legacyCipher = Convert.FromBase64String(cipherText);
+        if (iv is not null)
         {
-            // Base64 解码失败
-            return false;
+            ValidateAesIv(iv);
+            return DecryptAes(legacyCipher, GetAesKey(key), iv);
         }
-        catch (CryptographicException)
-        {
-            // 密钥格式错误或签名验证失败
-            return false;
-        }
+
+        return DecryptAes(legacyCipher, GetLegacyAesKey(key), GetLegacyAesIv(key));
     }
 
-    /// <summary>
-    /// 从 RSA 密钥提取 JWK 格式的模数和指数
-    /// </summary>
-    public static (string n, string e) ExtractRsaJwkComponents(string publicKeyBase64)
+    private static byte[] EncryptAes(byte[] bytes, byte[] key, byte[] iv)
     {
-        using var rsa = ImportRsaPublicKey(publicKeyBase64);
-        var parameters = rsa.ExportParameters(false);
-
-        var n = Convert.ToBase64String(parameters.Modulus!);
-        var e = Convert.ToBase64String(parameters.Exponent!);
-
-        return (n, e);
+        using var aesAlg = CreateAes(key, iv);
+        using ICryptoTransform encryptor = aesAlg.CreateEncryptor();
+        using MemoryStream memoryStream = new();
+        using var csEncrypt = new CryptoStream(memoryStream, encryptor, CryptoStreamMode.Write);
+        csEncrypt.Write(bytes, 0, bytes.Length);
+        csEncrypt.FlushFinalBlock();
+        return memoryStream.ToArray();
     }
+
+    private static string DecryptAes(byte[] encrypted, byte[] key, byte[] iv)
+    {
+        using var aesAlg = CreateAes(key, iv);
+        using ICryptoTransform decryptor = aesAlg.CreateDecryptor();
+        using MemoryStream msDecrypt = new(encrypted);
+        using CryptoStream csDecrypt = new(msDecrypt, decryptor, CryptoStreamMode.Read);
+        using StreamReader srDecrypt = new(csDecrypt, Encoding.UTF8);
+        return srDecrypt.ReadToEnd();
+    }
+
+    private static Aes CreateAes(byte[] key, byte[] iv)
+    {
+        var aes = Aes.Create();
+        aes.Key = key;
+        aes.IV = iv;
+        aes.Mode = CipherMode.CBC;
+        aes.Padding = PaddingMode.PKCS7;
+        return aes;
+    }
+
+    private static byte[] GetAesKey(string key)
+    {
+        return SHA256.HashData(Encoding.UTF8.GetBytes(key));
+    }
+
+    private static byte[] GetLegacyAesKey(string key)
+    {
+        return Encoding.UTF8.GetBytes(Md5Hash(key));
+    }
+
+    private static byte[] GetLegacyAesIv(string key)
+    {
+        return GetLegacyAesKey(key)[..AesIvSize];
+    }
+
+    private static void ValidateAesIv(byte[] iv)
+    {
+        if (iv.Length != AesIvSize)
+        {
+            throw new ArgumentException($"AES IV must be {AesIvSize} bytes.", nameof(iv));
+        }
+    }
+
 }
 
 /// <summary>
