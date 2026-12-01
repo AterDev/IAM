@@ -10,7 +10,7 @@
         "ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL": "https://localhost:22391"
       },
       "dotnetRunMessages": true,
-      "applicationUrl": "https://localhost:17000",
+      "applicationUrl": "https://localhost:17100",
       "nativeDebugging": true
     }
   },

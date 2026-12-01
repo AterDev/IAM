@@ -106,7 +106,7 @@ public class UserManager(
     {
         if (string.IsNullOrWhiteSpace(dto.Email))
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         var userName = dto.UserName.Trim();
@@ -409,7 +409,7 @@ public class UserManager(
         {
             if (string.IsNullOrWhiteSpace(dto.Email))
             {
-                throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+                throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
             }
 
             var updatedEmail = dto.Email.Trim();
@@ -577,7 +577,7 @@ public class UserManager(
                 ipAddress: ipAddress,
                 userAgent: userAgent
             );
-            throw new BusinessException(Localizer.InvalidUserOrPassword, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_InvalidUserOrPassword, StatusCodes.Status400BadRequest);
         }
 
         await ChangePasswordAsync(id, newPassword);
@@ -673,7 +673,7 @@ public class UserManager(
         var user = await _dbSet.Where(q => q.NormalizedEmail == normalizedEmail).FirstOrDefaultAsync();
         if (user == null)
         {
-            throw new BusinessException(Localizer.UserNotFound, StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.IAM_UserNotFound, StatusCodes.Status404NotFound);
         }
 
         var entity = await _dbContext.UserTokens
@@ -684,23 +684,23 @@ public class UserManager(
 
         if (entity?.Value == null)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         var payload = IamJson.DeserializePasswordReset(entity.Value);
         if (payload == null)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         if (payload.ConsumedAt.HasValue || payload.ExpiresAt <= DateTimeOffset.UtcNow)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         if (!string.Equals(payload.SecurityStamp, user.SecurityStamp, StringComparison.Ordinal))
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         var validCode = HashCrypto.Validate(code.ToUpperInvariant(), payload.Salt, payload.Hash);
@@ -714,7 +714,7 @@ public class UserManager(
                 ipAddress: ipAddress,
                 userAgent: userAgent
             );
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         await ChangePasswordAsync(user.Id, newPassword);
@@ -844,7 +844,7 @@ public class UserManager(
                 ipAddress: ipAddress,
                 userAgent: userAgent
             );
-            throw new BusinessException(Localizer.InvalidEmailOrPassword, StatusCodes.Status401Unauthorized);
+            throw new BusinessException(Localizer.IAM_InvalidEmailOrPassword, StatusCodes.Status401Unauthorized);
         }
 
         var user = matchedUsers.SingleOrDefault();
@@ -865,7 +865,7 @@ public class UserManager(
                 ipAddress: ipAddress,
                 userAgent: userAgent
             );
-            throw new BusinessException(Localizer.InvalidEmailOrPassword, StatusCodes.Status401Unauthorized);
+            throw new BusinessException(Localizer.IAM_InvalidEmailOrPassword, StatusCodes.Status401Unauthorized);
         }
 
         // Check if user is locked out
@@ -883,7 +883,7 @@ public class UserManager(
                 ipAddress: ipAddress,
                 userAgent: userAgent
             );
-            throw new BusinessException(Localizer.LockAccountForManyTimes, StatusCodes.Status403Forbidden);
+            throw new BusinessException(Localizer.IAM_LockAccountForManyTimes, StatusCodes.Status403Forbidden);
         }
 
         // Verify password
@@ -930,12 +930,12 @@ public class UserManager(
                 ipAddress: ipAddress,
                 userAgent: userAgent
             );
-            throw new BusinessException(Localizer.InvalidEmailOrPassword, StatusCodes.Status401Unauthorized);
+            throw new BusinessException(Localizer.IAM_InvalidEmailOrPassword, StatusCodes.Status401Unauthorized);
         }
 
         // Reset access failed count on successful login
-    var successRisk = await _riskControlService.EvaluateLoginRiskAsync(user.Id, ipAddress, userAgent);
-    _riskControlService.ResetLoginFailures(normalizedLoginId, user.Id, ipAddress);
+        var successRisk = await _riskControlService.EvaluateLoginRiskAsync(user.Id, ipAddress, userAgent);
+        _riskControlService.ResetLoginFailures(normalizedLoginId, user.Id, ipAddress);
         user.AccessFailedCount = 0;
         user.UpdatedTime = DateTime.UtcNow;
         await _dbContext.Users

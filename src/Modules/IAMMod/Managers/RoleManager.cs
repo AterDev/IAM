@@ -132,7 +132,7 @@ public class RoleManager(
                 .Set(item => item.UpdatedTime, entity.UpdatedTime));
         if (updated == 0)
         {
-            throw new BusinessException(Localizer.AlreadyUpdated, StatusCodes.Status409Conflict);
+            throw new BusinessException(Localizer.IAM_AlreadyUpdated, StatusCodes.Status409Conflict);
         }
         return await GetDetailAsync(id);
     }

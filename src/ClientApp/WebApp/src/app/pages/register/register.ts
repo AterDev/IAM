@@ -9,7 +9,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { CommonModule } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { AccountService } from 'src/app/services/account.service';
-import { I18N_KEYS } from 'src/app/share/i18n-keys';
+import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
 
 @Component({
   selector: 'app-register',

@@ -90,7 +90,7 @@ public class MfaManager(
 
         if (pendingSecret == null)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         if (!_mfaTotpService.ValidateCode(pendingSecret.Secret, code))
@@ -101,7 +101,7 @@ public class MfaManager(
                 subjectId: userId.ToString(),
                 payload: new JsonObject { ["reason"] = "InvalidCode" }.ToJsonString()
             );
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         var activeSecret = pendingSecret with { CreatedAt = DateTimeOffset.UtcNow };
@@ -135,7 +135,7 @@ public class MfaManager(
         var verified = await VerifyUserCodeAsync(userId, code, allowRecoveryCode: true);
         if (!verified)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         await RemoveUserTokenAsync(userId, ActiveSecretTokenName);
@@ -161,7 +161,7 @@ public class MfaManager(
         var verified = await VerifyUserCodeAsync(userId, code, allowRecoveryCode: false);
         if (!verified)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         var recoveryCodes = CreateRecoveryCodes();
@@ -190,7 +190,7 @@ public class MfaManager(
         var user = await _dbContext.Users
             .Where(q => q.Id == userId && !q.IsDeleted)
             .FirstOrDefaultAsync();
-        return user ?? throw new BusinessException(Localizer.UserNotFound, StatusCodes.Status404NotFound);
+        return user ?? throw new BusinessException(Localizer.IAM_UserNotFound, StatusCodes.Status404NotFound);
     }
 
     private async Task<bool> VerifyUserCodeAsync(Guid userId, string code, bool allowRecoveryCode)

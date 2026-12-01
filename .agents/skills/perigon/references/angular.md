@@ -90,3 +90,5 @@ src/
 
 - Run `pnpm build` after frontend changes.
 - Prefer `pnpm start` for live validation when the page is non-trivial.
+
+IAM 的业务页面归 modules/iam 或 modules/user-center，分别使用 iam 和 userCenter 语言节点。迁移后运行 node scripts/check-module-i18n.js 和 pnpm build。

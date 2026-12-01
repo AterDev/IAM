@@ -48,7 +48,7 @@ public class TokenManager(
             OpenIdConnectGrantTypes.ClientCredentials => await ProcessClientCredentialsGrantAsync(request, signingKey),
             OpenIdConnectGrantTypes.Password => await ProcessPasswordGrantAsync(request, signingKey),
             GrantTypes.DeviceCode => await ProcessDeviceCodeGrantAsync(request, signingKey),
-            _ => throw new BusinessException(Localizer.OAuthUnsupportedGrantType),
+            _ => throw new BusinessException(Localizer.IAM_OAuthUnsupportedGrantType),
         };
     }
 
@@ -62,7 +62,7 @@ public class TokenManager(
     {
         if (string.IsNullOrEmpty(request.Code) || string.IsNullOrEmpty(request.ClientId))
         {
-            throw new BusinessException(Localizer.OAuthMissingParameters);
+            throw new BusinessException(Localizer.IAM_OAuthMissingParameters);
         }
 
         // Validate client
@@ -80,26 +80,26 @@ public class TokenManager(
 
         if (token == null || token.Authorization == null)
         {
-            throw new BusinessException(Localizer.OAuthInvalidAuthorizationCode);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidAuthorizationCode);
         }
 
         // Check expiration
         if (token.ExpirationDate < DateTimeOffset.UtcNow)
         {
-            throw new BusinessException(Localizer.OAuthAuthorizationCodeExpired);
+            throw new BusinessException(Localizer.IAM_OAuthAuthorizationCodeExpired);
         }
 
         // Validate client
         if (token.Authorization.Client.ClientId != request.ClientId)
         {
-            throw new BusinessException(Localizer.OAuthClientMismatch);
+            throw new BusinessException(Localizer.IAM_OAuthClientMismatch);
         }
 
         // Validate redirect URI
         var properties = IamJson.DeserializeDictionary(token.Authorization.Properties ?? "{}");
         if (properties?.GetValueOrDefault(OpenIdConnectParameterNames.RedirectUri) != request.RedirectUri)
         {
-            throw new BusinessException(Localizer.OAuthInvalidRedirectUri);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidRedirectUri);
         }
 
         // Validate PKCE if present
@@ -112,7 +112,7 @@ public class TokenManager(
         {
             if (string.IsNullOrEmpty(request.CodeVerifier))
             {
-                throw new BusinessException(Localizer.OAuthMissingCodeVerifier);
+                throw new BusinessException(Localizer.IAM_OAuthMissingCodeVerifier);
             }
 
             var isValidPkce = OAuthService.ValidatePkce(
@@ -122,7 +122,7 @@ public class TokenManager(
             );
             if (!isValidPkce)
             {
-                throw new BusinessException(Localizer.OAuthInvalidCodeVerifier);
+                throw new BusinessException(Localizer.IAM_OAuthInvalidCodeVerifier);
             }
         }
 
@@ -141,7 +141,7 @@ public class TokenManager(
         var user = await GetUserWithRolesAsync(authorization.SubjectId);
         if (user == null)
         {
-            throw new BusinessException(Localizer.UserNotFound);
+            throw new BusinessException(Localizer.IAM_UserNotFound);
         }
 
         // Generate tokens
@@ -167,7 +167,7 @@ public class TokenManager(
     {
         if (string.IsNullOrEmpty(request.RefreshToken))
         {
-            throw new BusinessException(Localizer.OAuthMissingRefreshToken);
+            throw new BusinessException(Localizer.IAM_OAuthMissingRefreshToken);
         }
 
         // Find refresh token
@@ -177,7 +177,7 @@ public class TokenManager(
 
         if (tokenEntity == null || tokenEntity.Authorization == null)
         {
-            throw new BusinessException(Localizer.OAuthInvalidRefreshToken);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidRefreshToken);
         }
 
         if (tokenEntity.Status != TokenStatuses.Valid)
@@ -187,13 +187,13 @@ public class TokenManager(
                 await HandleRefreshTokenReuseAsync(tokenEntity);
             }
 
-            throw new BusinessException(Localizer.OAuthInvalidRefreshToken);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidRefreshToken);
         }
 
         // Check expiration
         if (tokenEntity.ExpirationDate < DateTimeOffset.UtcNow)
         {
-            throw new BusinessException(Localizer.OAuthRefreshTokenExpired);
+            throw new BusinessException(Localizer.IAM_OAuthRefreshTokenExpired);
         }
 
         // Validate client
@@ -205,14 +205,14 @@ public class TokenManager(
 
         if (client.Id != tokenEntity.Authorization.ClientId)
         {
-            throw new BusinessException(Localizer.OAuthClientMismatch);
+            throw new BusinessException(Localizer.IAM_OAuthClientMismatch);
         }
 
         // Get user
         var user = await GetUserWithRolesAsync(tokenEntity.SubjectId);
         if (user == null)
         {
-            throw new BusinessException(Localizer.UserNotFound);
+            throw new BusinessException(Localizer.IAM_UserNotFound);
         }
 
         // Generate new tokens
@@ -235,11 +235,11 @@ public class TokenManager(
     {
         if (string.IsNullOrEmpty(clientId))
         {
-            throw new BusinessException(Localizer.BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest);
         }
 
         var client = await ValidateClientAsync(clientId, clientSecret);
-        return client ?? throw new BusinessException(Localizer.OAuthInvalidClient);
+        return client ?? throw new BusinessException(Localizer.IAM_OAuthInvalidClient);
     }
 
     private async Task<Guid> CreateAuthorizationAsync(
@@ -389,7 +389,7 @@ public class TokenManager(
     {
         if (string.IsNullOrEmpty(request.Username) || string.IsNullOrEmpty(request.Password))
         {
-            throw new BusinessException(Localizer.OAuthMissingUsernameOrPassword);
+            throw new BusinessException(Localizer.IAM_OAuthMissingUsernameOrPassword);
         }
 
         // Validate client
@@ -410,7 +410,7 @@ public class TokenManager(
             })
         );
 
-        throw new BusinessException(Localizer.OAuthPasswordGrantDisabled, StatusCodes.Status400BadRequest);
+        throw new BusinessException(Localizer.IAM_OAuthPasswordGrantDisabled, StatusCodes.Status400BadRequest);
     }
 
     /// <summary>
@@ -423,12 +423,12 @@ public class TokenManager(
     {
         if (string.IsNullOrWhiteSpace(request.DeviceCode))
         {
-            throw new BusinessException(Localizer.OAuthMissingDeviceCode);
+            throw new BusinessException(Localizer.IAM_OAuthMissingDeviceCode);
         }
 
         if (string.IsNullOrWhiteSpace(request.ClientId))
         {
-            throw new BusinessException(Localizer.OAuthMissingParameters);
+            throw new BusinessException(Localizer.IAM_OAuthMissingParameters);
         }
 
         var client = await GetValidatedClientAsync(
@@ -452,7 +452,7 @@ public class TokenManager(
                 })
             );
 
-            throw new BusinessException(Localizer.OAuthSlowDown, StatusCodes.Status429TooManyRequests);
+            throw new BusinessException(Localizer.IAM_OAuthSlowDown, StatusCodes.Status429TooManyRequests);
         }
 
         // Find device code
@@ -461,12 +461,12 @@ public class TokenManager(
 
         if (tokenEntity == null || tokenEntity.Authorization == null)
         {
-            throw new BusinessException(Localizer.OAuthInvalidDeviceCode);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode);
         }
 
         if (tokenEntity.Authorization.ClientId != client.Id)
         {
-            throw new BusinessException(Localizer.OAuthClientMismatch);
+            throw new BusinessException(Localizer.IAM_OAuthClientMismatch);
         }
 
         var now = DateTimeOffset.UtcNow;
@@ -477,48 +477,48 @@ public class TokenManager(
             || !tokenEntity.Authorization.ExpirationDate.HasValue
             || tokenEntity.Authorization.ExpirationDate <= now)
         {
-            throw new BusinessException(Localizer.OAuthDeviceCodeExpired);
+            throw new BusinessException(Localizer.IAM_OAuthDeviceCodeExpired);
         }
 
         // Check if pending
         if (tokenEntity.Status == TokenStatuses.Pending)
         {
-            throw new BusinessException(Localizer.OAuthAuthorizationPending);
+            throw new BusinessException(Localizer.IAM_OAuthAuthorizationPending);
         }
 
         // Check if denied
         if (tokenEntity.Status == TokenStatuses.Denied)
         {
-            throw new BusinessException(Localizer.OAuthAccessDenied);
+            throw new BusinessException(Localizer.IAM_OAuthAccessDenied);
         }
 
         if (tokenEntity.Status != TokenStatuses.Valid
             || tokenEntity.Authorization.Status != AuthorizationStatuses.Authorized)
         {
-            throw new BusinessException(Localizer.OAuthInvalidDeviceCode);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode);
         }
 
         if (!string.Equals(tokenEntity.SubjectId, tokenEntity.Authorization.SubjectId, StringComparison.Ordinal))
         {
-            throw new BusinessException(Localizer.OAuthInvalidDeviceCode);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode);
         }
 
         // Get user
         var user = await GetUserWithRolesAsync(tokenEntity.SubjectId);
         if (user == null)
         {
-            throw new BusinessException(Localizer.UserNotFound);
+            throw new BusinessException(Localizer.IAM_UserNotFound);
         }
 
         if (user.LockoutEnd.HasValue && user.LockoutEnd > now)
         {
-            throw new BusinessException(Localizer.LockAccountForManyTimes, StatusCodes.Status403Forbidden);
+            throw new BusinessException(Localizer.IAM_LockAccountForManyTimes, StatusCodes.Status403Forbidden);
         }
 
         // Redeem atomically on relational stores so concurrent polls cannot both issue tokens.
         if (!await TryRedeemDeviceCodeAsync(tokenEntity, now))
         {
-            throw new BusinessException(Localizer.OAuthInvalidDeviceCode);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode);
         }
 
         // Generate tokens

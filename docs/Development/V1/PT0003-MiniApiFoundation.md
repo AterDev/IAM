@@ -19,3 +19,9 @@
 - 管理前端更新 Angular、Material/CDK、CLI 22.3.0，TypeScript 6.0.3 和 pnpm 10.33.2。使用显式 `src/*` 路径映射。现有页面继续使用 ngx-translate 17 的 `TranslateModule`，因此保留该版本。
 - 管理前端冻结安装和生产构建通过，Jest 7 套 16 项通过。首包约 1.06 MB，保留预算和 qrcode CommonJS 告警。
 - 示例前端同步 Angular 22.3.0、TypeScript 6.0.3、pnpm 10.33.2 和 OIDC 客户端 22.0.3，保留 ngx-translate 17 和 Zone.js 变更检测。生产构建不下载远程字体，浏览器继续使用原有字体链接。冻结安装及生产构建通过，未执行连接实际 IAM 的浏览器登录。
+
+- 2026-12-01：同步 MiniApi OpenAPI 类型名和 operationId 规则，更新 S3 与 MiniExcel 版本并为 31 个业务资源键增加模块前缀。dotnet build IAM.slnx 通过。前端模块与运行时验证独立记录。
+
+- IAM 与 UserCenter 页面拆分到独立懒加载模块，保留现有 URL。共享组件位于 modules/share。pnpm build、双语键集合检查和后端格式检查通过。未执行数据库集成或 Native AOT 发布。
+
+- 前端模块翻译边界、菜单键及中英文键一致性检查通过。

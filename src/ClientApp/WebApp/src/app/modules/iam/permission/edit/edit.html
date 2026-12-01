@@ -1,0 +1,64 @@
+<h2 mat-dialog-title>
+  {{ data.permission ? (i18n.iam.permission.edit | translate) : (i18n.iam.permission.add | translate) }}
+</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="permission-form">
+    @if (currentClientLabel) {
+      <div class="client-context">
+        <mat-icon>apps</mat-icon>
+        <span>{{ i18n.iam.permission.client | translate }}：{{ currentClientLabel }}</span>
+      </div>
+    }
+
+    <div class="form-fields">
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.iam.permission.code | translate }}</mat-label>
+        <input matInput [formControl]="code" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.iam.permission.name | translate }}</mat-label>
+        <input matInput [formControl]="nameField" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.iam.permission.type | translate }}</mat-label>
+        <mat-select [formControl]="type">
+          @for (item of permissionTypes; track item.value) {
+            <mat-option [value]="item.value">{{ item.labelKey | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.iam.permission.parent | translate }}</mat-label>
+        <mat-select [formControl]="parentId">
+          <mat-option [value]="null">{{ i18n.iam.common.none | translate }}</mat-option>
+          @for (item of data.parentOptions; track item.id) {
+            @if (!data.permission || item.id !== data.permission.id) {
+              <mat-option [value]="item.id">{{ item.name }}</mat-option>
+            }
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ i18n.iam.permission.path | translate }}</mat-label>
+        <input matInput [formControl]="path" />
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" class="form-field-full">
+      <mat-label>{{ i18n.iam.permission.description | translate }}</mat-label>
+      <textarea matInput rows="4" [formControl]="form.controls.description"></textarea>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cancel()">{{ i18n.iam.common.cancel | translate }}</button>
+  <button mat-raised-button (click)="save()" [disabled]="isSaving()">
+    {{ isSaving() ? (i18n.iam.common.saving | translate) : (i18n.iam.common.save | translate) }}
+  </button>
+</mat-dialog-actions>

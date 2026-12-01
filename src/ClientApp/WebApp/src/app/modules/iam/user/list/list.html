@@ -1,0 +1,144 @@
+<div>
+  <div class="d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-1 p-1">
+      <mat-form-field appearance="outline"  subscriptSizing="dynamic">
+        <mat-label>{{ i18n.iam.common.search | translate }}</mat-label>
+        <input matInput [(ngModel)]="searchText" (keyup.enter)="onSearch()" placeholder="Username, Email or Phone" />
+        <button mat-icon-button matSuffix (click)="onSearch()">
+          <mat-icon>search</mat-icon>
+        </button>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ i18n.iam.user.status | translate }}</mat-label>
+        <mat-select [(ngModel)]="lockoutEnabled" (selectionChange)="onSearch()">
+          <mat-option [value]="null">{{ i18n.iam.common.all | translate }}</mat-option>
+          <mat-option [value]="true">{{ i18n.iam.user.locked | translate }}</mat-option>
+          <mat-option [value]="false">{{ i18n.iam.user.active | translate }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <button matButton="filled" (click)="openAddDialog()">
+      <mat-icon>add</mat-icon>
+      {{ i18n.iam.common.add | translate }}
+    </button>
+  </div>
+
+  <div class="batch-actions" *ngIf="selectedIds().size > 0">
+    <span class="selection-info">{{ selectedIds().size }} {{ i18n.iam.common.selected | translate }}</span>
+    <button mat-button (click)="batchLock()">
+      <mat-icon>lock</mat-icon>
+      {{ i18n.iam.user.lock | translate }}
+    </button>
+    <button mat-button (click)="batchUnlock()">
+      <mat-icon>lock_open</mat-icon>
+      {{ i18n.iam.user.unlock | translate }}
+    </button>
+  </div>
+
+  <div class="table-container">
+    <table mat-table [dataSource]="dataSource()" class="user-table">
+      <!-- Checkbox Column -->
+      <ng-container matColumnDef="select">
+        <th mat-header-cell *matHeaderCellDef>
+          <mat-checkbox [checked]="allSelected()" [indeterminate]="someSelected()" (change)="toggleSelectAll()">
+          </mat-checkbox>
+        </th>
+        <td mat-cell *matCellDef="let user">
+          <mat-checkbox [checked]="selectedIds().has(user.id)" (change)="toggleSelect(user.id)">
+          </mat-checkbox>
+        </td>
+      </ng-container>
+
+      <!-- Username Column -->
+      <ng-container matColumnDef="userName">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ i18n.iam.user.userName | translate }}
+        </th>
+        <td mat-cell *matCellDef="let user">
+          <button mat-button class="primary p-0" (click)="viewDetail(user)">
+            {{ user.userName }}
+          </button>
+        </td>
+      </ng-container>
+
+      <!-- Email Column -->
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ i18n.iam.user.email | translate }}
+        </th>
+        <td mat-cell *matCellDef="let user">{{ user.email || '-' }}</td>
+      </ng-container>
+
+      <!-- Phone Column -->
+      <ng-container matColumnDef="phoneNumber">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ i18n.iam.user.phoneNumber | translate }}
+        </th>
+        <td mat-cell *matCellDef="let user">{{ user.phoneNumber || '-' }}</td>
+      </ng-container>
+
+      <!-- Status Column -->
+      <ng-container matColumnDef="lockoutEnabled">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ i18n.iam.user.status | translate }}
+        </th>
+        <td mat-cell *matCellDef="let user">
+          <mat-chip [class.locked]="isUserLocked(user.lockoutEnd)" [class.active]="!isUserLocked(user.lockoutEnd)">
+            {{ isUserLocked(user.lockoutEnd) ? (i18n.iam.user.locked | translate) :
+            (i18n.iam.user.active | translate) }}
+          </mat-chip>
+        </td>
+      </ng-container>
+
+      <!-- Created Time Column -->
+      <ng-container matColumnDef="createdTime">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ i18n.iam.common.createdTime | translate }}
+        </th>
+        <td mat-cell *matCellDef="let user">
+          {{ user.createdTime | date:'yyyy-MM-dd HH:mm' }}
+        </td>
+      </ng-container>
+
+      <!-- Actions Column -->
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>
+          {{ i18n.iam.common.actions | translate }}
+        </th>
+        <td mat-cell *matCellDef="let user">
+          <div class="d-flex gap-1 flex-wrap">
+            <button mat-icon-button (click)="openEditDialog(user)" [matTooltip]="i18n.iam.common.edit | translate">
+              <mat-icon class="primary">edit</mat-icon>
+            </button>
+            <button mat-icon-button (click)="toggleUserStatus(user)"
+              [matTooltip]="isUserLocked(user.lockoutEnd) ? (i18n.iam.user.unlock | translate) : (i18n.iam.user.lock | translate)">
+              <mat-icon [class.accent]="isUserLocked(user.lockoutEnd)" [class.secondary]="!isUserLocked(user.lockoutEnd)">
+                {{ isUserLocked(user.lockoutEnd) ? 'lock_open' : 'lock' }}
+              </mat-icon>
+            </button>
+            <button mat-icon-button (click)="deleteUser(user)" [matTooltip]="i18n.iam.common.delete | translate">
+              <mat-icon class="error">delete</mat-icon>
+            </button>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+      <tr class="mat-row" *matNoDataRow>
+        <td class="mat-cell" [attr.colspan]="displayedColumns.length">
+          <div class="no-data">
+            {{ isLoading() ? (i18n.iam.common.loading | translate) : (i18n.iam.common.noData | translate) }}
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <mat-paginator [length]="total()" [pageSize]="pageSize" [pageIndex]="pageIndex" [pageSizeOptions]="[5, 10, 20, 50]"
+      (page)="onPageChange($event)" showFirstLastButtons>
+    </mat-paginator>
+  </div>
+</div>

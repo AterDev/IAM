@@ -1,0 +1,51 @@
+<h2 mat-dialog-title>{{ i18n.iam.auditLog.detailTitle | translate }}</h2>
+
+<mat-dialog-content class="audit-detail-dialog__content">
+  <div class="audit-detail-grid">
+    <div class="audit-detail-item">
+      <label>{{ i18n.iam.auditLog.id | translate }}</label>
+      <span class="audit-detail-value">{{ data.id }}</span>
+    </div>
+
+    <div class="audit-detail-item">
+      <label>{{ i18n.iam.auditLog.category | translate }}</label>
+      <span class="audit-detail-value">{{ data.category }}</span>
+    </div>
+
+    <div class="audit-detail-item">
+      <label>{{ i18n.iam.auditLog.event | translate }}</label>
+      <span class="audit-detail-value">{{ data.event }}</span>
+    </div>
+
+    <div class="audit-detail-item">
+      <label>{{ i18n.iam.auditLog.subjectId | translate }}</label>
+      <span class="audit-detail-value">{{ data.subjectId || '-' }}</span>
+    </div>
+
+    <div class="audit-detail-item">
+      <label>{{ i18n.iam.auditLog.ipAddress | translate }}</label>
+      <span class="audit-detail-value">{{ data.ipAddress || '-' }}</span>
+    </div>
+
+    <div class="audit-detail-item">
+      <label>{{ i18n.iam.auditLog.userAgent | translate }}</label>
+      <span class="audit-detail-value">{{ data.userAgent || '-' }}</span>
+    </div>
+
+    <div class="audit-detail-item">
+      <label>{{ i18n.iam.auditLog.createdTime | translate }}</label>
+      <span class="audit-detail-value">{{ data.createdTime | date:'medium' }}</span>
+    </div>
+
+    @if (data.payload) {
+    <div class="audit-detail-item audit-detail-item--full">
+      <label>{{ i18n.iam.auditLog.payload | translate }}</label>
+      <pre class="audit-detail-payload code-surface">{{ formatPayload(data.payload) }}</pre>
+    </div>
+    }
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="close()">{{ i18n.iam.common.close | translate }}</button>
+</mat-dialog-actions>

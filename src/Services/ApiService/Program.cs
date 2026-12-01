@@ -16,11 +16,8 @@ builder.Services.AddOpenApi(options =>
 {
     options.OpenApiVersion = Microsoft.OpenApi.OpenApiSpecVersion.OpenApi3_1;
     options.AddSchemaTransformer<ApiService.OpenApi.EnumSchemaTransformer>();
-    options.CreateSchemaReferenceId = typeInfo =>
-        Nullable.GetUnderlyingType(typeInfo.Type) is not null
-        || Microsoft.AspNetCore.OpenApi.OpenApiOptions.CreateDefaultSchemaReferenceId(typeInfo) is null
-            ? null
-            : typeInfo.Type.FullName;
+    options.CreateSchemaReferenceId = ApiService.OpenApi.OpenApiSchemaNames.CreateReferenceId;
+    options.AddOperationTransformer<ApiService.OpenApi.OperationIdTransformer>();
 });
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, ApiService.ApiJsonSerializerContext.Default));

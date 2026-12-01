@@ -1,0 +1,145 @@
+<div class="audit-log-list-container">
+  <mat-tab-group class="audit-tabs" [selectedIndex]="selectedTabIndex()" (selectedIndexChange)="onTabIndexChange($event)">
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="primary">history</mat-icon>
+        <span>{{ i18n.iam.menu.auditLogs | translate }}</span>
+      </ng-template>
+
+      <div class="tab-panel d-flex flex-column gap-3">
+        <div class="my-1 py-1">
+          <div class="d-flex gap-1 flex-wrap">
+            <button mat-raised-button [color]="autoRefreshEnabled ? 'accent' : 'basic'" (click)="toggleAutoRefresh()" type="button">
+              <mat-icon [class.accent]="autoRefreshEnabled"
+                [class.secondary]="!autoRefreshEnabled">{{ autoRefreshEnabled ? 'pause' : 'autorenew' }}</mat-icon>
+              {{ (autoRefreshEnabled ? i18n.iam.auditLog.stopAutoRefresh : i18n.iam.auditLog.startAutoRefresh) | translate }}
+            </button>
+            <button mat-raised-button (click)="exportLogs()"
+              [disabled]="isLoading() || dataSource().length === 0" type="button">
+              <mat-icon class="primary">download</mat-icon>
+              {{ i18n.iam.auditLog.exportCurrentPage | translate }}
+            </button>
+            <button mat-raised-button (click)="loadData()" type="button">
+              <mat-icon class="secondary">refresh</mat-icon>
+              {{ i18n.iam.common.refresh | translate }}
+            </button>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+          <form [formGroup]="filterForm" class="d-flex align-items-center gap-1 flex-wrap">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ i18n.iam.auditLog.category | translate }}</mat-label>
+              <input matInput formControlName="category" (keyup.enter)="onFilterChange()">
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ i18n.iam.auditLog.event | translate }}</mat-label>
+              <input matInput formControlName="event" (keyup.enter)="onFilterChange()">
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ i18n.iam.auditLog.subjectId | translate }}</mat-label>
+              <input matInput formControlName="subjectId" (keyup.enter)="onFilterChange()">
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ i18n.iam.auditLog.startDate | translate }}</mat-label>
+              <input matInput [matDatepicker]="startPicker" formControlName="startDate" (dateChange)="onFilterChange()">
+              <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+              <mat-datepicker #startPicker></mat-datepicker>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ i18n.iam.auditLog.endDate | translate }}</mat-label>
+              <input matInput [matDatepicker]="endPicker" formControlName="endDate" (dateChange)="onFilterChange()">
+              <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+              <mat-datepicker #endPicker></mat-datepicker>
+            </mat-form-field>
+
+            <button mat-icon-button (click)="clearFilters()" type="button" class="filter-clear-button"
+              [matTooltip]="i18n.iam.common.clearFilters | translate" [attr.aria-label]="i18n.iam.common.clearFilters | translate">
+              <mat-icon class="secondary">filter_alt_off</mat-icon>
+            </button>
+          </form>
+        </div>
+
+        <div class="table-container">
+          <table mat-table [dataSource]="dataSource()" class="audit-log-table">
+            <ng-container matColumnDef="category">
+              <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.auditLog.category | translate }}</th>
+              <td mat-cell *matCellDef="let log">
+                <mat-chip [color]="getCategoryColor(log.category)">
+                  {{ log.category }}
+                </mat-chip>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="event">
+              <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.auditLog.event | translate }}</th>
+              <td mat-cell *matCellDef="let log">{{ log.event }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="subjectId">
+              <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.auditLog.subjectId | translate }}</th>
+              <td mat-cell *matCellDef="let log">
+                <span class="subject-id">{{ log.subjectId || '-' }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="ipAddress">
+              <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.auditLog.ipAddress | translate }}</th>
+              <td mat-cell *matCellDef="let log">
+                <span class="ip-address">{{ log.ipAddress || '-' }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="createdTime">
+              <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.auditLog.createdTime | translate }}</th>
+              <td mat-cell *matCellDef="let log">
+                {{ log.createdTime | date:'medium' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.common.actions | translate }}</th>
+              <td mat-cell *matCellDef="let log">
+                <button mat-icon-button (click)="viewDetail(log)" [matTooltip]="i18n.iam.common.view | translate"
+                  [attr.aria-label]="i18n.iam.common.view | translate" type="button">
+                  <mat-icon class="primary">visibility</mat-icon>
+                </button>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+            <tr class="mat-row" *matNoDataRow>
+              <td class="mat-cell" [attr.colspan]="displayedColumns.length">
+                <div class="no-data">
+                  <mat-icon class="secondary">info</mat-icon>
+                  <p>{{ i18n.iam.common.noData | translate }}</p>
+                </div>
+              </td>
+            </tr>
+          </table>
+
+          <mat-paginator [length]="total()" [pageSize]="pageSize" [pageIndex]="pageIndex"
+            [pageSizeOptions]="[10, 20, 50, 100]" (page)="onPageChange($event)" showFirstLastButtons>
+          </mat-paginator>
+        </div>
+      </div>
+    </mat-tab>
+
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="accent">monitoring</mat-icon>
+        <span>{{ i18n.iam.menu.passwordGrantAudit | translate }}</span>
+      </ng-template>
+
+      <div class="tab-panel">
+        <app-password-grant-audit [embedded]="true"></app-password-grant-audit>
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>

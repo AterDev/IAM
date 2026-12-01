@@ -60,3 +60,5 @@
 ## 后台任务与初始化
 
 - 模块提供可调用的执行方法。实际发布的宿主实现并注册后台任务，负责调度、日志和取消。数据库种子数据统一在模块根目录 `InitModule.cs` 的 `InitModule` 静态类中定义，种子方法接收现有 DbContext 与 CancellationToken，宿主在数据库结构就绪后调用。
+
+- 多语言按模块归属组织。后端在 Share 的 Localizer.*.resx 中使用 IAM_ 与 UserCenter_ 前缀，引用源生成的 Localizer 常量，所有语言同步添加。前端模块使用自己的语言节点并通过脚本生成键。OpenAPI 保留显式操作名称，其余按 Tag 和具名 handler 生成。

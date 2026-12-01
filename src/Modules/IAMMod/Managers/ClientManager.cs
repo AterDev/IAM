@@ -164,7 +164,7 @@ public class ClientManager(
     {
         if (await _dbSet.Where(q => q.ClientIdentifier == dto.ClientId).AnyAsync())
         {
-            throw new BusinessException(Localizer.EntityNotFound, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_EntityNotFound, StatusCodes.Status400BadRequest);
         }
 
         var entity = new Client
@@ -223,7 +223,7 @@ public class ClientManager(
 
         if (await _dbSet.Where(q => q.ClientIdentifier == dto.ClientId).AnyAsync())
         {
-            throw new BusinessException(Localizer.EntityNotFound, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_EntityNotFound, StatusCodes.Status400BadRequest);
         }
 
         var entity = new Client
@@ -285,7 +285,7 @@ public class ClientManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException(Localizer.ClientNotFound, StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.IAM_ClientNotFound, StatusCodes.Status404NotFound);
         }
 
         if (entity.RegistrationStatus == ClientRegistrationStatus.Approved)
@@ -428,7 +428,7 @@ public class ClientManager(
 
         if (entity == null)
         {
-            throw new BusinessException(Localizer.ClientNotFound, StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.IAM_ClientNotFound, StatusCodes.Status404NotFound);
         }
 
         return await ExecuteInTransactionAsync(async () =>
@@ -564,7 +564,7 @@ public class ClientManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException(Localizer.ClientNotFound, StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.IAM_ClientNotFound, StatusCodes.Status404NotFound);
         }
 
         await DeleteOrUpdateAsync([id], softDelete: true);
@@ -586,12 +586,12 @@ public class ClientManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException(Localizer.ClientNotFound, StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.IAM_ClientNotFound, StatusCodes.Status404NotFound);
         }
 
         if (entity.Type == ClientType.Public)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         await _dbContext.ClientSecrets
@@ -634,14 +634,14 @@ public class ClientManager(
             .Where(q => q.ClientId == id)
             .OrderByDescending(q => q.CreatedTime).ToListAsync();
         return secrets.Select(q => new ClientSecretHistoryDto
-            {
-                Id = q.Id,
-                LastFour = q.LastFour,
-                IssuedTime = q.CreatedTime,
-                ExpiresAt = q.ExpiresAt,
-                RevokedAt = q.RevokedAt,
-                IsActive = !q.RevokedAt.HasValue && (!q.ExpiresAt.HasValue || q.ExpiresAt > DateTimeOffset.UtcNow),
-            }).ToList();
+        {
+            Id = q.Id,
+            LastFour = q.LastFour,
+            IssuedTime = q.CreatedTime,
+            ExpiresAt = q.ExpiresAt,
+            RevokedAt = q.RevokedAt,
+            IsActive = !q.RevokedAt.HasValue && (!q.ExpiresAt.HasValue || q.ExpiresAt > DateTimeOffset.UtcNow),
+        }).ToList();
     }
 
     /// <summary>
@@ -655,7 +655,7 @@ public class ClientManager(
         // Verify client exists
         if (!await _dbSet.Where(c => c.Id == id).AnyAsync())
         {
-            throw new BusinessException(Localizer.ClientNotFound, StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.IAM_ClientNotFound, StatusCodes.Status404NotFound);
         }
 
         return await ExecuteInTransactionAsync(async () =>
@@ -692,7 +692,7 @@ public class ClientManager(
         // Verify client exists
         if (!await _dbSet.Where(c => c.Id == id).AnyAsync())
         {
-            throw new BusinessException(Localizer.ClientNotFound, StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.IAM_ClientNotFound, StatusCodes.Status404NotFound);
         }
 
         return await ExecuteInTransactionAsync(async () =>
@@ -729,13 +729,13 @@ public class ClientManager(
             .Where(a => a.ClientId == id)
             .OrderByDescending(a => a.CreationDate).ToListAsync();
         return authorizations.Select(a => new AuthorizationItemDto
-            {
-                Id = a.Id,
-                SubjectId = a.SubjectId,
-                ClientId = a.ClientId,
-                Status = a.Status,
-                CreationDate = a.CreationDate
-            }).ToList();
+        {
+            Id = a.Id,
+            SubjectId = a.SubjectId,
+            ClientId = a.ClientId,
+            Status = a.Status,
+            CreationDate = a.CreationDate
+        }).ToList();
     }
 
     private async Task ApplyScopesAndResourcesAsync(Client entity, List<Guid> scopeIds, List<Guid> resourceIds)

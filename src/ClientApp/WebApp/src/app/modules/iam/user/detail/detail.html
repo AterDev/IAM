@@ -1,0 +1,86 @@
+<div class="user-detail-container">
+  <div class="header">
+    <button mat-icon-button (click)="goBack()">
+      <mat-icon class="secondary">arrow_back</mat-icon>
+    </button>
+    <h2>{{ i18n.iam.user.userDetail | translate }}</h2>
+    <div class="actions">
+      <button mat-raised-button class="primary" (click)="openEditDialog()">
+        <mat-icon class="primary">edit</mat-icon>
+        {{ i18n.iam.common.edit | translate }}
+      </button>
+      <button mat-button (click)="toggleUserStatus()" *ngIf="user()">
+        <mat-icon [class.accent]="isUserLocked(user()!.lockoutEnd)"
+          [class.secondary]="!isUserLocked(user()!.lockoutEnd)">{{ isUserLocked(user()!.lockoutEnd) ? 'lock_open' : 'lock' }}</mat-icon>
+        {{ isUserLocked(user()!.lockoutEnd) ? (i18n.iam.user.unlock | translate) : (i18n.iam.user.lock | translate) }}
+      </button>
+      <button mat-button color="warn" class="error" (click)="deleteUser()">
+        <mat-icon class="error">delete</mat-icon>
+        {{ i18n.iam.common.delete | translate }}
+      </button>
+    </div>
+  </div>
+
+  <app-loading *ngIf="isLoading()" [diameter]="50"></app-loading>
+
+  <mat-card *ngIf="!isLoading() && user()">
+    <mat-card-header>
+      <mat-card-title>{{ i18n.iam.user.basicInfo | translate }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>{{ i18n.iam.user.userName | translate }}:</label>
+          <span>{{ user()!.userName }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.user.email | translate }}:</label>
+          <span>{{ user()!.email || '-' }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.user.phoneNumber | translate }}:</label>
+          <span>{{ user()!.phoneNumber || '-' }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.user.status | translate }}:</label>
+          <span>
+            <mat-chip [class.locked]="isUserLocked(user()!.lockoutEnd)" [class.active]="!isUserLocked(user()!.lockoutEnd)">
+              {{ isUserLocked(user()!.lockoutEnd) ? (i18n.iam.user.locked | translate) : (i18n.iam.user.active | translate) }}
+            </mat-chip>
+          </span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.user.emailConfirmed | translate }}:</label>
+          <span>
+            <mat-icon [class.primary]="user()!.emailConfirmed"
+              [class.error]="!user()!.emailConfirmed">
+              {{ user()!.emailConfirmed ? 'check_circle' : 'cancel' }}
+            </mat-icon>
+          </span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.user.phoneNumberConfirmed | translate }}:</label>
+          <span>
+            <mat-icon [class.primary]="user()!.phoneNumberConfirmed"
+              [class.error]="!user()!.phoneNumberConfirmed">
+              {{ user()!.phoneNumberConfirmed ? 'check_circle' : 'cancel' }}
+            </mat-icon>
+          </span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.user.twoFactorEnabled | translate }}:</label>
+          <span>
+            <mat-icon [class.primary]="user()!.isTwoFactorEnabled"
+              [class.error]="!user()!.isTwoFactorEnabled">
+              {{ user()!.isTwoFactorEnabled ? 'check_circle' : 'cancel' }}
+            </mat-icon>
+          </span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.common.createdTime | translate }}:</label>
+          <span>{{ user()!.createdTime | date:'yyyy-MM-dd HH:mm:ss' }}</span>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -1,6 +1,6 @@
 [
     {
-        "name": "menu.identity",
+        "name": "iam.menu.identity",
         "path": null,
         "accessCode": "identity",
         "icon": "people",
@@ -8,7 +8,7 @@
         "menuType": 0,
         "children": [
             {
-                "name": "menu.user",
+                "name": "iam.menu.user",
                 "path": "/user/list",
                 "accessCode": "user",
                 "icon": "manage_accounts",
@@ -16,7 +16,7 @@
                 "menuType": 0
             },
             {
-                "name": "menu.role",
+                "name": "iam.menu.role",
                 "path": "/role/list",
                 "accessCode": "role",
                 "icon": "groups",
@@ -24,7 +24,7 @@
                 "menuType": 0
             },
             {
-                "name": "menu.permission",
+                "name": "iam.menu.permission",
                 "path": "/permission/list",
                 "accessCode": "permission",
                 "icon": "account_tree",
@@ -32,7 +32,7 @@
                 "menuType": 0
             },
             {
-                "name": "menu.organization",
+                "name": "iam.menu.organization",
                 "path": "/organization/list",
                 "accessCode": "organization",
                 "icon": "corporate_fare",
@@ -40,7 +40,7 @@
                 "menuType": 0
             },
             {
-                "name": "menu.auditLogs",
+                "name": "iam.menu.auditLogs",
                 "path": "/security/audit-log-list",
                 "accessCode": "security-audit-logs",
                 "icon": "history",
@@ -50,7 +50,7 @@
         ]
     },
     {
-        "name": "menu.oauth",
+        "name": "iam.menu.oauth",
         "path": null,
         "accessCode": "oauth",
         "icon": "security",
@@ -58,7 +58,7 @@
         "menuType": 0,
         "children": [
             {
-                "name": "menu.application",
+                "name": "iam.menu.application",
                 "path": "/client/list",
                 "accessCode": "client",
                 "icon": "apps",
@@ -66,7 +66,7 @@
                 "menuType": 0
             },
             {
-                "name": "menu.resource",
+                "name": "iam.menu.resource",
                 "path": "/resource/list",
                 "accessCode": "resource",
                 "icon": "api",
@@ -74,7 +74,7 @@
                 "menuType": 0
             },
             {
-                "name": "menu.scope",
+                "name": "iam.menu.scope",
                 "path": "/scope/list",
                 "accessCode": "scope",
                 "icon": "vpn_key",
@@ -82,7 +82,7 @@
                 "menuType": 0
             },
             {
-                "name": "menu.sessions",
+                "name": "iam.menu.sessions",
                 "path": "/security/session-list",
                 "accessCode": "security-sessions",
                 "icon": "devices",
@@ -92,7 +92,7 @@
         ]
     },
     {
-        "name": "menu.entitlements",
+        "name": "userCenter.menu.entitlements",
         "path": null,
         "accessCode": "entitlements",
         "icon": "workspace_premium",
@@ -100,7 +100,7 @@
         "menuType": 0,
         "children": [
             {
-                "name": "menu.entitlementDefinitions",
+                "name": "userCenter.menu.entitlementDefinitions",
                 "path": "/entitlement-definitions",
                 "accessCode": "entitlement-definitions",
                 "icon": "fact_check",
@@ -108,7 +108,7 @@
                 "menuType": 0
             },
             {
-                "name": "menu.userEntitlements",
+                "name": "userCenter.menu.userEntitlements",
                 "path": "/user-entitlements",
                 "accessCode": "user-entitlements",
                 "icon": "card_membership",

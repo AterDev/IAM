@@ -49,7 +49,7 @@ public class UserEntitlementDefinitionManager(
         var values = Normalize(dto);
         if (await _dbSet.Where(item => item.EntitlementCode == values.Code).AnyAsync(cancellationToken))
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserCenter_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         var entity = new UserEntitlementDefinition
@@ -74,7 +74,7 @@ public class UserEntitlementDefinitionManager(
         var values = Normalize(dto);
         if (await _dbSet.Where(item => item.Id != id && item.EntitlementCode == values.Code).AnyAsync(cancellationToken))
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserCenter_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         var updatedAt = DateTimeOffset.UtcNow;
@@ -95,7 +95,7 @@ public class UserEntitlementDefinitionManager(
             ?? throw new BusinessException("NotFound", StatusCodes.Status404NotFound);
         if (await _dbContext.UserEntitlements.Where(item => item.EntitlementDefinitionId == id).AnyAsync(cancellationToken))
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserCenter_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         await _dbSet.Where(item => item.Id == entity.Id).ExecuteDeleteAsync(cancellationToken: cancellationToken);
@@ -103,16 +103,21 @@ public class UserEntitlementDefinitionManager(
 
     private static UserEntitlementDefinitionItemDto ToItem(UserEntitlementDefinition item) => new()
     {
-        Id = item.Id, DisplayName = item.DisplayName, Description = item.Description,
-        EntitlementCode = item.EntitlementCode, EntitlementType = item.EntitlementType,
-        Unit = item.Unit, CreatedTime = item.CreatedTime, UpdatedTime = item.UpdatedTime,
+        Id = item.Id,
+        DisplayName = item.DisplayName,
+        Description = item.Description,
+        EntitlementCode = item.EntitlementCode,
+        EntitlementType = item.EntitlementType,
+        Unit = item.Unit,
+        CreatedTime = item.CreatedTime,
+        UpdatedTime = item.UpdatedTime,
     };
 
     private static (string DisplayName, string? Description, string Code, string Unit) Normalize(UserEntitlementDefinitionUpsertDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.DisplayName) || string.IsNullOrWhiteSpace(dto.EntitlementCode) || string.IsNullOrWhiteSpace(dto.Unit))
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserCenter_BadRequest, StatusCodes.Status400BadRequest);
         }
         return (dto.DisplayName.Trim(), dto.Description?.Trim(), dto.EntitlementCode.Trim(), dto.Unit.Trim());
     }

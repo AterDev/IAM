@@ -89,7 +89,7 @@ public static class BrowserEndpoints
             if (user is null)
             {
                 logger.LogWarning("Authentication failed for email {Email}", email);
-                return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Localizer.InvalidEmailOrPassword]);
+                return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Localizer.IAM_InvalidEmailOrPassword]);
             }
 
             if (user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.UtcNow)

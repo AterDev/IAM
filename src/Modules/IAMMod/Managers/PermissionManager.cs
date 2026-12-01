@@ -313,7 +313,7 @@ public class PermissionManager(
         var client = await _dbContext.Clients.Where(item => item.Id == clientId).FirstOrDefaultAsync();
         if (client == null)
         {
-            throw new BusinessException(Localizer.ClientNotFound, StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.IAM_ClientNotFound, StatusCodes.Status404NotFound);
         }
 
         var normalizedPermissionCodes = NormalizePermissionCodes(permissionCodes);
@@ -369,7 +369,7 @@ public class PermissionManager(
         var client = await _dbContext.Clients.Where(item => item.Id == clientId).FirstOrDefaultAsync();
         if (client == null)
         {
-            throw new BusinessException(Localizer.ClientNotFound, StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.IAM_ClientNotFound, StatusCodes.Status404NotFound);
         }
 
         ValidateSyncTree(dto.Permissions);
@@ -551,7 +551,7 @@ public class PermissionManager(
             var clientExists = await _dbContext.Clients.Where(item => item.Id == dto.OwnedClientId).AnyAsync();
             if (!clientExists)
             {
-                throw new BusinessException(Localizer.ClientNotFound, StatusCodes.Status404NotFound);
+                throw new BusinessException(Localizer.IAM_ClientNotFound, StatusCodes.Status404NotFound);
             }
         }
     }

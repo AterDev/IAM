@@ -66,7 +66,7 @@ public sealed class UserCenterEndpoints : RestEndpointBase
         }
         if (string.IsNullOrWhiteSpace(entitlementCode))
         {
-            return BadRequest(Localizer.BadRequest);
+            return BadRequest(Localizer.UserCenter_BadRequest);
         }
         var entitlement = await userEntitlementManager.GetActiveEntitlementAsync(
             tokenUser.UserId, entitlementCode, cancellationToken);

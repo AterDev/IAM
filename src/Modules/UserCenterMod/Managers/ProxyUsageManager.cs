@@ -24,7 +24,7 @@ public class ProxyUsageManager(
     {
         if (usage <= 0)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserCenter_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         var today = DateOnly.FromDateTime(DateTime.Now);

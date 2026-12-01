@@ -1,0 +1,28 @@
+<h2 mat-dialog-title>{{ i18n.iam.role.editRole | translate }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="roleForm">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>{{ i18n.iam.role.name | translate }}</mat-label>
+      <input matInput [formControl]="name" [placeholder]="i18n.iam.role.namePlaceholder | translate">
+      @if (name.hasError('required')) {
+        <mat-error>{{ i18n.iam.validation.required | translate }}</mat-error>
+      }
+      @if (name.hasError('minlength')) {
+        <mat-error>{{ i18n.iam.validation.minlength | translate: {requiredLength: 2} }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>{{ i18n.iam.role.description | translate }}</mat-label>
+      <textarea matInput [formControl]="description" rows="3" [placeholder]="i18n.iam.role.descriptionPlaceholder | translate"></textarea>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()">{{ i18n.iam.common.cancel | translate }}</button>
+  <button mat-raised-button  (click)="onSubmit()" [disabled]="!roleForm.valid || isSubmitting">
+    {{ isSubmitting ? (i18n.iam.common.saving | translate) : (i18n.iam.common.save | translate) }}
+  </button>
+</mat-dialog-actions>

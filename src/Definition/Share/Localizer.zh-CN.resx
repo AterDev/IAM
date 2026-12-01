@@ -287,4 +287,98 @@
   <data name="OAuthDeviceCodeExpired" xml:space="preserve">
     <value>设备码已过期</value>
   </data>
+  <data name="IAM_AlreadyUpdated" xml:space="preserve">
+    <value>Data changed, please refresh and retry!</value>
+    <comment>数据已发生变化，请刷新后重试</comment>
+  </data>
+  <data name="IAM_BadRequest" xml:space="preserve">
+    <value>请求参数错误</value>
+  </data>
+  <data name="IAM_ClientNotFound" xml:space="preserve">
+    <value>客户端不存在</value>
+  </data>
+  <data name="IAM_EntityNotFound" xml:space="preserve">
+    <value>要删除的实体不存在</value>
+  </data>
+  <data name="IAM_InvalidEmailOrPassword" xml:space="preserve">
+    <value>邮箱或密码错误</value>
+  </data>
+  <data name="IAM_InvalidUserOrPassword" xml:space="preserve">
+    <value>用户名或密码错误</value>
+  </data>
+  <data name="IAM_LockAccountForManyTimes" xml:space="preserve">
+    <value>密码错误次数过多，账号已锁定</value>
+  </data>
+  <data name="IAM_NotFoundUser" xml:space="preserve">
+    <value>未找到该用户</value>
+  </data>
+  <data name="IAM_OAuthAccessDenied" xml:space="preserve">
+    <value>用户拒绝了授权</value>
+  </data>
+  <data name="IAM_OAuthAuthorizationCodeExpired" xml:space="preserve">
+    <value>授权码已过期</value>
+  </data>
+  <data name="IAM_OAuthAuthorizationPending" xml:space="preserve">
+    <value>用户尚未完成设备授权</value>
+  </data>
+  <data name="IAM_OAuthClientMismatch" xml:space="preserve">
+    <value>客户端不匹配</value>
+  </data>
+  <data name="IAM_OAuthDeviceCodeExpired" xml:space="preserve">
+    <value>设备码已过期</value>
+  </data>
+  <data name="IAM_OAuthInvalidAuthorizationCode" xml:space="preserve">
+    <value>授权码无效</value>
+  </data>
+  <data name="IAM_OAuthInvalidClient" xml:space="preserve">
+    <value>客户端凭据无效</value>
+  </data>
+  <data name="IAM_OAuthInvalidCodeVerifier" xml:space="preserve">
+    <value>Code Verifier 无效</value>
+  </data>
+  <data name="IAM_OAuthInvalidDeviceCode" xml:space="preserve">
+    <value>设备码无效</value>
+  </data>
+  <data name="IAM_OAuthInvalidRedirectUri" xml:space="preserve">
+    <value>回调地址无效</value>
+  </data>
+  <data name="IAM_OAuthInvalidRefreshToken" xml:space="preserve">
+    <value>刷新令牌无效</value>
+  </data>
+  <data name="IAM_OAuthMissingCodeVerifier" xml:space="preserve">
+    <value>缺少 Code Verifier</value>
+  </data>
+  <data name="IAM_OAuthMissingDeviceCode" xml:space="preserve">
+    <value>缺少设备码</value>
+  </data>
+  <data name="IAM_OAuthMissingParameters" xml:space="preserve">
+    <value>缺少必要参数</value>
+  </data>
+  <data name="IAM_OAuthMissingRefreshToken" xml:space="preserve">
+    <value>缺少刷新令牌</value>
+  </data>
+  <data name="IAM_OAuthMissingUsernameOrPassword" xml:space="preserve">
+    <value>缺少用户名或密码</value>
+  </data>
+  <data name="IAM_OAuthPasswordGrantDisabled" xml:space="preserve">
+    <value>当前客户端不允许使用密码模式</value>
+  </data>
+  <data name="IAM_OAuthRefreshTokenExpired" xml:space="preserve">
+    <value>刷新令牌已过期</value>
+  </data>
+  <data name="IAM_OAuthSlowDown" xml:space="preserve">
+    <value>轮询过于频繁，请稍后再试</value>
+  </data>
+  <data name="IAM_OAuthUnsupportedGrantType" xml:space="preserve">
+    <value>不支持的授权类型</value>
+  </data>
+  <data name="IAM_UserNotFound" xml:space="preserve">
+    <value>用户不存在</value>
+  </data>
+  <data name="UserCenter_BadRequest" xml:space="preserve">
+    <value>请求参数错误</value>
+  </data>
+  <data name="UserCenter_InvalidEmailOrPassword" xml:space="preserve">
+    <value>邮箱或密码错误</value>
+  </data>
 </root>

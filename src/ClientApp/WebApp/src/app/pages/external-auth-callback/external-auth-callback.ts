@@ -7,7 +7,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule } from '@ngx-translate/core';
 import { AuthService } from 'src/app/services/auth.service';
-import { I18N_KEYS } from 'src/app/share/i18n-keys';
+import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
 
 @Component({
   selector: 'app-external-auth-callback',

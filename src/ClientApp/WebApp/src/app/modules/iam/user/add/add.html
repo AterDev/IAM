@@ -1,0 +1,57 @@
+<h2 mat-dialog-title>{{ i18n.iam.user.addUser | translate }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="userForm" class="user-form">
+    <mat-form-field appearance="outline">
+      <mat-label>{{ i18n.iam.user.userName | translate }}</mat-label>
+      <input matInput [formControl]="userName" required>
+      <mat-error *ngIf="userName.invalid && userName.touched">
+        {{ getErrorMessage(userName, 'userName') }}
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ i18n.iam.user.email | translate }}</mat-label>
+      <input matInput type="email" [formControl]="email" required>
+      <mat-error *ngIf="email.invalid && email.touched">
+        {{ getErrorMessage(email, 'email') }}
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ i18n.iam.user.phoneNumber | translate }}</mat-label>
+      <input matInput [formControl]="phoneNumber">
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ i18n.iam.user.password | translate }}</mat-label>
+      <input matInput [type]="hidePassword ? 'password' : 'text'" [formControl]="password" required>
+      <button mat-icon-button matSuffix (click)="hidePassword = !hidePassword" type="button">
+        <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+      </button>
+      <mat-error *ngIf="password.invalid && password.touched">
+        {{ getErrorMessage(password, 'password') }}
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>{{ i18n.iam.user.confirmPassword | translate }}</mat-label>
+      <input matInput [type]="hideConfirmPassword ? 'password' : 'text'" [formControl]="confirmPassword" required>
+      <button mat-icon-button matSuffix (click)="hideConfirmPassword = !hideConfirmPassword" type="button">
+        <mat-icon>{{ hideConfirmPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+      </button>
+      <mat-error *ngIf="confirmPassword.invalid && confirmPassword.touched">
+        {{ getErrorMessage(confirmPassword, 'confirmPassword') }}
+      </mat-error>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="onCancel()" [disabled]="isSubmitting">
+    {{ i18n.iam.common.cancel | translate }}
+  </button>
+  <button mat-raised-button  (click)="onSubmit()" [disabled]="isSubmitting">
+    {{ isSubmitting ? (i18n.iam.common.saving | translate) : (i18n.iam.common.save | translate) }}
+  </button>
+</mat-dialog-actions>

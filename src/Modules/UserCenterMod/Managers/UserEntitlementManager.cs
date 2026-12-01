@@ -25,7 +25,7 @@ public class UserEntitlementManager(
     {
         if (filter.UserId == Guid.Empty)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserCenter_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         var query = _dbContext.UserEntitlements.Where(item => item.UserId == filter.UserId)
@@ -50,17 +50,17 @@ public class UserEntitlementManager(
     {
         if (userId == Guid.Empty || dto.EntitlementDefinitionId == Guid.Empty || dto.StartDate == default)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserCenter_BadRequest, StatusCodes.Status400BadRequest);
         }
         if (dto.ExpirationDate is { } expirationDate && expirationDate <= dto.StartDate)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserCenter_BadRequest, StatusCodes.Status400BadRequest);
         }
         if (!await _dbContext.Users.Where(item => item.Id == userId).AnyAsync(cancellationToken)
             || !await _dbContext.UserEntitlementDefinitions.Where(item => item.Id == dto.EntitlementDefinitionId).AnyAsync(cancellationToken)
             || await _dbSet.Where(item => item.UserId == userId && item.EntitlementDefinitionId == dto.EntitlementDefinitionId).AnyAsync(cancellationToken))
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserCenter_BadRequest, StatusCodes.Status400BadRequest);
         }
 
         var entity = new UserEntitlement
@@ -85,7 +85,7 @@ public class UserEntitlementManager(
             ?? throw new BusinessException("NotFound", StatusCodes.Status404NotFound);
         if (dto.StartDate == default || dto.ExpirationDate is { } expirationDate && expirationDate <= dto.StartDate)
         {
-            throw new BusinessException(Localizer.BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserCenter_BadRequest, StatusCodes.Status400BadRequest);
         }
         var updatedAt = DateTimeOffset.UtcNow;
         await _dbSet.Where(item => item.Id == entity.Id)
@@ -111,7 +111,11 @@ public class UserEntitlementManager(
         string entitlementCode,
         CancellationToken cancellationToken = default)
     {
-        if (userId == Guid.Empty || string.IsNullOrWhiteSpace(entitlementCode)) return null;
+        if (userId == Guid.Empty || string.IsNullOrWhiteSpace(entitlementCode))
+        {
+            return null;
+        }
+
         var code = entitlementCode.Trim();
         var entitlements = await _cacheService.GetOrCreateWithExpirationAsync(
             GetCacheKey(userId),
@@ -136,14 +140,19 @@ public class UserEntitlementManager(
 
     private static UserEntitlementDetailDto ToDetail(UserEntitlement item) => new()
     {
-        Id = item.Id, UserId = item.UserId, EntitlementDefinitionId = item.EntitlementDefinitionId,
+        Id = item.Id,
+        UserId = item.UserId,
+        EntitlementDefinitionId = item.EntitlementDefinitionId,
         DisplayName = item.EntitlementDefinition!.DisplayName,
         Description = item.EntitlementDefinition.Description,
         EntitlementCode = item.EntitlementDefinition.EntitlementCode,
         EntitlementType = item.EntitlementDefinition.EntitlementType,
         Unit = item.EntitlementDefinition.Unit,
-        ValueLimit = item.ValueLimit, CurrentValue = item.CurrentValue,
-        ExpirationDate = item.ExpirationDate, StartDate = item.StartDate,
-        CreatedTime = item.CreatedTime, UpdatedTime = item.UpdatedTime,
+        ValueLimit = item.ValueLimit,
+        CurrentValue = item.CurrentValue,
+        ExpirationDate = item.ExpirationDate,
+        StartDate = item.StartDate,
+        CreatedTime = item.CreatedTime,
+        UpdatedTime = item.UpdatedTime,
     };
 }

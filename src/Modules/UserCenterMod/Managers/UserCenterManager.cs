@@ -30,7 +30,7 @@ public class UserCenterManager(
     {
         if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
         {
-            throw new BusinessException(Localizer.InvalidEmailOrPassword, StatusCodes.Status401Unauthorized);
+            throw new BusinessException(Localizer.UserCenter_InvalidEmailOrPassword, StatusCodes.Status401Unauthorized);
         }
 
         var normalizedEmail = dto.Email.Trim().ToUpperInvariant();
@@ -43,7 +43,7 @@ public class UserCenterManager(
             || string.IsNullOrWhiteSpace(user.PasswordSalt)
             || !HashCrypto.Validate(dto.Password, user.PasswordSalt, user.PasswordHash))
         {
-            throw new BusinessException(Localizer.InvalidEmailOrPassword, StatusCodes.Status401Unauthorized);
+            throw new BusinessException(Localizer.UserCenter_InvalidEmailOrPassword, StatusCodes.Status401Unauthorized);
         }
 
         return user.Id;

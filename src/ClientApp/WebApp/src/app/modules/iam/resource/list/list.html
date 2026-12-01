@@ -1,0 +1,73 @@
+<div class="d-flex flex-column">
+  <div class="page-toolbar">
+    <div class="page-toolbar__filters">
+      <mat-form-field appearance="outline"  subscriptSizing="dynamic">
+        <mat-label>{{ i18n.iam.common.search | translate }}</mat-label>
+        <input matInput [(ngModel)]="searchText" (keyup.enter)="onSearch()" placeholder="Name or Display Name">
+        <button mat-icon-button matSuffix (click)="onSearch()">
+          <mat-icon>search</mat-icon>
+        </button>
+      </mat-form-field>
+
+      <button mat-icon-button (click)="clearFilters()" type="button" class="filter-clear-button"
+        [matTooltip]="i18n.iam.common.clearFilters | translate" [attr.aria-label]="i18n.iam.common.clearFilters | translate">
+        <mat-icon>filter_alt_off</mat-icon>
+      </button>
+    </div>
+
+    <div class="page-toolbar__actions">
+      <button matButton="filled" (click)="openAddDialog()" type="button">
+        <mat-icon>add</mat-icon>
+        {{ i18n.iam.common.add | translate }}
+      </button>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table mat-table [dataSource]="dataSource()" class="resource-table">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.resource.name | translate }}</th>
+        <td mat-cell *matCellDef="let resource">
+          <button mat-button class="primary p-0 fw-bold" (click)="viewDetail(resource.id)">
+            {{ resource.name }}
+          </button>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="displayName">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.resource.displayName | translate }}</th>
+        <td mat-cell *matCellDef="let resource">{{ resource.displayName }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="description">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.resource.description | translate }}</th>
+        <td mat-cell *matCellDef="let resource">{{ resource.description || '-' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.common.actions | translate }}</th>
+        <td mat-cell *matCellDef="let resource">
+          <div class="d-flex gap-1 flex-wrap">
+            <button mat-icon-button (click)="openEditDialog(resource.id)" [matTooltip]="i18n.iam.common.edit | translate">
+              <mat-icon class="primary">edit</mat-icon>
+            </button>
+            <button mat-icon-button (click)="deleteResource(resource.id)" [matTooltip]="i18n.iam.common.delete | translate">
+              <mat-icon class="error">delete</mat-icon>
+            </button>
+          </div>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+    </table>
+
+    <div class="loading-shade" *ngIf="isLoading()">
+      <mat-spinner></mat-spinner>
+    </div>
+  </div>
+
+  <mat-paginator [length]="total()" [pageSize]="pageSize" [pageIndex]="pageIndex" [pageSizeOptions]="[5, 10, 20, 50]"
+    (page)="onPageChange($event)">
+  </mat-paginator>
+</div>

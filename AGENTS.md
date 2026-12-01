@@ -43,7 +43,7 @@
 - Endpoint 负责路由、绑定、授权、验证和 HTTP 结果；业务流程与数据访问进入 Manager/Service。
 - 新增 DTO、converter、多态、反射、动态代码、程序集扫描、DI 自动发现、实体模型或第三方依赖时必须评估 AOT/Trim。
 - 优先源生成、显式注册和静态映射。不要用 warning suppression 或 linker descriptor 掩盖未理解的可达性问题。
-- 普通 Debug/Release build 不能代替 Native AOT publish；AOT-sensitive 变更还应运行发布产物验证真实绑定和序列化。
+- 按变更风险和用户要求决定是否执行 Native AOT 发布及运行验证，记录实际覆盖范围。
 
 ## DTO 目录与命名（强制）
 
@@ -58,6 +58,7 @@
 
 - 当前AI工具中要安装 aspire 插件,`https://github.com/microsoft/aspire-skills`
 - Perigon 架构、CLI、生成、Endpoint/Manager/模型和模板约定：`perigon`。
+- 根据实体生成 DTO、Manager 和 Minimal API Endpoint：`minimal-api-aot-generation`。
 - Native AOT、Trim、RDG、JSON、反射、依赖和发布兼容：`native-aot`。
 - AppHost、资源、启停、状态、日志或部署：使用环境中可用的 Aspire skill；普通构建/测试直接使用 `dotnet`。
 - 需求、设计、迭代 PD/PT、实现记录：使用模板项目内的 `docs`。

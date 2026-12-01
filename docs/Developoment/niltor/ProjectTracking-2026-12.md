@@ -50,3 +50,7 @@
 ## 阻塞与下一步
 
 - 无阻断项。剩余风险：`Microsoft.Extensions.Caching.Hybrid` 11.0.0 自身仍有 trim/AOT 警告；`role_id` 声明尚未写入签发链路，当前无业务消费者。
+
+- 2026-12-01：IAM MiniApi 基线同步，OpenAPI、依赖与后端模块资源前缀已调整，解决方案构建通过。
+
+- 2026-12-01：IAM 与 UserCenter 前端模块拆分、双语结构和 Angular 生产构建通过。
