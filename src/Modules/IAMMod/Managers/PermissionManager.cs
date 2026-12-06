@@ -125,13 +125,28 @@ public class PermissionManager(
         var permissionIds = await _dbContext.RolePermissions
             .Where(item => Enumerable.Contains(roleIds, item.RoleId))
             .Select(item => item.PermissionId).Distinct().ToScalarListAsync();
-        var items = await _dbContext.Permissions.Include(item => item.OwnedClient)
-            .Where(item => Enumerable.Contains(permissionIds, item.Id)).ToListAsync();
+        var items = await _dbContext.Permissions
+            .Where(item => Enumerable.Contains(permissionIds, item.Id))
+            .ToListAsync();
+        var ownedClientIds = items
+            .Where(item => item.OwnedClientId.HasValue)
+            .Select(item => item.OwnedClientId!.Value)
+            .Distinct()
+            .ToList();
+        List<Client> ownedClients = ownedClientIds.Count == 0
+            ? []
+            : await _dbContext.Clients
+                .Where(item => Enumerable.Contains(ownedClientIds, item.Id))
+                .ToListAsync();
+        var ownedClientCodes = ownedClients.ToDictionary(item => item.Id, item => item.ClientIdentifier);
         return items.Select(item => new UserPermissionDto
         {
             Code = item.Code,
             Type = item.Type,
-            OwnedClientCode = item.OwnedClient?.ClientId,
+            OwnedClientCode = item.OwnedClientId is { } ownerId
+                && ownedClientCodes.TryGetValue(ownerId, out var ownerCode)
+                ? ownerCode
+                : null,
         }).OrderBy(item => item.OwnedClientCode).ThenBy(item => item.Type).ThenBy(item => item.Code).ToList();
     }
 

@@ -124,17 +124,26 @@ public class DiscoveryManager(
 
         try
         {
-            // Import RSA public key
+            // Current keys are stored as PKCS#1 RSA public keys. Keep the
+            // SubjectPublicKeyInfo fallback for keys created by older builds.
             using var rsa = RSA.Create();
             var publicKeyBytes = Convert.FromBase64String(key.PublicKey);
 
-            // Validate key size (minimum 2048 bits for RSA)
-            if (publicKeyBytes.Length < 256) // 2048 bits = 256 bytes minimum
+            try
+            {
+                rsa.ImportRSAPublicKey(publicKeyBytes, out _);
+            }
+            catch (CryptographicException)
+            {
+                rsa.ImportSubjectPublicKeyInfo(publicKeyBytes, out _);
+            }
+
+            // Validate the actual RSA modulus size, rather than encoded byte length.
+            if (rsa.KeySize < 2048)
             {
                 return null;
             }
 
-            rsa.ImportSubjectPublicKeyInfo(publicKeyBytes, out _);
             var parameters = rsa.ExportParameters(false);
 
             // Validate that required parameters are present

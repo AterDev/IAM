@@ -4,10 +4,51 @@
 - 当前迭代：V1
 - 本跟踪记录仅反映当前用户当月工作，不代表项目整体进度。
 
-## 当前任务
+## 任务索引
 
 - `docs/Development/V1/PT0004-DataInitializationRefactor.md` — 状态 `done`，进度 `6/6`
 - 来源：`docs/UserStory/V1/PD0004-DataInitializationRefactor.md`
+- `docs/Development/V1/PT0005-ReactAspNetCrossSiteSso.md` — 状态 `in-progress`，进度 `5/7`
+- 来源：`docs/UserStory/V1/PD0005-ReactAspNetCrossSiteSso.md`
+
+## 当前任务
+
+- PT0005：React + ASP.NET Core 跨站 SSO 示例。React/API、AppHost、开发种子和接入文档已实现；Angular → React 免重复输入密码、React 受保护 API、权限查询、CORS/JWKS 和授权确认安全回归已通过，注销联动和 Native AOT 原生产物运行仍待验证。
+
+### `2026-12-06` — PT0005 / SSO 令牌说明
+
+- 接入文档补充站点重新授权流程、各自令牌的声明与受众、有效期以及 Refresh Token 和浏览器存储的风险；未修改运行时代码或新增验证。PT 保持 `in-progress`，进度 `5/7`。
+
+### `2026-12-02` — PT0005 / React + ASP.NET Core 跨站 SSO 示例
+
+- 已新增 `ReactSampleService` React 站点与 `ReactApiSampleService` ASP.NET Core API，并由 AppHost 编排；规划地址为 `http://127.0.0.1:4202` 与 `https://localhost:9002`。
+- IAM 开发初始化加入 `ReactSampleClient`、`ReactSampleAPI` scope/resource；仅在客户端不存在时创建，不覆盖现有客户端。Client 实体列映射与现有迁移保持一致。
+- OAuth authorize DTO 改用标准 `[FromQuery]` 绑定；Discovery/JWT signing-key resolver 兼容 PKCS#1 与 SPKI 公钥格式。
+- 验证：Angular 登录后访问 React 无需再次输入密码，但首次使用 React client 需要该客户端授权确认；JWKS 公钥恢复成功。
+- 未完成：回调地址错误、用户拒绝授权、过期/刷新令牌、本地/全局注销联动；未形成跨站注销广播或 JWT 实时撤销结论。
+- AOT：React 构建不属于 Native AOT；React API 最终 publish 已通过，IAM 授权确认修复后的 publish 已通过但原生产物尚未运行，不能标记为最终通过。
+
+### `2026-12-02` — PT0005 / 端到端与跨源验证
+
+- 验证：Angular 登录后显示已登录；同一浏览器访问 React 无需再次输入密码并显示 `admin`；React 受保护 API 返回 200；匿名请求返回 401；Angular `SampleAPI` token 调用 React API 返回 401。
+- 验证：允许与不允许的 CORS 来源均符合预期；JWKS RSA 公钥发布正常。
+- 未完成：回调地址错误、用户拒绝授权、过期/刷新令牌、本地/全局注销联动、跨站注销广播和 JWT 实时撤销；Native AOT 原生产物运行待验证。
+- 验证：Angular `GET /api/Permissions/user-permissions` 返回 200；`ApiService` 与 `ReactApiSampleService` 的 Release Native AOT publish 命令均退出码 0，保留 HybridCache 的 `IL2026`、`IL3053`、`IL2104` 警告。
+- 未完成：Native AOT 原生产物尚未运行，回调/授权拒绝/过期刷新令牌和注销联动仍待最终运行验证。
+
+### `2026-12-02` — PT0005 / 注销与授权参数复测
+
+- `OAuthEndpoints` Logout 增加 `[AsParameters]`，`LogoutRequestDto` 改用 `[FromQuery]`；React 注销返回首页并显示未登录，再次授权要求重新输入 IAM 密码。
+- 验证：未注册 `redirect_uri` 返回 `invalid_request`；Angular `GET /api/Permissions/user-permissions` 返回 200。
+- 边界：当前站点注销不会立即清除其他站点已有 Access Token/Refresh Token；跨站注销广播和 JWT 实时撤销仍无验证结论。
+- AOT：Logout 后续授权确认修复已完成；最终 IAM publish 已在后续安全修复后退出 0，原生产物仍待运行。
+
+### `2026-12-02` — PT0005 / 授权确认安全修复与最终发布
+
+- 授权确认移除客户端提交 `consent_granted=true` 的信任绕过，仅依据服务端授权记录决定是否跳过确认。安全回归通过：未授权 `AdminWebClient` 的有效授权请求携带 `consent_granted=true` 时，登录后仍进入授权确认。
+- 验证：React API 在最终代码完成后 Native AOT publish 退出 0；IAM 在授权确认修复后 Native AOT publish 退出 0。
+- 警告：IAM 仍有既有 HybridCache `IL2026`、`IL3053`、`IL2104`；两项 win-x64 Native AOT 原生产物均未运行。
+- 边界：其他站点已有 Access Token/Refresh Token 不会因当前站点注销立即清除；跨站注销广播和 JWT 实时撤销仍待验证。
 
 ## 实现记录
 

@@ -54,7 +54,7 @@ public sealed class OAuthEndpoints : RestEndpointBase
                 return LoginRedirect(context);
             }
 
-            if (!await consent.HasValidConsentAsync(userId, client!.Id, request.Scope ?? string.Empty) && !string.Equals(context.Request.Query["consent_granted"], "true", StringComparison.OrdinalIgnoreCase))
+            if (!await consent.HasValidConsentAsync(userId, client!.Id, request.Scope ?? string.Empty))
             {
                 return TypedResults.Redirect($"/Account/Consent{context.Request.QueryString}");
             }
@@ -106,7 +106,7 @@ public sealed class OAuthEndpoints : RestEndpointBase
         catch (Exception ex) { logger.LogError(ex, "Error revoking token"); return TypedResults.Problem(statusCode: 500); }
     }
 
-    private static async Task<IResult> Logout(HttpContext context, LogoutRequestDto request, SessionManager sessions, ClientManager clients, ILogger<OAuthEndpoints> logger)
+    private static async Task<IResult> Logout(HttpContext context, [AsParameters] LogoutRequestDto request, SessionManager sessions, ClientManager clients, ILogger<OAuthEndpoints> logger)
     {
         try
         {

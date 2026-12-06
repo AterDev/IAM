@@ -37,6 +37,10 @@ public static class InitModule
             .AnyAsync(cancellationToken);
         if (hasActiveKey)
         {
+            if (hostEnvironment.IsDevelopment())
+            {
+                await SeedReactSampleClientAsync(context, cancellationToken);
+            }
             return;
         }
 
@@ -59,8 +63,61 @@ public static class InitModule
         await context.SigningKeys.InsertAsync(signingKey, returning: false, cancellationToken: cancellationToken);
         logger.LogInformation("Initial signing key generated: {KeyId}", signingKey.KeyId);
         await SeedOAuthDataAsync(context, configuration, hostEnvironment, cancellationToken);
+        if (hostEnvironment.IsDevelopment())
+        {
+            await SeedReactSampleClientAsync(context, cancellationToken);
+        }
         await SeedInitialDataAsync(context, logger, cancellationToken);
         await SeedPermissionDataAsync(context, cancellationToken);
+    }
+
+    private static async Task SeedReactSampleClientAsync(DefaultDbContext context, CancellationToken cancellationToken)
+    {
+        const string clientId = "ReactSampleClient";
+        if (await context.Clients.AnyAsync(c => c.ClientIdentifier == clientId, cancellationToken))
+        {
+            return;
+        }
+
+        var apiScope = await context.ApiScopes.FirstOrDefaultAsync(s => s.Name == "ReactSampleAPI", cancellationToken);
+        if (apiScope is null)
+        {
+            apiScope = new ApiScope { Name = "ReactSampleAPI", DisplayName = "ReactSampleAPI", Description = "React 示例 API" };
+            await context.ApiScopes.InsertAsync(apiScope, returning: false, cancellationToken: cancellationToken);
+        }
+        var resource = await context.ApiResources.FirstOrDefaultAsync(r => r.Name == "ReactSampleAPI", cancellationToken);
+        if (resource is null)
+        {
+            resource = new ApiResource { Name = "ReactSampleAPI", DisplayName = "ReactSampleAPI", Description = "React 示例 API" };
+            await context.ApiResources.InsertAsync(resource, returning: false, cancellationToken: cancellationToken);
+        }
+        var scopes = await context.ApiScopes
+            .Where(s => s.Name == "openid" || s.Name == "profile" || s.Name == "email" || s.Name == "ReactSampleAPI")
+            .ToListAsync(cancellationToken);
+        if (scopes.Count != 4)
+        {
+            throw new InvalidOperationException("The React sample requires the default OIDC scopes and ReactSampleAPI scope.");
+        }
+
+        var client = new Client
+        {
+            ClientId = clientId,
+            DisplayName = "React SSO 示例",
+            Description = "本地开发环境的 OIDC 授权码与 PKCE 示例",
+            Type = ClientType.Public,
+            ApplicationType = ApplicationType.Spa,
+            RequirePkce = true,
+            ConsentType = ConsentType.Implicit,
+            RedirectUris = ["http://127.0.0.1:4202/auth/callback"],
+            PostLogoutRedirectUris = ["http://127.0.0.1:4202"],
+        };
+        await context.Clients.InsertAsync(client, returning: false, cancellationToken: cancellationToken);
+        await context.ClientScopes.BulkInsertAsync(
+            scopes.Select(scope => new ClientScope { ClientId = client.Id, ScopeId = scope.Id }),
+            cancellationToken: cancellationToken);
+        await context.ClientResources.InsertAsync(
+            new ClientResource { ClientId = client.Id, ApiResourceId = resource.Id },
+            returning: false, cancellationToken: cancellationToken);
     }
 
     private static async Task SeedInitialDataAsync(

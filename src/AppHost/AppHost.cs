@@ -36,7 +36,7 @@ if (database is null)
 {
     database = builder
         .AddPostgres(name: "db", password: devPassword, port: aspireSetting.DbPort)
-        .WithImageTag("18.1-alpine")
+        .WithImageTag("18-alpine")
         .WithDataVolume()
         .AddDatabase(AppConst.Default, databaseName: defaultName);
 }
@@ -89,6 +89,19 @@ if (builder.ExecutionContext.IsRunMode)
         .WaitFor(apiService)
         .WaitFor(apiSampleService)
         .WithUrl("http://localhost:4201");
+
+    var reactApi = builder.AddDotnetProject("ReactApiSampleService", "../Services/ReactApiSampleService/ReactApiSampleService.csproj")
+        .WithReference(apiService)
+        .WithEnvironment("Authentication__OAuth__Authority", apiService.GetEndpoint("https"))
+        .WaitFor(apiService);
+
+    builder.AddJavaScriptApp("ReactSampleService", "../Services/ReactSampleService", "start")
+        .WithPnpm()
+        .WithReference(apiService)
+        .WithReference(reactApi)
+        .WaitFor(apiService)
+        .WaitFor(reactApi)
+        .WithUrl("http://127.0.0.1:4202");
 
     adminApp.WithUrl("http://localhost:4200");
 

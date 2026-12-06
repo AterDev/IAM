@@ -10,7 +10,6 @@ public class Client : EntityBase
     /// <summary>
     /// Client identifier
     /// </summary>
-    [Column("ClientId")]
     public string ClientIdentifier { get; set; } = string.Empty;
 
     /// <summary>OAuth client identifier exposed by the domain API.</summary>
@@ -91,6 +90,7 @@ public class Client : EntityBase
     /// <summary>
     /// Redirect URIs
     /// </summary>
+    [Column("RedirectUris")]
     public string[] RedirectUriValues { get; set; } = [];
 
     /// <summary>Redirect URIs exposed as a mutable domain collection.</summary>
@@ -104,6 +104,7 @@ public class Client : EntityBase
     /// <summary>
     /// Post logout redirect URIs 
     /// </summary>
+    [Column("PostLogoutRedirectUris")]
     public string[] PostLogoutRedirectUriValues { get; set; } = [];
 
     /// <summary>Post-logout redirect URIs exposed as a mutable domain collection.</summary>
