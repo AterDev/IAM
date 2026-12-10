@@ -32,6 +32,8 @@
 
 ## 实现状态（2026-12-02）
 
+- 2026-12-10：根目录 `usage.md` 增加其他系统的 SSO 接入提示词；现有示例及其验证范围不变。
+
 - 已加入 React 站点、ASP.NET Core API、AppHost 编排和开发环境 `ReactSampleClient` / `ReactSampleAPI` 初始化；初始化只在客户端不存在时创建，不覆盖已有客户端。
 - 已修正 Client 实体与现有迁移的列映射、授权请求的标准 query 绑定，并让 JWKS 与令牌签名解析兼容 PKCS#1 和 SubjectPublicKeyInfo（SPKI）公钥格式。
 - 已验证 Angular 登录后访问 React 时无需再次输入密码，但首次使用独立 React 客户端仍需完成该客户端的授权确认；JWKS 公钥恢复已验证。

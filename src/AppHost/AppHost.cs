@@ -63,10 +63,12 @@ if (builder.ExecutionContext.IsRunMode)
 {
     var issuer = apiService.GetEndpoint("https");
     apiService.WithEnvironment("Authentication__Issuer", issuer);
+    apiService.WithEnvironment("Authentication__Jwt__ValidIssuer", issuer);
 }
 else
 {
     apiService.WithEnvironment("Authentication__Issuer", publicOrigin);
+    apiService.WithEnvironment("Authentication__Jwt__ValidIssuer", publicOrigin);
 }
 
 var adminApp = builder.AddJavaScriptApp("AdminApp", "../ClientApp/WebApp", "start")

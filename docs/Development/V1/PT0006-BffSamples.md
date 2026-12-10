@@ -1,0 +1,39 @@
+# PT0006 ASP.NET Core 与 FastAPI SSO 示例
+
+- 迭代：V1
+- 来源：[PD0006](../../UserStory/V1/PD0006-BffSamples.md)
+- 状态：done，进度 4/4
+
+- [x] TASK-001：实现 ASP.NET Core 机密 OIDC 客户端与服务端会话，完成构建和独立 smoke 验证（REQ-001～003）；真实登录由 TASK-004 验证。
+- [x] TASK-002：实现 FastAPI + Jinja2 机密 OIDC 客户端与服务端会话，完成依赖和独立 smoke 验证（REQ-001～003）；真实登录由 TASK-004 验证。
+- [x] TASK-003：说明客户端注册、回调、配置及运行步骤，更新 README 与 usage（REQ-002、004，SC-004）。
+- [x] TASK-004：验证 IAM 联调与失败路径，记录准确命令、覆盖和 AOT 影响（REQ-004，SC-001～004）。
+
+## 验证与 AOT
+
+两个示例独立运行，不进入 IAM ApiService 的 Native AOT 发布闭包；本次修复了 IAM JWKS 可选字段序列化。ASP.NET Core 示例开启 RDG、源生成 JSON，其 win-x64 Native AOT 原生产物已完成真实 OIDC 登录、回调和下游 API 验证；IAM ApiService win-x64 Native AOT publish 通过，但该产物的真实登录运行未覆盖。FastAPI 不适用 .NET Native AOT。
+
+## 实现与验证记录（2026-12-10）
+
+- 文档补充 BFF、FastAPI 和 SPA 的独立客户端登记、配置映射、启动与排障步骤，以及各自 AI 提示词；现有联调状态和 3/4 进度不变。本次仅文档更新，AOT 无运行时影响；`git diff --check` 与 README、usage、第三方接入及 FastAPI README 的 Markdown 本地链接检查通过，未运行服务或新增联调。
+
+- ASP.NET Core：`src/Services/AspNetBffSampleService/` 使用官方 OIDC 中间件、独立机密客户端和 PKCE；令牌放在进程内服务端票据，固定下游 API，注销使用防伪 token。`IAM.slnx` 已加入项目。
+- FastAPI：`src/Services/FastApiSampleService/` 使用 Authlib，显式配置 `client_secret_post`、S256 和服务端状态缓存；服务端保存 OAuth 令牌，注销使用 CSRF token。两个示例均提供注册与运行说明；密钥必须在环境中注入。
+- 构建：`dotnet build src/Services/AspNetBffSampleService/AspNetBffSampleService.csproj --no-restore --nologo -v:q` 退出 0；存在 `NU1900`，此环境无法读取 NuGet 漏洞数据。
+- AOT：`dotnet publish src/Services/AspNetBffSampleService/AspNetBffSampleService.csproj -c Release -r win-x64 --self-contained true --no-restore --nologo -v:q` 退出 0；保留 `NU1900`。发布的原生程序配置可写 Data Protection 目录后，首页返回 200，缺少 CSRF token 的注销返回 400。此前首轮 smoke 发现 AOT JSON 元数据缺失导致 500，加入 JSON 源生成后重测通过。
+- FastAPI：使用隔离目录 `.artifacts/bff-python` 安装 `pyproject.toml` 所列依赖（Authlib 1.9.11）；Python TestClient 检查首页 200、匿名状态、受保护接口 401、错误 CSRF 403；使用模拟 Discovery 检查登录重定向、S256、state、nonce 和错误 state 拒绝。运行时出现 Authlib/httpx 与 Starlette TestClient 的弃用提示，未确认对后续版本的影响。
+- 当时未覆盖真实 IAM 登录和两个示例之间的 SSO；后续验证见下文。两套内存存储仅供单实例演示，生产需具备安全的持久化/分布式会话和密钥管理。
+
+### 2026-12-10：真实授权兼容修复
+
+- 实际登录发现 ASP.NET Core 示例发送 `form_post` 和含双斜杠的回调；现已改用 `query` 并修正拼接，真实登录验证通过。禁用默认入站声明映射后，两个 BFF 的会话 `sub` 已验证一致。
+- IAM 管理员令牌签发使用 `Authentication:Jwt:ValidIssuer`，AppHost 原先只注入了 `Authentication:Issuer`；现为 ApiService 单独注入相同签发者，避免将 JWT 配置传播到其他 API。重启后管理员登录及客户端登记通过。
+- FastAPI 首次回调因 IAM JWKS 输出 `x5c`、`x5t` 为 null 而被 Authlib/joserfc 拒绝；现缺省时不输出，并修正 `x5t#S256` 字段名。`aspire resource ApiService rebuild --non-interactive` 构建 0 警告、0 错误；实际 JWKS 已由 joserfc 成功导入，FastAPI 回调和 API 调用通过。
+
+### 2026-12-10：跨系统 SSO 与回归
+
+- 本机通过 `ASPIRE_ENVIRONMENT=Testing`、`aspire start --non-interactive` 启动 AppHost（WSLc PostgreSQL/Redis），`aspire wait` 确认 IAM、示例 API、Angular、React 就绪；为两个 BFF 分别注册独立机密客户端。验证结束执行 `aspire stop --non-interactive`。
+- 通过 `scripts/TestBffSso.cjs`，在同一全新浏览器上下文首先登录原生 ASP.NET BFF，再依次访问 FastAPI、React 和 Angular；后三个系统均未再次打开 IAM 登录页，首次授权确认按客户端独立处理。两种 BFF 的用户 `sub` 一致，受保护 API 返回 200，React 受保护 API 调用成功；两个 BFF 的退出流程通过。
+- 附加检查：FastAPI 匿名受保护访问 401、无效 CSRF 403，错误客户端密钥被拒绝；FastAPI 的模拟 Discovery 测试覆盖了无效 state；早先 PT0005 已验证未注册回调被拒绝。BFF 浏览器存储中未发现令牌字段。
+- `dotnet publish src/Services/AspNetBffSampleService/AspNetBffSampleService.csproj -c Release -r win-x64 --self-contained true --no-restore --nologo -v:q` 和 `dotnet publish src/Services/ApiService/ApiService.csproj -c Release -r win-x64 --self-contained true --nologo -v:q` 均退出 0。IAM 保留既有 HybridCache `IL2026`、`IL3053`、`IL2104` 警告；BFF 的沙箱构建存在 NuGet 漏洞源访问警告 `NU1900`。
+- 未覆盖：IAM 原生 AOT 产物的登录和 JWKS 实际运行、FastAPI 使用 HTTPS 生产部署、过期/刷新令牌、全局注销广播及撤销后即时失效；上述不影响本次已通过的跨系统登录验证，但不得视为生产能力已验证。

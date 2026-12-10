@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IAM FastAPI BFF 示例</title>
+</head>
+<body>
+  <main>
+    <h1>IAM FastAPI + Jinja2 BFF 示例</h1>
+    {% if error %}<p role="alert">登录未完成（{{ error }}），请重试。</p>{% endif %}
+    {% if user %}
+      <p>已通过 IAM 登录：{{ user.get('preferred_username') or user.get('name') or user.get('email') or user.get('sub') }}</p>
+      <p><a href="/api/me">查看当前会话</a></p>
+      <p><a href="/api/protected">通过 BFF 调用受保护 API</a></p>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit">退出登录</button>
+      </form>
+    {% else %}
+      <p>IAM：{{ issuer }}</p>
+      <p><a href="/login">使用 IAM SSO 登录</a></p>
+    {% endif %}
+  </main>
+</body>
+</html>

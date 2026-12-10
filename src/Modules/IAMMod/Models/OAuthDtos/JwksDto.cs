@@ -67,17 +67,20 @@ public class JsonWebKeyDto
     /// X.509 certificate chain (array of base64-encoded DER)
     /// </summary>
     [JsonPropertyName("x5c")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? X5c { get; set; }
 
     /// <summary>
     /// X.509 certificate SHA-1 thumbprint (base64url encoded)
     /// </summary>
     [JsonPropertyName("x5t")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? X5t { get; set; }
 
     /// <summary>
     /// X.509 certificate SHA-256 thumbprint (base64url encoded)
     /// </summary>
-    [JsonPropertyName("X5tS256")]
+    [JsonPropertyName("x5t#S256")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? X5tS256 { get; set; }
 }

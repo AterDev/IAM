@@ -6,6 +6,8 @@
 
 ## 任务索引
 
+- `docs/Development/V1/PT0006-BffSamples.md` — 状态 `done`，进度 `4/4`；来源 `docs/UserStory/V1/PD0006-BffSamples.md`。
+
 - `docs/Development/V1/PT0004-DataInitializationRefactor.md` — 状态 `done`，进度 `6/6`
 - 来源：`docs/UserStory/V1/PD0004-DataInitializationRefactor.md`
 - `docs/Development/V1/PT0005-ReactAspNetCrossSiteSso.md` — 状态 `in-progress`，进度 `5/7`
@@ -13,7 +15,27 @@
 
 ## 当前任务
 
+- PT0006：已完成两个服务端示例和四系统同浏览器 SSO 联调；尚未覆盖的生产和 IAM 原生 AOT 运行验证见 PT。
+
+### `2026-12-10` — PT0006 / BFF 与 FastAPI 示例
+
+- 使用本机 Aspire + WSLc 完成跨系统 SSO：ASP.NET Core BFF 首次登录后，FastAPI、React、Angular 不再要求输入密码；BFF 用户标识一致、受保护 API 和退出流程通过。匿名请求、无效 CSRF、错误密钥及真实 JWKS 导入检查通过。
+- 修复 ASP.NET OIDC 响应模式、回调斜杠和声明映射，修复 IAM JWKS 可选字段并在 AppHost 单独设置 IAM 管理令牌签发者；ASP.NET BFF 与 IAM 的 win-x64 Native AOT publish 均通过，IAM 保留既有 HybridCache 警告。IAM 原生登录运行和刷新/撤销等场景尚未覆盖。
+
+- 更新 `usage.md` 和相关入口，区分三种接入方式并补充客户端登记、各服务配置、操作步骤和排障；此次仅改文档，未新增 IAM 运行验证或改变 PT 进度。
+- 实现独立服务端 OIDC 客户端，令牌保存在服务端、PKCE 和 CSRF 防护；README/usage 已提供入口。
+- ASP.NET Core 构建与 win-x64 AOT 发布成功；原生首页 200、无防伪令牌登出 400；NuGet 漏洞数据源访问受限产生 `NU1900`。FastAPI 的匿名/拒绝路径和模拟 Discovery 授权请求检查通过，存在上游弃用提示。
+- 此项最初记录时尚未执行真实 IAM 联调；后续跨系统验证结果和 AOT 范围见 PT0006。
+
 - PT0005：React + ASP.NET Core 跨站 SSO 示例。React/API、AppHost、开发种子和接入文档已实现；Angular → React 免重复输入密码、React 受保护 API、权限查询、CORS/JWKS 和授权确认安全回归已通过，注销联动和 Native AOT 原生产物运行仍待验证。
+
+### `2026-12-10` — PT0005 / 接入提示词与 README
+
+- 新增 `usage.md`，分别提供 SPA 和 FastAPI/Jinja2 接入 IAM 的 AI 提示词；同步 README 链接、依赖版本、迁移描述和 React 示例。
+- 补充各前端框架及 FastAPI 的 OIDC 类库推荐、官方链接与会话安全边界；对照官方资料和仓库现有示例核实，未安装依赖或运行接入测试。
+- 审查 IAM 与推荐类库的协议兼容性，记录 `client_secret_post` 要求、`oidc-client-ts` 3.3.0 校验限制以及静默登录和登出边界；未运行新增联调测试，Native AOT 不受影响。
+- 依据 RFC 9700 / RFC 10017 调整推荐：Vue、Angular、React 优先采用 BFF，并按后端技术栈选用 OIDC 类库；保留现有兼容限制，未修改运行时代码或运行新联调测试。
+- 验证：对照现有接入文档、Discovery 和示例配置，检查本地 Markdown 链接与差异；仅文档变更，未运行构建或端到端测试，Native AOT 无影响。PT 保持 `in-progress`，进度 `5/7`。
 
 ### `2026-12-06` — PT0005 / SSO 令牌说明
 

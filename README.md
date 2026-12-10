@@ -4,8 +4,12 @@
 
 ## 文档导航
 
-- [IAM功能清单](docs/IAM功能清单.md)
-- [第三方应用接入与示例验证](docs/第三方应用接入与示例验证.md)
+- [IAM 功能清单](docs/Development/V1/IAM功能清单.md)
+- [第三方应用接入与示例验证](docs/Development/V1/第三方应用接入与示例验证.md)
+- [其他系统接入 IAM：配置步骤与 AI 提示词](usage.md)
+- [React + ASP.NET Core 跨站 SSO 示例与验证状态](docs/Development/V1/ReactAspNetSso示例接入与验证.md)
+- [ASP.NET Core BFF 示例](src/Services/AspNetBffSampleService/README.md)
+- [FastAPI + Jinja2 示例](src/Services/FastApiSampleService/README.md)
 
 ## 项目作用
 
@@ -24,11 +28,14 @@
 - `src/ClientApp/WebApp`：Angular 管理后台
 - `src/Services/ApiSampleService`：示例受保护 API
 - `src/Services/FrontSampleService`：示例前端 OIDC 客户端
+- `src/Services/ReactSampleService` / `src/Services/ReactApiSampleService`：React SSO 示例及其受保护 API
+- `src/Services/AspNetBffSampleService` / `src/Services/FastApiSampleService`：独立服务端 OIDC 客户端示例，运行和客户端登记参见各自说明
 - `src/Modules/IAMMod`：IAM 领域模块（Manager、服务、初始化种子）
 - `src/Definition/Entity` / `src/Definition/EntityFramework`：实体与持久化层
 - `tests`：旧测试工程已移除，后续重构重建
 
-> 当前可运行的示例程序以 `src/Services/FrontSampleService` 与 `src/Services/ApiSampleService` 为准。
+> Angular 和 React 示例及其 API 均可用于本地接入验证；具体完成情况见跨站 SSO 示例文档。
+> 两个服务端示例需手动登记机密客户端并独立启动；已验证与 Angular、React 在同一浏览器中复用 IAM 登录，详情及未覆盖项见 [PT0006](docs/Development/V1/PT0006-BffSamples.md)。
 > `samples/` 目录中的内容不作为当前 Aspire 编排验证入口。
 
 ## 已实现的核心能力概览
@@ -46,17 +53,19 @@
 
 ## 本地构建与验证
 
-使用 .NET SDK 11.0.100、Aspire 17.0.0、Perigon.PostgreSQL 0.4.0 和 SourceGeneration 1.1.5。运行 `dotnet tool restore` 恢复同版本的 PostgreSQL 迁移工具，再运行 `dotnet build IAM.slnx`。可用 `pwsh ./scripts/Migrations.ps1 List` 检查迁移清单。
+使用 .NET SDK 11.0.100、Aspire 17.0.0、Perigon.PostgreSQL 0.4.3 和 SourceGeneration 1.1.5。运行 `dotnet tool restore` 恢复同版本的 PostgreSQL 迁移工具，再运行 `dotnet build IAM.slnx`。可用 `pwsh ./scripts/Migrations.ps1 List` 检查迁移清单。
 
 管理前端使用 Angular 22.3.0、TypeScript 6.0.3 和 pnpm 10.33.2。Node.js 版本范围见 `src/ClientApp/WebApp/package.json`。在该目录运行 `pnpm install --frozen-lockfile` 和 `pnpm build`。
 
 `src/Services/FrontSampleService` 使用相同的 Angular、TypeScript 和 pnpm 版本，可用同样的命令构建 OIDC 示例。
 
+React 示例在 `src/Services/ReactSampleService` 中使用 `pnpm install`、`pnpm build` 和 `pnpm start`。可通过 `VITE_IAM_AUTHORITY`、`VITE_API_URL` 和 `VITE_CLIENT_ID` 配置，详见[示例说明](src/Services/ReactSampleService/README.md)。
+
 ## 容器部署（外部 PostgreSQL / 缓存）
 
 此模式下：
 
-- 先运行一次迁移镜像，再启动 API 镜像
+- API 启动时自动执行数据库迁移与初始化
 - **数据库与缓存由用户自己准备**
 - **不要求使用 Docker Compose**
 - 应用通过环境变量或挂载配置文件读取连接串
@@ -98,12 +107,14 @@ docker run -d --name iam-redis \
 ```
 
 使用同一 PostgreSQL 连接串和 `Authentication__Issuer` 启动 API 镜像；`ApiService` 会在数据库可用后自动执行迁移与初始化，无需单独运行迁移服务。
+下面的 Issuer 是占位地址，部署时应替换为浏览器和客户端实际访问的 HTTPS 地址，并配置相应的 TLS 入口。
 
 ```bash
 docker run -d --name iam-app \
   --network iam-test-net \
   -p 8080:8080 \
   -e ASPNETCORE_ENVIRONMENT=Production \
+  -e Authentication__Issuer="https://iam.example.com" \
   -e Components__Cache=Redis \
   -e ConnectionStrings__Default="Host=iam-db;Port=5432;Database=IAM;Username=iam;Password=iam_test_pwd;Include Error Detail=true" \
   -e ConnectionStrings__Cache="iam-redis:6379" \
@@ -245,9 +256,10 @@ Compose 默认暴露的是 HTTP `8080` 端口，因此编排里显式关闭了�
 - 默认作用域：`openid`、`profile`、`email`、`offline_access`、`SampleAPI`
 - 一个管理后台客户端：`AdminWebClient`
 - 一个示例前端客户端：`FrontSampleClient`
+- 开发环境的 React 示例客户端和资源：`ReactSampleClient`、`ReactSampleAPI`（已有客户端不会由种子覆盖）
 - 一个默认 API 客户端：`ApiService`
 - 一个默认 API 资源：`SampleAPI`
 
 > 建议仅将默认管理员口令用于本地开发，首次登录后立即修改。
 
-管理后台统一认证的详细默认客户端、回调地址和验证步骤，单独整理在 [`docs/管理后台统一认证使用说明.md`](docs/管理后台统一认证使用说明.md)。
+管理后台统一认证的详细默认客户端、回调地址和验证步骤见 [管理后台统一认证使用说明](docs/Development/V1/管理后台统一认证使用说明.md)。

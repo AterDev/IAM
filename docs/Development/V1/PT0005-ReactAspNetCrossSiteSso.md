@@ -28,6 +28,14 @@ ReactApiSampleService 在最终代码完成后 Release Native AOT publish 已退
 
 ## 实现与验证记录
 
+### 2026-12-10：接入提示词与 README 同步
+
+- 新增根目录 `usage.md`，提供 SPA 和 FastAPI/Jinja2 的 IAM SSO 接入提示词；README 修正失效链接、依赖版本、迁移描述，并补充 React 示例入口。
+- 按 Vue、Angular、React、FastAPI 分别补充 OIDC 客户端推荐及官方链接；提示词要求检查兼容性、优先复用已有类库，并说明服务端会话存储边界。
+- 对照 IAM 源码、现有示例和类库资料补充兼容性限制：token 端点须用 `client_secret_post`、`oidc-client-ts` 3.3.0 的 ID Token 校验缺口，以及静默登录和登出边界；未新增端到端验证。
+- 依据 RFC 9700、RFC 10017 更新类库选择与提示词：前后端分离应用优先 BFF，按后端技术栈推荐 OIDC 库；浏览器直连保留为条件方案，现有联调证据不变。
+- 验证：核对提示词与现有第三方接入说明、Discovery、React 示例和当前配置；检查 Markdown 本地链接及差异。仅修改文档，未运行构建或端到端测试，Native AOT 无影响。原任务进度及未验证项保持不变。
+
 ### 已实现
 
 - `src/Services/ReactSampleService/` 提供 React 站点，`src/Services/ReactApiSampleService/` 提供 ASP.NET Core API；`src/AppHost/AppHost.cs` 已编排两项资源并接入 IAM API 项目依赖。
