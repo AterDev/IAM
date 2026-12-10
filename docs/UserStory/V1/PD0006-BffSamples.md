@@ -22,4 +22,4 @@
 
 两个独立示例已完成真实 IAM 登录及受保护 API 调用；同一浏览器中先登录 ASP.NET Core BFF 后，FastAPI、React 和 Angular 均无需再次输入密码。ASP.NET Core BFF 的 win-x64 Native AOT 产物参与了该验证。IAM Native AOT 发布通过，其原生产物登录运行仍未覆盖；详见 [PT0006](../../Development/V1/PT0006-BffSamples.md)。
 
-接入文档分别说明 BFF、FastAPI/Jinja2 与浏览器直接接入的客户端登记、配置、运行步骤和已知限制，实际验证范围保持上述状态。
+根目录 `usage.md` 提供 BFF、FastAPI/Jinja2 与浏览器直接接入的简短 AI 提示词；具体配置和验证证据保留在示例说明和 PT 中。

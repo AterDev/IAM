@@ -15,6 +15,8 @@
 
 ## 实现与验证记录（2026-12-10）
 
+- 根据四系统 SSO 测试结果精简 `usage.md`：仅保留三种接入方式的 AI 提示词；README 和第三方接入说明链接到相应示例。此次仅修改文档，不改变现有验证结果或 AOT 行为。
+
 - 文档补充 BFF、FastAPI 和 SPA 的独立客户端登记、配置映射、启动与排障步骤，以及各自 AI 提示词；现有联调状态和 3/4 进度不变。本次仅文档更新，AOT 无运行时影响；`git diff --check` 与 README、usage、第三方接入及 FastAPI README 的 Markdown 本地链接检查通过，未运行服务或新增联调。
 
 - ASP.NET Core：`src/Services/AspNetBffSampleService/` 使用官方 OIDC 中间件、独立机密客户端和 PKCE；令牌放在进程内服务端票据，固定下游 API，注销使用防伪 token。`IAM.slnx` 已加入项目。
@@ -37,3 +39,17 @@
 - 附加检查：FastAPI 匿名受保护访问 401、无效 CSRF 403，错误客户端密钥被拒绝；FastAPI 的模拟 Discovery 测试覆盖了无效 state；早先 PT0005 已验证未注册回调被拒绝。BFF 浏览器存储中未发现令牌字段。
 - `dotnet publish src/Services/AspNetBffSampleService/AspNetBffSampleService.csproj -c Release -r win-x64 --self-contained true --no-restore --nologo -v:q` 和 `dotnet publish src/Services/ApiService/ApiService.csproj -c Release -r win-x64 --self-contained true --nologo -v:q` 均退出 0。IAM 保留既有 HybridCache `IL2026`、`IL3053`、`IL2104` 警告；BFF 的沙箱构建存在 NuGet 漏洞源访问警告 `NU1900`。
 - 未覆盖：IAM 原生 AOT 产物的登录和 JWKS 实际运行、FastAPI 使用 HTTPS 生产部署、过期/刷新令牌、全局注销广播及撤销后即时失效；上述不影响本次已通过的跨系统登录验证，但不得视为生产能力已验证。
+
+## 复现跨系统 SSO 测试
+
+1. 按 [ASP.NET Core 示例](../../../src/Services/AspNetBffSampleService/README.md)和 [FastAPI 示例](../../../src/Services/FastApiSampleService/README.md)在 IAM 中分别登记机密客户端，配置各自的 secret、回调和 `ReactSampleAPI` scope/resource。
+2. 启动 Aspire，并等待 IAM、React API、Angular 和 React 示例就绪；按示例说明单独启动 ASP.NET Core BFF（`https://localhost:9040`）与 FastAPI（`http://localhost:4301`）。安装 `src/ClientApp/WebApp` 的依赖，并准备 Microsoft Edge。
+3. 在仓库根目录执行，账号应是测试账号：
+
+   ```powershell
+   $env:E2E_USER_EMAIL = '<测试账号邮箱>'
+   $env:E2E_USER_PASSWORD = '<测试账号密码>'
+   node scripts/TestBffSso.cjs
+   ```
+
+脚本使用固定本地示例地址，并允许浏览器忽略本地证书错误；它不会创建客户端或启动服务。实际后端仍须信任 IAM 和 API 的证书，生产环境不得依赖浏览器忽略证书错误。

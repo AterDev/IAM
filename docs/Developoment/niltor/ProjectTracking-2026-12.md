@@ -19,6 +19,8 @@
 
 ### `2026-12-10` — PT0006 / BFF 与 FastAPI 示例
 
+- 按实际测试结果精简 `usage.md`，只保留三种接入方式的 AI 提示词；同步 README、示例文档导航和 PD/PT，不改变运行时代码或验证范围。
+
 - 使用本机 Aspire + WSLc 完成跨系统 SSO：ASP.NET Core BFF 首次登录后，FastAPI、React、Angular 不再要求输入密码；BFF 用户标识一致、受保护 API 和退出流程通过。匿名请求、无效 CSRF、错误密钥及真实 JWKS 导入检查通过。
 - 修复 ASP.NET OIDC 响应模式、回调斜杠和声明映射，修复 IAM JWKS 可选字段并在 AppHost 单独设置 IAM 管理令牌签发者；ASP.NET BFF 与 IAM 的 win-x64 Native AOT publish 均通过，IAM 保留既有 HybridCache 警告。IAM 原生登录运行和刷新/撤销等场景尚未覆盖。
 

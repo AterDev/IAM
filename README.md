@@ -6,7 +6,7 @@
 
 - [IAM 功能清单](docs/Development/V1/IAM功能清单.md)
 - [第三方应用接入与示例验证](docs/Development/V1/第三方应用接入与示例验证.md)
-- [其他系统接入 IAM：配置步骤与 AI 提示词](usage.md)
+- [其他系统接入 IAM 的 AI 提示词](usage.md)
 - [React + ASP.NET Core 跨站 SSO 示例与验证状态](docs/Development/V1/ReactAspNetSso示例接入与验证.md)
 - [ASP.NET Core BFF 示例](src/Services/AspNetBffSampleService/README.md)
 - [FastAPI + Jinja2 示例](src/Services/FastApiSampleService/README.md)
@@ -37,6 +37,8 @@
 > Angular 和 React 示例及其 API 均可用于本地接入验证；具体完成情况见跨站 SSO 示例文档。
 > 两个服务端示例需手动登记机密客户端并独立启动；已验证与 Angular、React 在同一浏览器中复用 IAM 登录，详情及未覆盖项见 [PT0006](docs/Development/V1/PT0006-BffSamples.md)。
 > `samples/` 目录中的内容不作为当前 Aspire 编排验证入口。
+
+在本地端到端测试中，先登录 ASP.NET Core BFF，再访问 FastAPI、React 和 Angular，均无需再次输入账号密码。各系统仍需完成各自的授权回调，首次使用时可能需要确认授权。复现方法见 [SSO 测试说明](docs/Development/V1/PT0006-BffSamples.md)。
 
 ## 已实现的核心能力概览
 
