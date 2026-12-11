@@ -4,7 +4,7 @@
 
 ## IAM 客户端登记
 
-请在 IAM 中登记一个独立的机密客户端：
+AppHost 的开发环境自动登记独立的机密客户端；手动运行或在其他环境部署时，请在 IAM 中登记：
 
 - Client ID：`FastApiBffSampleClient`
 - 类型：Confidential
@@ -14,7 +14,7 @@
 - Scope：`openid profile email ReactSampleAPI`（如不调用示例 API 可移除 `ReactSampleAPI`）
 - 客户端关联 API resource：`ReactSampleAPI`，确保下游 API 所需 audience 与 scope 均正确；该资源是 IAM 的开发环境示例种子，其他环境需要自行创建。
 
-当前 IAM 的 token endpoint 实际从表单读取 `client_id` 和 `client_secret`，因此代码明确使用 `client_secret_post`。不要把 secret 写入模板、前端代码或版本库。`IAM_CLIENT_SECRET` 和随机的 `SESSION_SECRET` 都是必填部署配置；缺失或使用示例占位值时程序会拒绝启动。
+当前 IAM 的 token endpoint 从表单读取 `client_id` 和 `client_secret`，因此代码明确使用 `client_secret_post`。独立部署必须通过安全配置提供 `IAM_CLIENT_SECRET` 和随机的 `SESSION_SECRET`；不要把生产密钥写入模板、前端或版本库。
 
 ## 运行
 
@@ -22,17 +22,16 @@
 
 ### 通过 Aspire AppHost 启动（推荐本地测试）
 
-AppHost 已将 FastAPI 注册为 `FastApiSampleService` 资源，地址为 `https://localhost:4301`。通过 Aspire secret 参数提供 IAM 中 `FastApiBffSampleClient` 的客户端密钥和随机会话密钥，不要将其写入仓库。浏览器和 Python 进程需要信任本机开发证书。
+AppHost 已将 FastAPI 注册为 `FastApiSampleService` 资源，地址为 `https://localhost:4301`。本地 Run 模式会自动使用开发测试客户端 `FastApiBffSampleClient` 及默认测试密钥，并由 IAM 初始化数据自动创建该客户端；生产发布模式不注册 FastAPI 资源，也不会使用这些默认值。已有客户端密钥不一致时，可通过 `FastApi:ClientSecret` 覆盖本地默认值。浏览器和 Python 进程需要信任本机开发证书。
 
-启动前先按上面的客户端登记说明创建客户端，然后在仓库根目录执行：
+在仓库根目录执行：
 
 ```powershell
-${env:Parameters__fastapi-client-secret} = '<IAM 中登记的客户端密钥>'
-${env:Parameters__fastapi-session-secret} = '<随机会话密钥>'
+# 本地 Run 模式可直接启动。
 aspire start
 ```
 
-在 Aspire Dashboard 中等待 `FastApiSampleService` 变为 Running，打开其 HTTP 地址即可测试登录。也可通过 AppHost 的用户机密提供这两个参数。缺少参数时 FastAPI 无法启动，其他资源仍可单独启动。
+在 Aspire Dashboard 中等待 `FastApiSampleService` 变为 Running，打开其 HTTPS 地址即可测试登录。默认密钥是公开的本地测试值，不能用于生产。若客户端已存在，初始化不会修改其配置或密钥；可在启动 AppHost 前设置 `FastApi__ClientSecret` 和 `FastApi__SessionSecret` 覆盖本地默认值，其中客户端密钥必须与 IAM 中已有密钥一致。
 
 ### 手动启动
 

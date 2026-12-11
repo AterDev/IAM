@@ -98,9 +98,17 @@ if (builder.ExecutionContext.IsRunMode)
         .WithEnvironment("Authentication__OAuth__Authority", apiService.GetEndpoint("https"))
         .WaitFor(apiService);
 
-    // FastAPI BFF：密钥通过 Aspire secret parameters 注入，不写入源代码或 .env 文件。
-    var fastApiClientSecret = builder.AddParameter("fastapi-client-secret", secret: true);
-    var fastApiSessionSecret = builder.AddParameter("fastapi-session-secret", secret: true);
+    // 本地运行使用公开的开发测试密钥，供 IAM 种子和 FastAPI BFF 共享；
+    // 可通过 FastApi:ClientSecret / FastApi:SessionSecret 覆盖，已有客户端密钥不一致时无需改代码。
+    var fastApiClientSecret = builder.AddParameter(
+        "fastapi-client-secret",
+        value: builder.Configuration["FastApi:ClientSecret"] ?? "FastApiBffSample_Dev_Secret_2026",
+        secret: true);
+    var fastApiSessionSecret = builder.AddParameter(
+        "fastapi-session-secret",
+        value: builder.Configuration["FastApi:SessionSecret"] ?? "FastApiBffSample_Dev_Session_2026",
+        secret: true);
+    apiService.WithEnvironment("FastApi__ClientSecret", fastApiClientSecret);
     builder.AddUvicornApp("FastApiSampleService", "../Services/FastApiSampleService", "app:app")
         .WithHttpEndpoint(port: 4301, env: "PORT")
         .WithEndpoint("http", endpoint => endpoint.UriScheme = "https")

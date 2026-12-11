@@ -49,7 +49,7 @@ async function run() {
       return subject;
     }
     const dotnetSubject = await login('https://localhost:9040', 'a[href="/account/login"]', '/api/downstream');
-    const fastapiSubject = await login('http://localhost:4301', 'a[href="/login"]', '/api/protected', true);
+    const fastapiSubject = await login('https://localhost:4301', 'a[href="/login"]', '/api/protected', true);
     if (dotnetSubject !== fastapiSubject) throw Error('BFF sessions refer to different IAM subjects');
     let unexpectedLogin = false;
     const recordLogin = request => { if (new URL(request.url()).pathname === '/Account/Login') unexpectedLogin = true; };
@@ -73,9 +73,9 @@ async function run() {
     if (unexpectedLogin) throw Error('Angular unexpectedly required login');
     console.log('Angular reused the IAM session without another login');
     console.log('Cross-system SSO passed for ASP.NET, FastAPI, React and Angular');
-    await page.goto('http://localhost:4301/');
+    await page.goto('https://localhost:4301/');
     await page.locator('form[action="/logout"] button').click();
-    await page.waitForURL('http://localhost:4301/');
+    await page.waitForURL('https://localhost:4301/');
     if (!(await page.locator('a[href="/login"]').count())) throw Error('FastAPI logout failed');
     await page.goto('https://localhost:9040/');
     await page.locator('form[action="/account/logout"] button').click();

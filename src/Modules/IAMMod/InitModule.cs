@@ -41,6 +41,7 @@ public static class InitModule
             if (hostEnvironment.IsDevelopment())
             {
                 await SeedReactSampleClientAsync(context, cancellationToken);
+                await SeedFastApiBffClientAsync(context, configuration, cancellationToken);
             }
             return;
         }
@@ -67,6 +68,7 @@ public static class InitModule
         if (hostEnvironment.IsDevelopment())
         {
             await SeedReactSampleClientAsync(context, cancellationToken);
+            await SeedFastApiBffClientAsync(context, configuration, cancellationToken);
         }
         await SeedInitialDataAsync(context, logger, cancellationToken);
         await SeedPermissionDataAsync(context, cancellationToken);
@@ -149,6 +151,89 @@ public static class InitModule
         await context.ClientResources.InsertAsync(
             new ClientResource { ClientId = client.Id, ApiResourceId = resource.Id },
             returning: false, cancellationToken: cancellationToken);
+    }
+
+    private static async Task SeedFastApiBffClientAsync(
+        DefaultDbContext context,
+        IConfiguration configuration,
+        CancellationToken cancellationToken)
+    {
+        const string clientId = "FastApiBffSampleClient";
+        var clientSecret = configuration["FastApi:ClientSecret"];
+        if (string.IsNullOrWhiteSpace(clientSecret))
+        {
+            return;
+        }
+
+        if (await context.Clients.AnyAsync(c => c.ClientIdentifier == clientId, cancellationToken))
+        {
+            return;
+        }
+
+        var apiScope = await context.ApiScopes.FirstOrDefaultAsync(s => s.Name == "ReactSampleAPI", cancellationToken);
+        var resource = await context.ApiResources.FirstOrDefaultAsync(r => r.Name == "ReactSampleAPI", cancellationToken);
+        if (apiScope is null || resource is null)
+        {
+            throw new InvalidOperationException("The FastAPI sample requires the ReactSampleAPI scope and resource.");
+        }
+
+        var scopes = await context.ApiScopes
+            .Where(s => s.Name == "openid" || s.Name == "profile" || s.Name == "email" || s.Name == "ReactSampleAPI")
+            .ToListAsync(cancellationToken);
+        if (scopes.Count != 4)
+        {
+            throw new InvalidOperationException("The FastAPI sample requires the default OIDC scopes and ReactSampleAPI scope.");
+        }
+
+        var redirectUris = new[]
+        {
+            "https://localhost:4301/auth/callback",
+            "http://localhost:4301/auth/callback",
+        };
+        var postLogoutRedirectUris = new[]
+        {
+            "https://localhost:4301/",
+            "http://localhost:4301/",
+        };
+        var salt = HashCrypto.BuildSalt();
+        var client = new Client
+        {
+            ClientId = clientId,
+            SecretSalt = salt,
+            SecretHash = HashCrypto.GeneratePwd(clientSecret, salt),
+            DisplayName = "FastAPI BFF 示例客户端",
+            Description = "FastAPI + Jinja2 服务端 BFF 的 OIDC 授权码与 PKCE 客户端",
+            Type = ClientType.Confidential,
+            ApplicationType = ApplicationType.Web,
+            RequirePkce = true,
+            ConsentType = ConsentType.Explicit,
+            RedirectUris = [.. redirectUris],
+            PostLogoutRedirectUris = [.. postLogoutRedirectUris],
+            RegistrationStatus = ClientRegistrationStatus.Approved,
+        };
+        await context.Clients.InsertAsync(client, returning: false, cancellationToken: cancellationToken);
+
+        var existingScopeIds = await context.ClientScopes
+            .Where(cs => cs.ClientId == client.Id)
+            .Select(cs => cs.ScopeId)
+            .ToScalarListAsync(cancellationToken);
+        var missingScopes = scopes
+            .Where(scope => !existingScopeIds.Contains(scope.Id))
+            .Select(scope => new ClientScope { ClientId = client.Id, ScopeId = scope.Id })
+            .ToList();
+        if (missingScopes.Count > 0)
+        {
+            await context.ClientScopes.BulkInsertAsync(missingScopes, cancellationToken: cancellationToken);
+        }
+
+        if (!await context.ClientResources.AnyAsync(cr => cr.ClientId == client.Id && cr.ApiResourceId == resource.Id, cancellationToken))
+        {
+            await context.ClientResources.InsertAsync(new ClientResource
+            {
+                ClientId = client.Id,
+                ApiResourceId = resource.Id,
+            }, returning: false, cancellationToken: cancellationToken);
+        }
     }
 
     private static async Task SeedInitialDataAsync(

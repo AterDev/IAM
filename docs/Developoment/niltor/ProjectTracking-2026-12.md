@@ -8,7 +8,7 @@
 
 - `docs/Development/V1/PT0007-AdminNavigation.md` — 状态 `done`，进度 `2/2`；来源 `docs/UserStory/V1/PD0007-AdminNavigation.md`。
 
-- `docs/Development/V1/PT0006-BffSamples.md` — 状态 `in-progress`，进度 `4/5`；来源 `docs/UserStory/V1/PD0006-BffSamples.md`。
+- `docs/Development/V1/PT0006-BffSamples.md` — 状态 `done`，进度 `6/6`；来源 `docs/UserStory/V1/PD0006-BffSamples.md`。
 
 - `docs/Development/V1/PT0004-DataInitializationRefactor.md` — 状态 `done`，进度 `6/6`
 - 来源：`docs/UserStory/V1/PD0004-DataInitializationRefactor.md`
@@ -16,6 +16,8 @@
 - 来源：`docs/UserStory/V1/PD0005-ReactAspNetCrossSiteSso.md`
 
 ## 当前任务
+
+- 2026-12-11：补齐开发环境 FastAPI 客户端种子及 AppHost 共享测试密钥；真实浏览器验证 FastAPI 和 ASP.NET BFF、React、Angular 之间 SSO、受保护 API 与退出，验证重启幂等和错误密钥拒绝；AppHost/IAM 构建及 IAM win-x64 AOT 发布通过。完整证据及未覆盖范围见 PT0006。
 
 - 2026-12-11：修复旧菜单权限和首次播种赋值顺序；旧库重复启动及管理员页面显示已验证，Angular 构建、菜单单测和 IAM win-x64 AOT 发布通过。FastAPI 已纳入 AppHost，HTTPS 首页和登录跳转通过；实际登记客户端后的完整回调尚未复测，详见 PT0006/0007。
 
