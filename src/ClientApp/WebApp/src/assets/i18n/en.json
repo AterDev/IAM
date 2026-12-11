@@ -1,6 +1,11 @@
 {
   "home": "Home",
   "hello": "Hello",
+  "navigation": {
+    "loadError": "Unable to load the menu. Please try again.",
+    "empty": "No menus are available for this account. Contact an administrator to check your permissions.",
+    "retry": "Retry"
+  },
   "login": {
     "username": "Email",
     "password": "Password",

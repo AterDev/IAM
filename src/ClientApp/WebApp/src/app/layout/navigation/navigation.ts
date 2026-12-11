@@ -8,6 +8,7 @@ import { MatListModule } from '@angular/material/list';
 import { AuthService } from '../../services/auth.service';
 import { ApiClient } from 'src/app/services/api/api-client';
 import { PermissionType } from 'src/app/services/api/models/entity/permission-type.model';
+import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
 
 @Component({
   selector: 'app-navigation',
@@ -19,7 +20,9 @@ export class NavigationComponent {
   private readonly http = inject(HttpClient);
   opened = true;
   expanded = true;
+  readonly i18nKeys = I18N_KEYS;
   menus = signal<Menu[]>([]);
+  menuState = signal<'loading' | 'ready' | 'error'>('loading');
   constructor(
     private readonly authService: AuthService,
     private readonly api: ApiClient,
@@ -34,6 +37,7 @@ export class NavigationComponent {
   }
 
   updateMenus(): void {
+    this.menuState.set('loading');
     forkJoin({
       menuConfig: this.http.get<Menu[]>('assets/menus.json'),
       permissions: this.api.permissions.getUserPermissions(),
@@ -46,9 +50,11 @@ export class NavigationComponent {
               .map((item) => item.code),
           );
           this.menus.set(this.filterMenusByPermissions(menuConfig, allowedCodes));
+          this.menuState.set('ready');
         },
         error: () => {
           this.menus.set([]);
+          this.menuState.set('error');
         }
       });
   }

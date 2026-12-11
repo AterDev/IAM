@@ -9,8 +9,8 @@
 - Client ID：`FastApiBffSampleClient`
 - 类型：Confidential
 - Authorization Code + PKCE（S256）
-- Redirect URI：`http://localhost:4301/auth/callback`
-- Post logout redirect URI：`http://localhost:4301/`
+- Redirect URI：AppHost 使用 `https://localhost:4301/auth/callback`；手动运行使用 `http://localhost:4301/auth/callback`。
+- Post logout redirect URI：AppHost 使用 `https://localhost:4301/`；手动运行使用 `http://localhost:4301/`。
 - Scope：`openid profile email ReactSampleAPI`（如不调用示例 API 可移除 `ReactSampleAPI`）
 - 客户端关联 API resource：`ReactSampleAPI`，确保下游 API 所需 audience 与 scope 均正确；该资源是 IAM 的开发环境示例种子，其他环境需要自行创建。
 
@@ -19,6 +19,22 @@
 ## 运行
 
 需要 Python 3.11+。在本目录创建虚拟环境并安装依赖：
+
+### 通过 Aspire AppHost 启动（推荐本地测试）
+
+AppHost 已将 FastAPI 注册为 `FastApiSampleService` 资源，地址为 `https://localhost:4301`。通过 Aspire secret 参数提供 IAM 中 `FastApiBffSampleClient` 的客户端密钥和随机会话密钥，不要将其写入仓库。浏览器和 Python 进程需要信任本机开发证书。
+
+启动前先按上面的客户端登记说明创建客户端，然后在仓库根目录执行：
+
+```powershell
+${env:Parameters__fastapi-client-secret} = '<IAM 中登记的客户端密钥>'
+${env:Parameters__fastapi-session-secret} = '<随机会话密钥>'
+aspire start
+```
+
+在 Aspire Dashboard 中等待 `FastApiSampleService` 变为 Running，打开其 HTTP 地址即可测试登录。也可通过 AppHost 的用户机密提供这两个参数。缺少参数时 FastAPI 无法启动，其他资源仍可单独启动。
+
+### 手动启动
 
 ```powershell
 & python -m venv .venv

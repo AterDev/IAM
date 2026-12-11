@@ -1,4 +1,5 @@
 using AppHost;
+using Aspire.Hosting.Python;
 using Microsoft.Extensions.Configuration;
 using Perigon.AspNetCore.Constants;
 
@@ -96,6 +97,29 @@ if (builder.ExecutionContext.IsRunMode)
         .WithReference(apiService)
         .WithEnvironment("Authentication__OAuth__Authority", apiService.GetEndpoint("https"))
         .WaitFor(apiService);
+
+    // FastAPI BFF：密钥通过 Aspire secret parameters 注入，不写入源代码或 .env 文件。
+    var fastApiClientSecret = builder.AddParameter("fastapi-client-secret", secret: true);
+    var fastApiSessionSecret = builder.AddParameter("fastapi-session-secret", secret: true);
+    builder.AddUvicornApp("FastApiSampleService", "../Services/FastApiSampleService", "app:app")
+        .WithHttpEndpoint(port: 4301, env: "PORT")
+        .WithEndpoint("http", endpoint => endpoint.UriScheme = "https")
+        .WithExternalHttpEndpoints()
+        .WithEnvironment("HOST", "0.0.0.0")
+        .WithEnvironment("IAM_ISSUER", apiService.GetEndpoint("https"))
+        .WithEnvironment("IAM_CLIENT_ID", "FastApiBffSampleClient")
+        .WithEnvironment("IAM_CLIENT_SECRET", fastApiClientSecret)
+        .WithEnvironment("IAM_SCOPE", "openid profile email ReactSampleAPI")
+        .WithEnvironment("API_URL", reactApi.GetEndpoint("https"))
+        .WithEnvironment("APP_ORIGIN", "https://localhost:4301")
+        .WithEnvironment("IAM_POST_LOGOUT_REDIRECT_URI", "https://localhost:4301/")
+        .WithEnvironment("SESSION_SECRET", fastApiSessionSecret)
+        .WithEnvironment("COOKIE_SECURE", "true")
+        .WithEnvironment("API_VERIFY_TLS", "false")
+        .WithReference(apiService)
+        .WithReference(reactApi)
+        .WaitFor(apiService)
+        .WaitFor(reactApi);
 
     builder.AddJavaScriptApp("ReactSampleService", "../Services/ReactSampleService", "start")
         .WithPnpm()

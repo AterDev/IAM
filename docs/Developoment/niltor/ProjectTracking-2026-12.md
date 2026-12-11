@@ -6,7 +6,9 @@
 
 ## 任务索引
 
-- `docs/Development/V1/PT0006-BffSamples.md` — 状态 `done`，进度 `4/4`；来源 `docs/UserStory/V1/PD0006-BffSamples.md`。
+- `docs/Development/V1/PT0007-AdminNavigation.md` — 状态 `done`，进度 `2/2`；来源 `docs/UserStory/V1/PD0007-AdminNavigation.md`。
+
+- `docs/Development/V1/PT0006-BffSamples.md` — 状态 `in-progress`，进度 `4/5`；来源 `docs/UserStory/V1/PD0006-BffSamples.md`。
 
 - `docs/Development/V1/PT0004-DataInitializationRefactor.md` — 状态 `done`，进度 `6/6`
 - 来源：`docs/UserStory/V1/PD0004-DataInitializationRefactor.md`
@@ -14,6 +16,8 @@
 - 来源：`docs/UserStory/V1/PD0005-ReactAspNetCrossSiteSso.md`
 
 ## 当前任务
+
+- 2026-12-11：修复旧菜单权限和首次播种赋值顺序；旧库重复启动及管理员页面显示已验证，Angular 构建、菜单单测和 IAM win-x64 AOT 发布通过。FastAPI 已纳入 AppHost，HTTPS 首页和登录跳转通过；实际登记客户端后的完整回调尚未复测，详见 PT0006/0007。
 
 - PT0006：已完成两个服务端示例和四系统同浏览器 SSO 联调；尚未覆盖的生产和 IAM 原生 AOT 运行验证见 PT。
 

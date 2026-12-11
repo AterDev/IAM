@@ -6,6 +6,7 @@
 - REQ-002：每个应用使用独立机密客户端，Authority、客户端标识、密钥和回调地址可配置；浏览器不得获得 client secret 或 OAuth 令牌。
 - REQ-003：会话具备安全 Cookie 与 CSRF 防护；服务端验证身份令牌，不依赖 IAM 尚未实现的静默登录或跨站注销。
 - REQ-004：提供 IAM 注册、运行步骤及真实验证证据；标明未覆盖的生产能力和 AOT 影响。
+- REQ-005：本地 AppHost 启动 FastAPI 示例并显示访问入口，机密通过配置提供，客户端登记与回调配置可复现。
 
 ## 验收
 
@@ -23,3 +24,5 @@
 两个独立示例已完成真实 IAM 登录及受保护 API 调用；同一浏览器中先登录 ASP.NET Core BFF 后，FastAPI、React 和 Angular 均无需再次输入密码。ASP.NET Core BFF 的 win-x64 Native AOT 产物参与了该验证。IAM Native AOT 发布通过，其原生产物登录运行仍未覆盖；详见 [PT0006](../../Development/V1/PT0006-BffSamples.md)。
 
 根目录 `usage.md` 提供 BFF、FastAPI/Jinja2 与浏览器直接接入的简短 AI 提示词；具体配置和验证证据保留在示例说明和 PT 中。
+
+2026-12-11：FastAPI 加入本地 AppHost，使用 HTTPS 入口和独立 secret 参数。已验证资源启动、首页和授权跳转；AppHost 新配置下尚未使用已登记客户端完成完整回调，详见 PT0006。

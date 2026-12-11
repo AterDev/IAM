@@ -37,6 +37,7 @@ public static class InitModule
             .AnyAsync(cancellationToken);
         if (hasActiveKey)
         {
+            await RepairLegacyMenuPermissionsAsync(context, cancellationToken);
             if (hostEnvironment.IsDevelopment())
             {
                 await SeedReactSampleClientAsync(context, cancellationToken);
@@ -69,6 +70,36 @@ public static class InitModule
         }
         await SeedInitialDataAsync(context, logger, cancellationToken);
         await SeedPermissionDataAsync(context, cancellationToken);
+    }
+
+    private static async Task RepairLegacyMenuPermissionsAsync(DefaultDbContext context, CancellationToken cancellationToken)
+    {
+        var adminClient = await context.Clients
+            .FirstOrDefaultAsync(item => item.ClientIdentifier == PermissionSeedCatalog.AdminWebClientCode, cancellationToken);
+        if (adminClient is null)
+        {
+            return;
+        }
+
+        foreach (var root in PermissionSeedCatalog.AdminWebMenuPermissions)
+        {
+            await RepairLegacyMenuPermissionAsync(context, root, adminClient.Id, cancellationToken);
+        }
+    }
+
+    private static async Task RepairLegacyMenuPermissionAsync(
+        DefaultDbContext context, PermissionSeedDefinition seed, Guid adminClientId, CancellationToken cancellationToken)
+    {
+        await context.Permissions
+            .Where(item => item.Code == seed.Code && (int)item.Type == 0 && item.OwnedClientId == null)
+            .ExecuteUpdateAsync(update => update
+                .Set(item => item.Type, PermissionType.Menu)
+                .Set(item => item.OwnedClientId, adminClientId), cancellationToken: cancellationToken);
+
+        foreach (var child in seed.Children)
+        {
+            await RepairLegacyMenuPermissionAsync(context, child, adminClientId, cancellationToken);
+        }
     }
 
     private static async Task SeedReactSampleClientAsync(DefaultDbContext context, CancellationToken cancellationToken)
@@ -808,7 +839,6 @@ public static class InitModule
             if (isNewPermission)
             {
                 permission.Id = Guid.CreateVersion7();
-                await context.Permissions.InsertAsync(permission, returning: false, cancellationToken);
             }
         }
 
@@ -820,7 +850,11 @@ public static class InitModule
         permission.OwnedClientId = ownerClientId;
         permission.UpdatedTime = DateTimeOffset.UtcNow;
         permission.IsDeleted = false;
-        if (!isNewPermission)
+        if (isNewPermission)
+        {
+            await context.Permissions.InsertAsync(permission, returning: false, cancellationToken);
+        }
+        else
         {
             await context.Permissions
                 .Where(item => item.Id == permission.Id)

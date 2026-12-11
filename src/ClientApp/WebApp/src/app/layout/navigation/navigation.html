@@ -12,6 +12,15 @@
       }
     </div>
 
+    @if (opened && menuState() === 'error') {
+    <div class="menu-status" role="alert">
+      <p>{{ i18nKeys.navigation.loadError | translate }}</p>
+      <button mat-button (click)="updateMenus()">{{ i18nKeys.navigation.retry | translate }}</button>
+    </div>
+    } @else if (opened && menuState() === 'ready' && menus().length === 0) {
+    <p class="menu-status">{{ i18nKeys.navigation.empty | translate }}</p>
+    }
+
     @if(menus().length>0){
     <mat-accordion multi>
       @for (menu of menus(); track $index) {

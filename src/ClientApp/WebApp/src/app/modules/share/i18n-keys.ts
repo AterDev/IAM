@@ -4,6 +4,11 @@
 export const I18N_KEYS = {
   "home": "home",
   "hello": "hello",
+  "navigation": {
+    "loadError": "navigation.loadError",
+    "empty": "navigation.empty",
+    "retry": "navigation.retry"
+  },
   "login": {
     "username": "login.username",
     "password": "login.password",

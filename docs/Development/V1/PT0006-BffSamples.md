@@ -2,18 +2,21 @@
 
 - 迭代：V1
 - 来源：[PD0006](../../UserStory/V1/PD0006-BffSamples.md)
-- 状态：done，进度 4/4
+- 状态：in-progress，进度 4/5
 
 - [x] TASK-001：实现 ASP.NET Core 机密 OIDC 客户端与服务端会话，完成构建和独立 smoke 验证（REQ-001～003）；真实登录由 TASK-004 验证。
 - [x] TASK-002：实现 FastAPI + Jinja2 机密 OIDC 客户端与服务端会话，完成依赖和独立 smoke 验证（REQ-001～003）；真实登录由 TASK-004 验证。
 - [x] TASK-003：说明客户端注册、回调、配置及运行步骤，更新 README 与 usage（REQ-002、004，SC-004）。
 - [x] TASK-004：验证 IAM 联调与失败路径，记录准确命令、覆盖和 AOT 影响（REQ-004，SC-001～004）。
+- [ ] TASK-005：将 FastAPI 纳入本地 AppHost，说明密钥及客户端配置并验证资源启动和登录（REQ-005）。
 
 ## 验证与 AOT
 
 两个示例独立运行，不进入 IAM ApiService 的 Native AOT 发布闭包；本次修复了 IAM JWKS 可选字段序列化。ASP.NET Core 示例开启 RDG、源生成 JSON，其 win-x64 Native AOT 原生产物已完成真实 OIDC 登录、回调和下游 API 验证；IAM ApiService win-x64 Native AOT publish 通过，但该产物的真实登录运行未覆盖。FastAPI 不适用 .NET Native AOT。
 
 ## 实现与验证记录（2026-12-10）
+
+- 2026-12-11：AppHost 通过 Aspire Python 集成注册 `FastApiSampleService`，独立 secret 参数注入客户端和会话密钥；缺少参数时 IAM 等其他资源仍可启动。`dotnet msbuild src/AppHost/AppHost.csproj /t:Compile`、`aspire start --non-interactive` 和 `aspire wait FastApiSampleService --status up --timeout 30 --non-interactive` 通过。本机安装 Python 3.13 后，HTTPS 首页返回 200，登录返回 302，回调为 `https://localhost:4301/auth/callback`。本次使用临时密钥，仅验证授权跳转，未用已登记客户端完成完整回调；用户需登记客户端并提供匹配的密钥。该示例不进入 IAM Native AOT 发布闭包。
 
 - 根据四系统 SSO 测试结果精简 `usage.md`：仅保留三种接入方式的 AI 提示词；README 和第三方接入说明链接到相应示例。此次仅修改文档，不改变现有验证结果或 AOT 行为。
 

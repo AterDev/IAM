@@ -1,6 +1,11 @@
 {
   "home": "首页",
   "hello": "你好",
+  "navigation": {
+    "loadError": "菜单加载失败，请重试。",
+    "empty": "当前账号没有可显示的菜单，请联系管理员检查权限。",
+    "retry": "重试"
+  },
   "login": {
     "username": "邮箱",
     "password": "密码",
