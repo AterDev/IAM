@@ -10,7 +10,7 @@
 # <功能名称>
 
 ## 文档信息
-- Iteration: `Iter<number>-<Name>`
+- Iteration: `V1`（沿用当前 IAM 文档目录，除非仓库另行迁移）
 - Product Design: `PDnnnn-Name`
 - Status: `draft | planned | in-progress | complete`
 
@@ -34,7 +34,7 @@
 
 每条需求只表达一个行为，并至少有一个可验证场景。场景描述结果，不指定 endpoint 类、路由实现、表名或框架。Native AOT、镜像体积和启动性能只有在构成用户或运维目标时才作为需求；具体实现约束写入设计。
 
-PD 定稿时将它添加到 `Demand.md` 的迭代目录；如果包含重要设计决策，同时添加到 `Design.md` 索引。
+PD 定稿后将它保存在 `docs/UserStory/V1/`，并在相关功能清单或总体设计文档需要更新时同步索引。
 
 ## 质量清单
 

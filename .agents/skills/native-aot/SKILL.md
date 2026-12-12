@@ -1,11 +1,11 @@
 ---
 name: native-aot
-description: 评估和验证 MiniApi 的 Native AOT、Trim、Request Delegate Generator、System.Text.Json、依赖与发布兼容性。用于新增或修改 endpoint、DTO、序列化、反射、动态代码、第三方包、EF 模型或发布配置；普通文档和无运行时影响的改动不使用。
+description: 评估和验证 IAM ApiService 的 Native AOT、Trim、Request Delegate Generator、System.Text.Json、依赖与发布兼容性。用于新增或修改 endpoint、DTO、序列化、反射、动态代码、第三方包、EF 模型或发布配置；普通文档和无运行时影响的改动不使用。
 ---
 
-# MiniApi Native AOT
+# IAM Native AOT
 
-MiniApi 的 `ApiService.csproj` 默认启用 `IsAotCompatible`、`EnableRequestDelegateGenerator`、`PublishAot`，目标为 `linux-x64` 自包含发布。不能用普通 Debug build 代替 AOT 兼容证据。
+当前 `src/Services/ApiService/ApiService.csproj` 启用 `IsAotCompatible` 与 `EnableRequestDelegateGenerator`；Release 配置启用 `PublishAot`、`SelfContained`，默认 RID 为 `linux-x64`。检查项目文件与目标 RID 后再发布，普通 Debug/Release build 不能代替 Native AOT publish 证据。
 
 ## 先判断影响
 

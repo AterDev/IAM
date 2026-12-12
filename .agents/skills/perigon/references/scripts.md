@@ -1,33 +1,18 @@
-# MiniApi 项目脚本
+# IAM 项目脚本
 
-先读取脚本参数与实现再执行；占位、空文件或文档示例不能当作有效验证。
+先检查 Git 跟踪的脚本、参数和实现再执行；不要引用其他模板的脚本名称，也不要把文档示例当作验证证据。
 
-## `scripts/CleanBinObj.ps1`
+## 当前脚本入口
 
-清理 `bin`、`obj`、`.vs` 等生成目录。执行前确认工作树并保留源码、迁移、配置和用户资产。
+- `scripts/Migrations.ps1`：Perigon.PostgreSQL migration 工具入口。执行前确认当前连接、数据库目标与脚本参数；生成迁移后检查实际 diff。
+- `scripts/GenSwagger.ps1`：OpenAPI/Swagger 辅助脚本。先检查目标服务、端点和输出路径，再决定是否运行。
+- `scripts/PublishIAMImage.ps1`：IAM 镜像发布脚本。先核对镜像目标、容器工具、RID、配置和脚本清理的输出目录。
+- `scripts/UpdateMenus.ps1`：管理台菜单维护辅助脚本。核实目标路由、权限与变更差异后再使用。
+- `scripts/TestBffSso.cjs` 与 `scripts/TestFastApiAppHostSso.cjs`：本地示例 SSO 验证脚本。执行前阅读源文件，确认所需服务、端口、凭据及目标环境。
 
-## `scripts/PublishDocker.ps1`
+## 执行要求
 
-用于单个 ApiService 的 `linux-x64` 自包含 Native AOT 发布和 Docker 镜像构建。Dockerfile 基于 Ubuntu 24.04 Noble 的 `mcr.microsoft.com/dotnet/runtime-deps:10.0-noble`，与 glibc `linux-x64` 运行时匹配：
-
-```powershell
-./scripts/PublishDocker.ps1 -Service ApiService -ImageName myprojectname-api-service
-```
-
-- 运行前检查 Docker/Podman、目标 RID、项目 restore、Dockerfile 和输出目录。
-- `-NoRestore` 只在目标 RID 已恢复时使用。
-- 只有确需服务端字体渲染时才使用 `-InstallFonts`；该选项通过 Ubuntu `apt` 安装 `fontconfig`、`fonts-dejavu-core`、`fonts-noto-color-emoji` 以及一个 CJK 字体包。默认包为 `fonts-wqy-zenhei`，也可选择 `fonts-noto-cjk`。
-- 成功构建后必须启动镜像并检查 `/health`、`/alive` 和受影响 endpoint；镜像存在不代表运行正确。
-- 脚本会删除临时 publish 目录，执行时不要把用户文件放入该目录。
-
-## `UpdateMenus.ps1`
-
-脚本包含项目占位 key 和 URL。执行前核对目标服务、路由、认证、环境和差异；MiniApi 默认没有 AdminService，未安装对应后台能力时不要执行。
-
-## Schema 与 OpenAPI
-
-MiniApi 没有内置 `EFMigrations.ps1` 或 `GenSwagger.ps1`。数据库 schema 使用项目选定的独立管线/工具管理；OpenAPI 从运行中的 `/openapi/v1.json` 获取。任何外部写操作必须先确认目标环境。
-
-## AOT 验证占位
-
-若 `TestAotDockerBuild.ps1` 或 `Dockerfile.aot-test` 为空，不能视为测试入口。使用 `native-aot` 中的真实 `dotnet publish`，再执行 Docker 构建/启动；若基线失败，在 PT 记录首个根因和 blocker。
+- 所有脚本以仓库当前实现为准；运行前查看参数帮助或脚本内容，并确认外部目标及可能的删除、覆盖或部署动作。
+- 数据迁移使用仓库内的 Perigon migrations 和 ApiService 启动迁移流程；schema 变更须检查 migrations 与 model snapshot。
+- ApiService 的 OpenAPI 由服务配置生成；查阅脚本确认读取端点和保存文件的位置。
+- AOT publish 以 `src/Services/ApiService/ApiService.csproj` 的配置为准。若脚本未覆盖目标 RID 或运行验证，不要将脚本成功等同于 Native AOT 发布产物验证。

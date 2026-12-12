@@ -1,20 +1,26 @@
 ---
 name: test
-description: 为 MiniApi 规划、编写、运行和诊断 TUnit 单元测试、Aspire.Hosting.Testing API 集成测试及 Native AOT 发布验证。用于验收场景、Minimal API 契约、序列化、AppHost fixture、测试数据库、AOT 回归或完成证据；静态文档改动不要启动 Aspire。
+description: 为 IAM 仓库选择、编写和运行当前实际配置的测试，并记录功能、API、前端和 Native AOT 验证证据。
 ---
 
-# MiniApi 测试
+# IAM 测试
 
-使用 `global.json` 配置的 Microsoft.Testing.Platform 和 TUnit，不套用 VSTest 的 `--filter` 语法。先将需求场景和高风险设计决定映射到测试，再选择最小充分层级。
+先检查目标分支实际受版本控制的测试项目、package.json 与测试配置，再选择验证方式。不要从残留包版本或其他分支推断当前测试框架。
 
-## 分层
+## 当前测试状态
 
-- 可选的 `tests/UnitTest`：若项目新增纯验证、转换或计算逻辑，可按需创建该项目；当前模板不包含独立单元测试项目。
-- `tests/ApiTest`：Minimal API 路由/绑定、JSON、OpenAPI、鉴权授权、Manager/EF、真实 AppHost 资源和服务集成。
-- Native AOT：AOT-sensitive 变化使用 `native-aot` 执行 Release publish；必要时运行二进制或容器验证健康端点和真实 API 契约。
-- 静态结构检查：文档链接、包内容、模板文件或规则不变式；不因为名称是“测试”就启动 Aspire。
+- 当前 dev 分支没有受 Git 跟踪的 .NET 测试项目；旧的 xUnit 项目已按 PD0002 移除。Directory.Packages.props 中的 TUnit 与 Aspire.Hosting.Testing 是为未来重写保留的包版本，不表示当前已配置对应测试入口。
+- 管理台 src/ClientApp/WebApp 使用 Jest，package.json 的 test 脚本运行 Jest，单元测试位于 src/app 下的 *.spec.ts。
+- src/Services/FrontSampleService 声明了 ng test 脚本，但当前 angular.json 没有 test target，且没有受跟踪的 spec 文件；添加测试配置后再使用该脚本。
+- AppHost 的 Testing 数据库名当前由 src/AppHost/AppHost.cs 设置为 IAM_test。未来增加集成测试或清理逻辑时，先从实际配置读取数据库名并精确验证目标，禁止触碰开发或生产数据库。
 
-每个强制验收场景至少对应一项自动测试或有理由的人工验收。AOT-sensitive 场景不能只在 JIT 测试宿主中证明。
+## 验证层级
+
+- 纯静态规则、文档和链接：检查目标文件、相对链接和期望不变式；不启动 Aspire。
+- Angular 管理台：在 src/ClientApp/WebApp 运行 pnpm exec jest --runInBand；按需追加 Jest 测试文件路径。生产构建使用 pnpm build。
+- .NET 项目：当前没有可运行的 .NET 测试工程。若未来新增，先检查 csproj 与包版本，再使用该项目实际支持的 dotnet test 命令和过滤语法。
+- ApiService Endpoint、JSON、授权、数据库或 AppHost：按变更风险选择实际 HTTP、数据库或 Aspire 验证；没有已配置的测试项目时，不声称集成测试已通过。
+- Native AOT：AOT-sensitive 变更使用 native-aot 技能评估并执行与目标 RID 对应的 Release publish；需要时运行产物验证实际绑定、序列化和受影响行为。
 
 ## 编写测试
 
@@ -23,27 +29,10 @@ description: 为 MiniApi 规划、编写、运行和诊断 TUnit 单元测试、
 - 按风险覆盖认证、授权、验证、not-found/conflict、重复请求和破坏性操作。
 - 对请求/响应 DTO、converter 或多态变化，覆盖真实 JSON 输入输出；不要只直接调用 handler。
 - 高风险回归或明确 TDD 任务先让测试以预期原因失败，再实现并通过。
-- 不留无意义断言、注释断言或恒通过占位测试。当前模板 smoke test 仅证明 AppHost 启动，不证明 endpoint 或 AOT 正确。
-
-## Aspire fixture 与数据库安全
-
-`GlobalHooks` 通过 `DistributedApplicationTestingBuilder.CreateAsync<Projects.AppHost>()` 每个测试会话启动一次 AppHost，并设置 `ASPIRE_ENVIRONMENT=Testing`。复用该应用，不要每个测试重启容器；发送请求前等待 `ApiService` 和依赖资源达到目标状态。
-
-AppHost 是测试数据库名的事实源：Testing 环境使用 `MyProjectName_test`。清理逻辑从 AppHost 实际连接字符串读取数据库名，删除前必须精确断言目标是 `MyProjectName_test`，随后切换到 `postgres` 管理库并安全引用标识符。`appsettings.Test.json` 必须保持一致。不得绕过断言或指向开发/生产库。
-
-## 运行
-
-在 `MiniApi` 根目录：
-
-```powershell
-dotnet test --project tests/ApiTest/ApiTest.csproj --list-tests
-dotnet test --project tests/ApiTest/ApiTest.csproj
-```
-
-聚焦选择使用 TUnit/MTP `--treenode-filter`。涉及 endpoint、DTO/JSON、依赖、反射、EF 或发布时，再按 `native-aot` 运行 Release build、Native AOT publish 和必要的运行验证。
+- 不留无意义断言、注释断言或恒通过占位测试。AppHost smoke test 只证明启动，不证明 Endpoint 或 AOT 正确。
 
 ## 失败分类与完成证据
 
-保留首个有意义异常，区分：编译/发现、容器/DCP/readiness、数据库/认证/清理、业务回归、AOT/Trim/RDG warning 或 publish、运行时序列化/绑定、断言通过后的清理失败。不能增加 retry、弱化断言或抑制未知 warning 制造绿灯。
+保留首个有意义异常，区分编译/发现、容器或资源 readiness、数据库/认证/清理、业务回归、AOT/Trim/RDG warning 或 publish、运行时序列化/绑定、断言通过后的清理失败。不能增加 retry、弱化断言或抑制未知 warning 制造绿灯。
 
 每项证据记录场景/风险、测试层、精确命令、结果和未覆盖范围。“测试存在”“普通 build 通过”都不能代替相应测试或 AOT publish 通过。

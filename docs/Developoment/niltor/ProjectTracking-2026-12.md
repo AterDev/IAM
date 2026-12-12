@@ -6,6 +6,8 @@
 
 ## 任务索引
 
+- `docs/Development/V1/PT0008-AgentGuidance.md` — 状态 `done`，进度 `2/2`；来源 `docs/UserStory/V1/PD0008-AgentGuidance.md`。
+
 - `docs/Development/V1/PT0007-AdminNavigation.md` — 状态 `done`，进度 `2/2`；来源 `docs/UserStory/V1/PD0007-AdminNavigation.md`。
 
 - `docs/Development/V1/PT0006-BffSamples.md` — 状态 `done`，进度 `6/6`；来源 `docs/UserStory/V1/PD0006-BffSamples.md`。
@@ -16,6 +18,8 @@
 - 来源：`docs/UserStory/V1/PD0005-ReactAspNetCrossSiteSso.md`
 
 ## 当前任务
+
+- 2026-12-12：按 dev 分支实际项目结构、Aspire/Angular/Perigon 版本和测试状态校准 AGENTS.md 与仓库技能；本地技能链接和文档路径检查通过。仅文档变化，AOT not-affected，详见 PT0008。
 
 - 2026-12-11：补齐开发环境 FastAPI 客户端种子及 AppHost 共享测试密钥；真实浏览器验证 FastAPI 和 ASP.NET BFF、React、Angular 之间 SSO、受保护 API 与退出，验证重启幂等和错误密钥拒绝；AppHost/IAM 构建及 IAM win-x64 AOT 发布通过。完整证据及未覆盖范围见 PT0006。
 

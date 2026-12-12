@@ -1,8 +1,8 @@
-# MiniApi 架构、目录与配置
+# IAM 架构、目录与配置
 
 ## 架构取向
 
-MiniApi 面向轻量 Minimal API 和 Native AOT：优先静态可分析、显式、低开销的实现，减少层级与运行时发现。不要把 ApiStandard 的 Controller、AdminService、多数据库或 EF migration resource 套入本模板。
+IAM 使用 ASP.NET Core Minimal API、Perigon.PostgreSQL 与 Native AOT。优先静态可分析、显式、低开销的实现，减少层级与运行时发现。当前版本来源为 global.json、Directory.Packages.props 与各前端 package.json。
 
 ## 分层职责
 
@@ -10,14 +10,17 @@ MiniApi 面向轻量 Minimal API 和 Native AOT：优先静态可分析、显式
 - `src/Modules/<Module>/Managers`：业务流程与数据访问；由源码生成器自动注册。
 - `src/Modules/<Module>/Models/<Entity>Dtos`：对应实体的接口 DTO。
 - `src/Modules/<Module>/Services`：模块内需要 DI 的服务实现。
-- `Definition/Entity`：核心实体。
-- `Definition/EntityFramework`：PostgreSQL DbContext、映射和 schema 模型。
-- `Definition/Share`：跨层共享的常量、模型、基类和服务。
-- `Definition/ServiceDefaults`：Aspire、框架服务和 Web middleware 注册。
+- `src/Definition/Entity`：核心实体。
+- `src/Definition/EntityFramework`：PostgreSQL DbContext、Perigon migrations 和 schema 模型。
+- `src/Definition/Share`：跨层共享的常量、模型、基类和服务。
+- `src/Definition/ServiceDefaults`：Aspire、框架服务和 Web middleware 注册。
 - `Perigon.AspNetCore.SourceGeneration` NuGet 包：编译期生成 Manager、module compatibility hook 和 Endpoint group 注册。
-- `AppHost`：PostgreSQL、可选 Redis 与 ApiService 编排，不承载业务逻辑。
+- `src/AppHost`：PostgreSQL、按配置启用的 Redis、ApiService 与开发样例服务编排，不承载业务逻辑。
+- `src/ClientApp/WebApp`：管理台 Angular 应用；`src/Services/FrontSampleService` 与 React/FastAPI 服务是独立的接入示例。
 
 依赖由定义流向实现再流向服务。不要把 `HttpContext` 或宿主实现泄漏到 Manager 和可复用服务。
+
+数据库迁移保存在 `src/Definition/EntityFramework/Migrations`。ApiService 的 `DatabaseInitializationWorker` 启动时调用 `MigrateAsync`，随后执行各业务模块的 `InitModule` 委托；不要写成由 AppHost 独立迁移资源负责。
 
 ## Endpoint 与源生成
 
@@ -27,7 +30,7 @@ MiniApi 面向轻量 Minimal API 和 Native AOT：优先静态可分析、显式
 
 ## Native AOT 边界
 
-`ApiService.csproj` 默认启用 `IsAotCompatible`、`PublishAot`、自包含 `linux-x64` 和符号裁剪。新增 endpoint/DTO、JSON converter、多态、反射、表达式、DI 扫描、EF 模型或第三方包时使用 `native-aot`，不能只验证 JIT build。
+`src/Services/ApiService/ApiService.csproj` 启用 `IsAotCompatible` 与 `EnableRequestDelegateGenerator`；Release 配置启用 `PublishAot`、自包含发布和默认 `linux-x64` RID。新增 endpoint/DTO、JSON converter、多态、反射、表达式、DI 扫描、EF 模型或第三方包时使用 `native-aot`，不能只验证 JIT build。
 
 ## ServiceDefaults
 

@@ -6,7 +6,7 @@ applyTo: ["src/ClientApp/WebApp/**/*.ts", "src/ClientApp/WebApp/**/*.html", "src
 
 # Angular Guidelines
 
-- 使用 Angular 21+ standalone 组件，不使用 NgModule。
+- 当前管理台使用 Angular 22.3.0；使用 standalone 组件，不新增 NgModule。编辑前先查看目标应用的 package.json 与 angular.json。
 - UI 优先使用 Angular Material；布局优先复用现有样式和 Bootstrap grid，避免内联样式。
 - 状态优先使用 signals、async pipe 或框架推荐响应式写法；模板中避免调用复杂函数。
 - 模板控制流使用 `@if`、`@for`、`@switch`，`@for` 必须包含 `track`。

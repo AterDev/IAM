@@ -12,29 +12,31 @@
 
 ## 技术栈与架构边界
 
-1. C# 14、.NET 11、ASP.NET Core Minimal API, Perigon.Postgres。
-2. ApiService 默认启用 Native AOT、Trim、Request Delegate Generator。
-3. Aspire 17+ 负责 PostgreSQL、缓存、服务编排和可观测性。
-4. 前端默认使用 Angular 22+，具体以仓库现有代码和版本为准。
+1. C# 14、.NET 11、ASP.NET Core Minimal API、Perigon.PostgreSQL 0.4.3。
+2. ApiService 启用 Native AOT 兼容分析与 Request Delegate Generator；Release 默认发布为 linux-x64 自包含 Native AOT。
+3. Aspire 17.0.0 负责 PostgreSQL、缓存、服务编排和可观测性；以 Directory.Packages.props 为准。
+4. Angular 管理台和示例当前使用 22.3.0；以各应用 package.json 和锁文件为准。
 
 ## 项目结构
 
-- 客户端：`src/ClientApp`
+- 管理台 Angular 客户端：`src/ClientApp/WebApp`
+- Angular OIDC 示例：`src/Services/FrontSampleService`
 - 接口服务：`src/Services/ApiService`
-  - Endpoint groups：`Endpoints`
-- 业务逻辑：`src/Modules`，按模块划分
+  - Endpoint groups：`src/Services/ApiService/Endpoints`
+- 示例服务：`src/Services/ApiSampleService`、`src/Services/AspNetBffSampleService`、`src/Services/FastApiSampleService`、`src/Services/ReactApiSampleService`、`src/Services/ReactSampleService`
+- 业务逻辑：`src/Modules/IAMMod`、`src/Modules/UserCenterMod`
 - 实体：`src/Definition/Entity`
-- DbContext(Perigon.Postgres)：`src/Definition/EntityFramework`
+- DbContext 与 Perigon.PostgreSQL migrations：`src/Definition/EntityFramework`
 - 共享定义：`src/Definition/Share`
 - 服务扩展：`src/Definition/ServiceDefaults`
 - AppHost：`src/AppHost`
 - 文档：`docs`
-  - 总览：`docs/UserStory/Demand.md`、`docs/UserStory/Design.md`
-  - 功能设计：`docs/UserStory/Iter<number>-<Name>/PD<4-digit>-<Module>.md`
-  - 计划记录：`docs/Development/Iter<number>-<Name>/PT<4-digit>-<Module>.md`
+  - 当前功能设计：`docs/UserStory/V1/PD<4-digit>-<Module>.md`
+  - 当前计划记录：`docs/Development/V1/PT<4-digit>-<Module>.md`
+  - 功能清单与总体设计：`docs/Development/V1/IAM功能清单.md`、`docs/Development/V1/IAM解决方案设计文档.md`
   - 个人月度进度：`docs/Developoment/<username>/ProjectTracking-<YYYY-MM>.md`（用户名取 `git config user.name`，月份取本地当前年月；读取和创建规则见 `delivery-loop`）
 - 脚本：`scripts`
-- 测试：`tests`
+- 管理台单元测试：`src/ClientApp/WebApp`（Jest）；当前 dev 分支没有受 Git 跟踪的 .NET 测试项目。重建 .NET 测试项目前先核实实际 csproj 与框架，不依据保留的包版本推断。
 
 ## Minimal API 与 AOT 规则
 
@@ -57,15 +59,15 @@
 ## 工具与 skill 路由
 
 - 当前AI工具中要安装 aspire 插件,`https://github.com/microsoft/aspire-skills`
-- Perigon 架构、CLI、生成、Endpoint/Manager/模型和模板约定：`perigon`。
-- 根据实体生成 DTO、Manager 和 Minimal API Endpoint：`minimal-api-aot-generation`。
-- Native AOT、Trim、RDG、JSON、反射、依赖和发布兼容：`native-aot`。
+- Perigon 架构、CLI、生成、Endpoint/Manager/模型约定：[perigon](.agents/skills/perigon/SKILL.md)。
+- 根据实体生成 DTO、Manager 和 Minimal API Endpoint：[minimal-api-aot-generation](.agents/skills/minimal-api-aot-generation/SKILL.md)。
+- Native AOT、Trim、RDG、JSON、反射、依赖和发布兼容：[native-aot](.agents/skills/native-aot/SKILL.md)。
 - AppHost、资源、启停、状态、日志或部署：使用环境中可用的 Aspire skill；普通构建/测试直接使用 `dotnet`。
-- 需求、设计、迭代 PD/PT、实现记录：使用模板项目内的 `docs`。
-- AI coding 后同步、计划执行、完成审计和收敛：`delivery-loop`。
-- TUnit、Aspire API 集成测试和 AOT 测试证据：`test`。
-- 差异审查和质量门：`code-review`。
-- 页面布局与交互：`ux`；Angular 实现同时遵循 `perigon` 的 Angular reference。
+- 需求、设计、V1 的 PD/PT、实现记录：[docs](.agents/skills/docs/SKILL.md)。
+- AI coding 后同步、计划执行、完成审计和收敛：[delivery-loop](.agents/skills/delivery-loop/SKILL.md)。
+- Jest 测试与未来 .NET 测试项目的证据要求：[test](.agents/skills/test/SKILL.md)。
+- 差异审查和质量门：[code-review](.agents/skills/code-review/SKILL.md)。
+- 页面布局与交互：[ux](.agents/skills/ux/SKILL.md)；Angular 实现同时遵循 [Angular Guidelines](.agents/skills/angular-guidelines/SKILL.md) 与 [Perigon Angular reference](.agents/skills/perigon/references/angular.md)。
 
 规划、实现和审查业务代码前读取 `.agents/skills/perigon/SKILL.md`。只有任务触及相应边界时再读取 `native-aot`、测试、Aspire 或 UX 技能，避免无关工作启动基础设施。
 

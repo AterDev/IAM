@@ -1,14 +1,14 @@
-# MiniApi 后端开发
+# IAM 后端开发
 
 ## 实体与 DbContext
 
 - 实体通常继承 `EntityBase`，明确字符串长度、decimal 精度、唯一性、软删除和时间语义。
-- `EntityFramework.AppDbContext.DefaultDbContext` 接收 `Perigon.PostgreSQL.Options.DbContextOptions<DefaultDbContext>`，由 Perigon.PostgreSQL 的 `AddDbContextPool` 注册；连接字符串从 `builder.Configuration` 获取。池化实例的连接配置必须稳定，不可跨 scope 使用；增加请求或租户等可变状态时必须在每次租用后赋值并在 `OnPoolReturn` 中清除。不要使用 EF Core 的上下文 API，也不要虚构 ApiStandard 的多数据库 factory 或租户上下文。
+- `EntityFramework.AppDbContext.DefaultDbContext` 使用当前 Perigon.PostgreSQL 的 DbContext options 与池化注册；先检查现有 `FrameworkExtensions` 和上下文实现，再使用该版本实际支持的 API。连接字符串来自配置。池化实例的配置必须稳定；若引入请求或租户等可变状态，必须在每次租用后赋值并在归还时清除。
 - 使用 Perigon.PostgreSQL 的注册选项 `EnableOpenTelemetry` 接入 Npgsql 追踪与指标，并按部署需要配置连接池及连接、命令超时；它不负责配置 OpenTelemetry 导出器。
 - 实体索引及其他可用映射优先使用 Perigon.PostgreSQL 特性；默认表名由约定生成，无需标记表名。仅在约定不满足需求时显式配置表名。
 - 不要在 `OnModelCreating` 重复配置实体特性或默认约定已经表达的表名、索引等内容；特殊映射才使用 Fluent 配置。
 - 新增实体后，在 `DefaultDbContext` 声明 `public DbSet<TEntity> Entities { get; set; }`。源生成器会初始化这些属性。泛型数据访问可直接调用 `Set<TEntity>()`，并按需传递其裁剪标注。
-- MiniApi 不内置 AppHost migration 资源。数据库 schema 的生成、部署顺序、失败恢复和回滚责任必须在计划与部署管线中明确。
+- 数据库 schema 使用 `src/Definition/EntityFramework/Migrations` 中的 Perigon migrations；生成/查看入口为 `scripts/Migrations.ps1`。ApiService 的 `DatabaseInitializationWorker` 启动时调用 `MigrateAsync`，随后执行模块初始化。迁移或部署顺序变化时在计划中说明兼容、失败恢复和回滚责任。
 
 ## 请求/响应模型
 
@@ -18,7 +18,7 @@
 - 列表/详情避免泄漏导航、无界集合、长文本、二进制或敏感字段。
 - Filter 只暴露有明确语义和可控成本的筛选；所有列表必须有边界或分页。
 - 新增或改变 JSON 契约时检查 AOT/Trim 与真实 HTTP 序列化。需要 converter、多态或运行时类型时使用可静态生成的 System.Text.Json 元数据策略。
-- 开发版通过 `perigon aot jsonContext` 显式更新各服务的 `ApiJsonSerializerContext`；接口和模块模型变化后重新运行，并检查生成结果与 Native AOT 序列化。保留手写声明，运行时多态和无法静态推断的类型仍需手工添加。Request Delegate Generator 不生成 JSON 元数据；CLI 命令尚待发布。
+- JSON 元数据通过各服务实际配置的 `JsonSerializerContext` 管理；接口和模块模型变化后检查生成/手写声明以及 Native AOT 序列化。Request Delegate Generator 不负责生成 JSON 元数据。使用 Perigon JSON 生成命令前，先通过本地工具 manifest 和实时 help 核实该版本是否提供该能力。
 
 ## Manager 与 Service
 
@@ -37,7 +37,7 @@
 - 使用 `MapGroup` 统一路径、tag 和授权策略。路由、HTTP 谓词和 OperationId/metadata 应稳定且唯一。
 - 为公开接口提供准确的请求/响应元数据及适当的摘要、描述和 operationId，并验证生成的 OpenAPI JSON 与运行时行为一致。
 - 返回 JSON 成功 DTO 与统一错误的接口可使用 `Task<ApiResult<TDto>>`：直接返回 DTO、常见 `TypedResults` 或基类 helper（如 `NotFound(Localizer.NotFoundUser)`、`BadRequest(Localizer.InvalidUserOrPassword)`）。helper 直接将资源键放在 detail，统一 writer 按当前请求语言尝试本地化所有非空 detail，找不到资源时保留原文，无需向 handler 注入 `Localizer`；`Problem` 默认使用 500。`Forbid` 返回带 Problem Details 的 403，不执行认证方案的 `ForbidAsync`。`ErrorResult` 继承 `HttpValidationProblemDetails`，包含 traceId 和字段错误 `errors`（普通错误为空）。`ApiResult<TDto>` 自动描述 200 的 DTO 和 400 的 `ErrorResult`；其他状态码通过 `Produces` 补充。任意 `IResult` 可通过 `ApiResult<TDto>.FromResult(...)` 包装。
-- .NET 10 自动验证在 Endpoint 所在程序集及声明 DTO 的业务模块内分别调用 `AddValidation`；跨程序集 DTO 作为验证根需标记 `[ValidatableType]` 并声明数据验证特性。该标记在 .NET 10 是实验性 API；检查实际源生成结果并通过真实 HTTP 与 AOT 验证，不能只依赖成功构建。
+- 验证 API 与源生成行为随目标框架和包版本变化。按当前 .NET 11 项目、Endpoint 所在程序集和 DTO 定义检查实际验证注册与生成结果，并通过真实 HTTP 覆盖输入；涉及绑定或序列化时评估 Native AOT。
 - 使用基类 helper 返回本地化错误；`TypedResults.Problem` 的 detail 也会尝试本地化，未匹配的内容保留原样。`UseStatusCodePages` 为尚无响应体的错误状态补充统一格式。`TypedResults.BadRequest(value)` 已有响应体，不会被自动转换为 `ErrorResult`。
 - 全局异常经统一 Problem Details writer 输出 `ErrorResult`；即使 Accept 不包含 JSON，错误也返回 `application/problem+json`。生产环境的意外异常只返回通用提示并记录日志；响应已开始或请求取消时不得尝试再次写响应。
 - Handler 优先具名 `public static` typed method，显式表达路由、查询、header、body 和 DI 绑定；避免反射驱动绑定、运行时扫描或无法由 Request Delegate Generator 分析的动态行为。

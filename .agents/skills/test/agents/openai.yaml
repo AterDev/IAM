@@ -1,4 +1,4 @@
 interface:
-  display_name: "MiniApi Testing"
+  display_name: "IAM Testing"
   short_description: "Test Minimal APIs, Aspire hosting, and AOT behavior"
-  default_prompt: "Use $test to add or run focused tests for MiniApi and record appropriate AOT evidence."
+  default_prompt: "Use $test to inspect the IAM repository's configured tests, run focused checks, and record appropriate AOT evidence."

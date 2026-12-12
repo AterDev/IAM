@@ -1,13 +1,10 @@
-# MiniApi 外部模块边界
+# IAM 业务模块边界
 
-MiniApi 默认没有 `src/Modules` 业务层。普通功能直接组织在 `ApiService/Endpoints/Managers/Models/Services`，不要为了与 ApiStandard 对齐而创建模块项目。
+当前后端业务按模块放在 `src/Modules/IAMMod` 与 `src/Modules/UserCenterMod`。模块内通常包含 Managers、Models、Services 和根目录的 InitModule.cs；模块项目由 ApiService 引用。
 
-只有用户明确要求安装/打包外部模块，且当前 Perigon CLI、模块源码和依赖已证明支持 MiniApi/Native AOT 时才使用模块工作流：
-
-- 先检查包的目标框架、AOT/Trim 声明、反射/动态依赖、数据库提供程序和宿主假设。
-- 不安装依赖 Controller、AdminService、多数据库、租户 factory 或 ApiStandard migration 资源的模块。
-- 模块扩展需提供源码生成器可识别的公共注册入口；Endpoint group 仍遵循 `RestEndpointBase` 与静态 `MapEndpoints`。
-- 安装后检查生成/复制的实体、Manager、Endpoint、前端、配置和项目引用，运行 build、测试和 Native AOT publish。
-- 打包前打开产物检查 metadata 和文件边界，不包含宿主私有配置、凭据、构建输出或不可移植路径。
-
-模块安装成功只证明文件落地，不证明业务、授权、数据或 AOT 正确。
+- Endpoint group 位于 `src/Services/ApiService/Endpoints`，只处理 HTTP 路由、绑定、授权、验证和结果。
+- 业务流程与数据访问放在对应模块 Managers；模块专属 DTO 放在 Models/{Entity}Dtos，每个类型单独一个文件。
+- 模块初始化通过根目录 InitModule.cs 提供；ApiService 的 DatabaseInitializationWorker 在 schema migrations 完成后调用这些入口。
+- 源码生成器负责 Manager、模块初始化委托和 Endpoint group 的接线；检查项目现有注册方式，不再引入程序集扫描或重复手工注册。
+- 新增业务模块时同步建立 csproj、ApiService 项目引用和模块注册入口，并按实际需求调整实体、EF model、权限、OpenAPI 与客户端。
+- 评估外部模块时检查目标框架、AOT/Trim、反射/动态依赖、数据库提供程序和宿主假设；安装成功只证明文件落地，不证明业务、授权、数据或 AOT 正确。

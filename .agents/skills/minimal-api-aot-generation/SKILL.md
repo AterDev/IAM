@@ -1,11 +1,11 @@
 ---
 name: minimal-api-aot-generation
-description: 根据实体模型为 Perigon MiniApi 生成 DTO、Manager 和 Minimal API Endpoint，适用于 Native AOT 项目的常规后端接口；不要使用 MVC Controller 生成模板。
+description: 根据实体模型为 IAM 项目生成 DTO、Manager 和 Minimal API Endpoint，适用于 Native AOT 后端接口；不要使用 MVC Controller 生成模板。
 ---
 
-# 从实体生成 MiniApi 代码
+# 从实体生成 IAM API 代码
 
-先读取目标项目实体、DbContext、模块约定和相邻实现，并遵循 `perigon` 的 backend reference。确认目标字段、权限、分页、更新语义和关联数据；不能从实体属性机械推断公开契约。Perigon CLI 的 MVC `generate dto|manager|controller` 不支持 AOT 项目：不要将其输出当作 MiniApi 实现。CLI 的实体解析与 DTO 分类可作参考，实际以目标项目和当前 CLI 版本为准。
+先读取目标项目实体、DbContext、模块约定和相邻实现，并遵循 `perigon` 的 backend reference。确认目标字段、权限、分页、更新语义和关联数据；不能从实体属性机械推断公开契约。当前 IAM API 使用 Minimal API 与源码生成注册；Perigon CLI 的 MVC `generate dto|manager|controller` 不应作为当前实现模板。CLI 的实体解析与 DTO 分类仅作参考，实际以目标项目和当前 CLI 版本为准。
 
 ## DTO 和映射
 
@@ -15,7 +15,7 @@ description: 根据实体模型为 Perigon MiniApi 生成 DTO、Manager 和 Mini
 
 ## Manager 和 Endpoint
 
-- Manager 负责业务校验、数据访问和事务，依目标项目的 `ManagerBase` 与 Perigon.PostgreSQL API 编写，调用 DTO 的显式映射；不用 MVC、EF Core 或租户模板假设。业务规则和导航关系由实际需求决定。
+- Manager 负责业务校验、数据访问和事务，依目标项目的 `ManagerBase` 与 Perigon.PostgreSQL API 编写，调用 DTO 的显式映射；不用 MVC 或其他模板的 DbContext、租户假设。业务规则和导航关系由实际需求决定。
 - Endpoint 继承 `RestEndpointBase`，提供 `public static void MapEndpoints(IEndpointRouteBuilder endpoints)`，使用项目 `MapGroup`、稳定的路径、tag 和授权。所有映射的路由 handler 必须是具名 `public static` typed 方法，每个 handler 必须有简短准确的标准 XML `<summary>` 注释，以供 OpenAPI 生成操作摘要；辅助方法按需保持私有。handler 只处理 HTTP 边界、绑定和响应；映射创建响应时调用 DTO 的 `FromEntity`，不要在 Endpoint 重复赋值。
 - 多字段筛选或带分页的查询优先使用 POST 与 JSON FilterDto 请求体；简单按 ID 或少量独立参数的读取可使用 GET。当前 Request Delegate Generator 存在 [AsParameters] 忽略父类属性的问题（https://github.com/dotnet/aspnetcore/issues/70852），不要通过重复声明继承属性或辅助方法绕过；验证 OpenAPI requestBody、JSON source context 及实际 HTTP 绑定。协议变更须同步客户端。
 - 所有生成方法使用花括号方法体；需要返回值时使用 `return`。不要生成 expression-bodied 方法 `=>`；查询表达式和 lambda 在需要时仍可使用 `=>`。遵循 `.editorconfig` 和 Allman 风格。

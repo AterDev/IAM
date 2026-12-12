@@ -1,6 +1,6 @@
 # 技术设计
 
-设计回答如何满足已确认需求。功能模块设计写入对应 `PDnnnn-Name.md`；根级 `Design.md` 只保留跨模块架构基线和 PD 设计索引。涉及数据迁移、安全边界、公开契约、Native AOT/Trim 或重大取舍时，在 PD 中完整记录设计。
+设计回答如何满足已确认需求。功能模块设计写入对应 `PDnnnn-Name.md`；本仓库的 `docs/Development/V1/IAM解决方案设计文档.md` 记录跨模块架构基线与整体方案。涉及数据迁移、安全边界、公开契约、Native AOT/Trim 或重大取舍时，在 PD 中完整记录设计。
 
 ## 建议结构
 
@@ -33,7 +33,7 @@
 - DTO、API、状态转换和错误语义足以供实现与测试；
 - endpoint handler、模型绑定和 OpenAPI 可被 Request Delegate Generator 静态分析；
 - JSON 契约、第三方依赖、反射和动态代码说明 AOT/Trim 兼容策略及发布验证；
-- 数据迁移说明兼容、恢复和回滚；MiniApi 没有内置迁移资源时明确部署责任；
+- 数据迁移说明兼容、恢复和回滚；本仓库使用 EntityFramework 下的 Perigon.PostgreSQL migrations，并由 ApiService 的 DatabaseInitializationWorker 在启动时应用迁移。若迁移执行方式变化，更新设计与 PT 中的部署责任；
 - 鉴权、授权、敏感数据、性能、可观测性和测试策略覆盖设计风险；
 - 记录关键决定的理由和被拒绝方案。
 
