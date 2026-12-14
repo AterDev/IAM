@@ -34,7 +34,7 @@
   - 当前功能设计：`docs/UserStory/V1/PD<4-digit>-<Module>.md`
   - 当前计划记录：`docs/Development/V1/PT<4-digit>-<Module>.md`
   - 功能清单与总体设计：`docs/Development/V1/IAM功能清单.md`、`docs/Development/V1/IAM解决方案设计文档.md`
-  - 个人月度进度：`docs/Developoment/<username>/ProjectTracking-<YYYY-MM>.md`（用户名取 `git config user.name`，月份取本地当前年月；读取和创建规则见 `delivery-loop`）
+  - 个人月度进度：`docs/Development/<username>/ProjectTracking-<YYYY-MM>.md`（用户名取 `git config user.name`，月份取本地当前年月；读取和创建规则见 `delivery-loop`）
 - 脚本：`scripts`
 - 管理台单元测试：`src/ClientApp/WebApp`（Jest）；当前 dev 分支没有受 Git 跟踪的 .NET 测试项目。重建 .NET 测试项目前先核实实际 csproj 与框架，不依据保留的包版本推断。
 

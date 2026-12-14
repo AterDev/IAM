@@ -22,11 +22,11 @@ description: 执行或审计 IAM V1 开发计划，持续核对 PD 需求/设计
 
 ## 个人月度进度文件
 
-- 在项目仓库内执行 `git config user.name`，使用当前仓库生效的 Git 用户名作为 `<username>`；按本地当前年月 `YYYY-MM` 定位 `docs/Developoment/<username>/ProjectTracking-<YYYY-MM>.md`。每次读取或更新时重新确定用户和月份，跨月使用新文件。
+- 在项目仓库内执行 `git config user.name`，使用当前仓库生效的 Git 用户名作为 `<username>`；按本地当前年月 `YYYY-MM` 定位 `docs/Development/<username>/ProjectTracking-<YYYY-MM>.md`。每次读取或更新时重新确定用户和月份，跨月使用新文件。
 - 用户名为空或不是安全的单个目录名（如包含路径分隔符、非法文件名字符，或为 `.`、`..`）时暂停进度记录并请求用户配置有效的 Git 用户名；不要猜测、改写用户名或写入其他人的目录。
 - Implementation mode 在首次更新时按需创建目录和当月文件；已有文件先读取再更新，保留已有记录。Audit mode 始终只读，文件缺失时报告，不创建文件。需要历史上下文时可只读查看该用户以前月份的文件。
 - 每月文件记录当前迭代和 PD/PT 引用、任务状态与进度、实现结果、验证证据、阻塞及下一步。进度以对应 PT 为依据，个人记录不代表自动汇总的全项目进度。
-- 月度文件位于 `docs/Developoment/<username>/ProjectTracking-<YYYY-MM>.md`。不要迁移或覆盖其他用户的记录；当前 PT 位于 `docs/Development/V1/`。
+- 月度文件位于 `docs/Development/<username>/ProjectTracking-<YYYY-MM>.md`。不要迁移或覆盖其他用户的记录；当前 PT 位于 `docs/Development/V1/`。
 
 ## 状态语义
 

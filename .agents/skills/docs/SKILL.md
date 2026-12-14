@@ -15,7 +15,7 @@ docs/
 ├── Development/V1/PT<4-digit>-<ModuleName>.md
 ├── Development/V1/IAM功能清单.md
 ├── Development/V1/IAM解决方案设计文档.md
-└── Developoment/<username>/ProjectTracking-<YYYY-MM>.md
+└── Development/<username>/ProjectTracking-<YYYY-MM>.md
 ```
 
 - 当前仓库沿用 `V1` 作为活动迭代目录；继续使用已存在的目录与编号，不新建 `Iter<number>` 目录来替换它。
