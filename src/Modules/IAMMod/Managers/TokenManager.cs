@@ -334,6 +334,13 @@ public class TokenManager(
             missingDescription: "Missing client credentials"
         );
 
+        if (client.Type != ClientType.Confidential || client.RedirectUriValues.Length != 0)
+            throw new BusinessException(Localizer.IAM_OAuthInvalidClient);
+
+        var requested = (request.Scope ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (requested.Any(name => !client.ClientScopes.Any(link => link.Scope?.Name == name)))
+            throw new BusinessException(ErrorCodes.InvalidScope);
+
         var authorizationId = await CreateAuthorizationAsync(
             client,
             subjectId: client.Id.ToString(),
@@ -346,6 +353,7 @@ public class TokenManager(
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, client.Id.ToString()),
+            new("gty", OpenIdConnectGrantTypes.ClientCredentials),
             new(OpenIdConnectParameterNames.ClientId, client.ClientId),
             new(OpenIdConnectParameterNames.Scope, request.Scope ?? ""),
         };
@@ -708,6 +716,7 @@ public class TokenManager(
             return null;
         }
 
+        if (client.RegistrationStatus != ClientRegistrationStatus.Approved) return null;
         await LoadClientGraphAsync(client);
 
         if (client.Type == ClientType.Public)
@@ -715,7 +724,8 @@ public class TokenManager(
             return client;
         }
 
-        // If client has a secret, validate it
+        if (string.IsNullOrWhiteSpace(client.SecretHash) || client.SecretExpiresAt <= DateTimeOffset.UtcNow)
+            return null;
         if (!string.IsNullOrEmpty(client.SecretHash))
         {
             if (string.IsNullOrEmpty(clientSecret) || string.IsNullOrEmpty(client.SecretSalt))
@@ -783,13 +793,23 @@ public class TokenManager(
         string? userAgent = null
     )
     {
+        var subject = userId.ToString();
         var activeRefreshTokens = await _dbContext
             .Tokens.Where(t =>
-                t.SubjectId == userId.ToString()
+                t.SubjectId == subject
                 && t.Type == TokenTypes.RefreshToken
                 && t.Status == TokenStatuses.Valid
             )
             .ToListAsync();
+
+        // A browser logout invalidates only the authorization chain created
+        // by that IAM session. Other active sessions must remain usable.
+        if (!string.IsNullOrWhiteSpace(sessionId))
+        {
+            activeRefreshTokens = activeRefreshTokens
+                .Where(token => ReadTokenProperties(token).GetValueOrDefault("session_id") == sessionId)
+                .ToList();
+        }
 
         if (activeRefreshTokens.Count == 0)
         {

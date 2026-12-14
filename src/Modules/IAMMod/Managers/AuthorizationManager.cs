@@ -65,9 +65,7 @@ public class AuthorizationManager(
             {
                 return (false, ErrorCodes.InvalidRequest, client);
             }
-            var supportedMethods = new[] { CodeChallengeMethods.Plain, CodeChallengeMethods.S256 };
-            if (!string.IsNullOrEmpty(request.CodeChallengeMethod)
-                && !supportedMethods.Contains(request.CodeChallengeMethod))
+            if (request.CodeChallengeMethod != CodeChallengeMethods.S256)
             {
                 return (false, ErrorCodes.InvalidRequest, client);
             }

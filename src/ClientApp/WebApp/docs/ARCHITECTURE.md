@@ -93,7 +93,7 @@ authService.getSessionId();
 
 > Note: the admin callback route is `/auth/callback`, so `AdminWebClient` must include `http://localhost:4200/auth/callback` / `https://localhost:4200/auth/callback` in its redirect URI list.
 
-> Note: the sample SPA uses a separate OIDC client, `FrontSampleClient`, and should not reuse `AdminWebClient`. This keeps the admin portal and sample application isolated at the client-registration level.
+> Angular and React examples each use a dedicated confidential BFF client. Keep their registrations separate from `AdminWebClient`.
 
 ## API Client
 

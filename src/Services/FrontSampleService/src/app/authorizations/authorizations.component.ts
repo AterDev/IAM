@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Component, DestroyRef, Inject, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, Inject, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -10,7 +10,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { environment } from '../../environments/environment';
 import { SnackbarService } from '../shared/snackbar.service';
 import { I18N_KEYS } from '../shared/i18n-keys';
 
@@ -62,9 +61,9 @@ export class AuthorizationsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly translate = inject(TranslateService);
 
-  authorizations: AuthorizationViewModel[] = [];
-  loading = false;
-  private readonly apiUrl = `${environment.iamApiUrl}/api/authorization`;
+  readonly authorizations = signal<AuthorizationViewModel[]>([]);
+  readonly loading = signal(false);
+  private readonly apiUrl = 'https://localhost:9900/api/Authorization';
   private rawAuthorizations: Authorization[] = [];
   readonly i18n = I18N_KEYS;
 
@@ -72,24 +71,24 @@ export class AuthorizationsComponent implements OnInit {
     this.translate.onLangChange
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        this.authorizations = this.rawAuthorizations.map((item) => this.toViewModel(item));
+        this.authorizations.set(this.rawAuthorizations.map((item) => this.toViewModel(item)));
       });
 
     this.loadAuthorizations();
   }
 
   loadAuthorizations() {
-    this.loading = true;
+    this.loading.set(true);
     this.http.get<Authorization[]>(this.apiUrl)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
           this.rawAuthorizations = data;
-          this.authorizations = data.map((item) => this.toViewModel(item));
-          this.loading = false;
+          this.authorizations.set(data.map((item) => this.toViewModel(item)));
+          this.loading.set(false);
         },
         error: (err) => {
-          this.loading = false;
+          this.loading.set(false);
           this.snackbar.showError(`${this.translate.instant(this.i18n.authorizations.loadFailed)}: ${err.error?.message || err.message}`);
         },
       });
@@ -107,17 +106,17 @@ export class AuthorizationsComponent implements OnInit {
           return;
         }
 
-        this.loading = true;
+        this.loading.set(true);
         this.http.delete(`${this.apiUrl}/${id}`)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
             next: () => {
-              this.loading = false;
+              this.loading.set(false);
               this.snackbar.showSuccess(this.translate.instant(this.i18n.authorizations.revokeSuccess));
               this.loadAuthorizations();
             },
             error: (err) => {
-              this.loading = false;
+              this.loading.set(false);
               this.snackbar.showError(`${this.translate.instant(this.i18n.authorizations.revokeFailed)}: ${err.error?.message || err.message}`);
             },
           });

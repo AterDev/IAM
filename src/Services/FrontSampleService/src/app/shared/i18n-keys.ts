@@ -39,7 +39,9 @@ export const I18N_KEYS = {
     "initializing": "auth.initializing",
     "loginStatus": "auth.loginStatus",
     "loggedIn": "auth.loggedIn",
-    "loggedOut": "auth.loggedOut"
+    "loggedOut": "auth.loggedOut",
+    "loggedOutMessage": "auth.loggedOutMessage",
+    "returnToLogin": "auth.returnToLogin"
   },
   "home": {
     "userInfoTitle": "home.userInfoTitle",

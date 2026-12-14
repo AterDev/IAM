@@ -16,7 +16,6 @@ import { ClientUpdateDto } from 'src/app/services/api/models/iammod/client-updat
 import { ResourceItemDto } from 'src/app/services/api/models/iammod/resource-item-dto.model';
 import { ScopeItemDto } from 'src/app/services/api/models/iammod/scope-item-dto.model';
 import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
-import { ConsentType } from 'src/app/services/api/models/entity/consent-type.model';
 import { ClientType } from 'src/app/services/api/models/entity/client-type.model';
 import { ApplicationType } from 'src/app/services/api/models/entity/application-type.model';
 
@@ -37,8 +36,6 @@ import { ApplicationType } from 'src/app/services/api/models/entity/application-
 export class ClientEditComponent implements OnInit {
   readonly i18n = I18N_KEYS;
   readonly clientType = ClientType;
-  readonly applicationTypeEnum = ApplicationType;
-  readonly consentTypeEnum = ConsentType;
   clientForm!: FormGroup;
   isSubmitting = false;
   isLoading = signal(true);
@@ -66,12 +63,9 @@ export class ClientEditComponent implements OnInit {
     this.clientForm = this.fb.group({
       displayName: ['', [Validators.required]],
       description: [''],
-      type: [ClientType.Confidential, [Validators.required]],
-      consentType: [ConsentType.Explicit],
-      applicationType: [ApplicationType.Web],
-      requirePkce: [true],
       newRedirectUri: [''],
-      newPostLogoutRedirectUri: ['']
+      newPostLogoutRedirectUri: [''],
+      backChannelLogoutUri: ['', [Validators.pattern(/^https:\/\//i)]]
     });
 
     this.loadClient();
@@ -87,30 +81,19 @@ export class ClientEditComponent implements OnInit {
 
         // Extract scope IDs (from ScopeItemDto objects)
         const scopeIds = (client.scopes || []).map(s => s.id).filter(id => !!id);
-        console.log('[ClientEdit] Extracted scope IDs:', scopeIds);
         this.scopeIds.set(scopeIds);
-        console.log('[ClientEdit] Scope IDs signal set, current value:', this.scopeIds());
 
         // 提取 resource IDs (从 ResourceItemDto 中提取 id)
         const resIds = (client.resources || []).map(r => r.id).filter(id => !!id);
-        console.log('[ClientEdit] Extracted resource IDs:', resIds);
 
         this.resourceIds.set(resIds);
-        console.log('[ClientEdit] Resource IDs signal set, current value:', this.resourceIds());
 
         this.clientForm.patchValue({
           displayName: client.displayName,
           description: client.description || '',
-          type: client.type ?? ClientType.Confidential,
-          consentType: client.consentType ?? ConsentType.Explicit,
-          applicationType: client.applicationType ?? ApplicationType.Web,
-          requirePkce: client.requirePkce,
+          backChannelLogoutUri: client.backChannelLogoutUri ?? '',
         });
-        this.syncRedirectUriVisibility(client.applicationType ?? null, true);
-        this.applicationTypeControl.valueChanges.subscribe((value: ApplicationType | null) => {
-          this.syncRedirectUriVisibility(value);
-        });
-
+        this.showRedirectUriSettings = client.applicationType === ApplicationType.Web || this.redirectUris().length > 0;
         this.loadAvailableScopes();
         this.loadAvailableResources();
         this.isLoading.set(false);
@@ -130,7 +113,6 @@ export class ClientEditComponent implements OnInit {
   loadAvailableResources(): void {
     this.api.resources.getAll().subscribe({
       next: (resources) => {
-        console.log('[ClientEdit] Available resources loaded:', resources);
         this.availableResources.set(resources || []);
       },
       error: (error) => {
@@ -142,7 +124,6 @@ export class ClientEditComponent implements OnInit {
   loadAvailableScopes(): void {
     this.api.scopes.getScopes(null, null, null, 1, 100, null).subscribe({
       next: (response) => {
-        console.log('[ClientEdit] Available scopes loaded:', response);
         this.availableScopes.set(response.data || []);
       },
       error: (error) => {
@@ -211,16 +192,13 @@ export class ClientEditComponent implements OnInit {
     }
 
     this.isSubmitting = true;
-    const formValue = this.clientForm.value;
+    const formValue = this.clientForm.getRawValue();
     const dto: ClientUpdateDto = {
       displayName: formValue.displayName,
       description: formValue.description || null,
-      type: formValue.type ?? null,
-      consentType: formValue.consentType ?? null,
-      applicationType: formValue.applicationType ?? null,
-      requirePkce: formValue.requirePkce,
       redirectUris: this.redirectUris(),
       postLogoutRedirectUris: this.postLogoutRedirectUris(),
+      backChannelLogoutUri: this.client?.type === ClientType.Confidential ? formValue.backChannelLogoutUri.trim() : undefined,
       scopeIds: this.scopeIds(),
       resourceIds: this.resourceIds()
     };
@@ -246,18 +224,6 @@ export class ClientEditComponent implements OnInit {
     this.dialogRef.close(false);
   }
 
-  private syncRedirectUriVisibility(applicationType: ApplicationType | null, preserveExisting = false): void {
-    this.showRedirectUriSettings = applicationType === ApplicationType.Spa
-      || this.redirectUris().length > 0
-      || this.postLogoutRedirectUris().length > 0;
-
-    if (!preserveExisting && applicationType !== ApplicationType.Spa) {
-      this.redirectUris.set([]);
-      this.postLogoutRedirectUris.set([]);
-      this.showRedirectUriSettings = false;
-    }
-  }
-
   getErrorMessage(control: FormControl | null): string {
     if (!control) {
       return '';
@@ -276,11 +242,5 @@ export class ClientEditComponent implements OnInit {
     return this.clientForm.get('displayName') as FormControl;
   }
 
-  get typeControl() {
-    return this.clientForm.get('type') as FormControl;
-  }
 
-  get applicationTypeControl() {
-    return this.clientForm.get('applicationType') as FormControl;
-  }
 }

@@ -32,7 +32,8 @@ public class OAuthService(
         SigningKey signingKey,
         int expiresInSeconds = 3600,
         string? issuer = null,
-        bool includeDefaultAudience = true
+        bool includeDefaultAudience = true,
+        string? type = null
     )
     {
         issuer ??= Issuer;
@@ -76,6 +77,10 @@ public class OAuthService(
                 expires: issuedAt.UtcDateTime.AddSeconds(expiresInSeconds),
                 signingCredentials: signingCredentials
             );
+            if (!string.IsNullOrWhiteSpace(type))
+            {
+                jwt.Header["typ"] = type;
+            }
 
             var handler = new JwtSecurityTokenHandler();
             var token = handler.WriteToken(jwt);

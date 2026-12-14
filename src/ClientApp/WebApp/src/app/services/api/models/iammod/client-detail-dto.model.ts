@@ -39,6 +39,8 @@ export interface ClientDetailDto {
   redirectUris: string[];
   /** postLogoutRedirectUris */
   postLogoutRedirectUris: string[];
+  /** Optional OIDC Back-Channel Logout endpoint. */
+  backChannelLogoutUri?: string | null;
   /** scopes */
   scopes: ScopeItemDto[];
   /** API resources this client can access */

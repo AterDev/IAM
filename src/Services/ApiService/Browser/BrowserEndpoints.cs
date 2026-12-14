@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using IAMMod.Managers;
+using IAMMod.Services;
 using IAMMod.Models.LoginSessionDtos;
 using IAMMod.Models.OAuthDtos;
 using IAMMod.Models.UserDtos;
@@ -66,9 +67,9 @@ public static class BrowserEndpoints
 
         if (string.IsNullOrWhiteSpace(email))
         {
-            errors.Add("请输入邮箱");
+            errors.Add("请输入用户名或邮箱");
         }
-        else if (!IsEmail(email))
+        else if (email.Contains('@') && !IsEmail(email))
         {
             errors.Add("请输入有效的邮箱地址");
         }
@@ -283,7 +284,8 @@ public static class BrowserEndpoints
                 return Results.Redirect(BuildDeniedRedirect(form.RedirectUri, form.State));
             }
 
-            await consentManager.GrantConsentAsync(userId, client.Id, form.Scope, form.RememberConsent);
+            var sessionId = principal.FindFirst(JwtRegisteredClaimNames.Sid)?.Value;
+            await consentManager.GrantConsentAsync(userId, client.Id, form.Scope, form.RememberConsent, sessionId);
             return Results.Redirect(BuildAuthorizeUrl(form));
         }
         catch (Exception exception)
@@ -308,6 +310,8 @@ public static class BrowserEndpoints
         IAntiforgery antiforgery,
         ClientManager clientManager,
         SessionManager sessionManager,
+        TokenManager tokenManager,
+        BackChannelLogoutService backChannel,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
@@ -325,11 +329,15 @@ public static class BrowserEndpoints
             var userIdValue = principal?.FindFirst(SysClaimTypes.NameIdentifier)?.Value ?? principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
             if (!string.IsNullOrWhiteSpace(sid) && Guid.TryParse(userIdValue, out var userId))
             {
+                var ip = context.Connection.RemoteIpAddress?.ToString();
+                var agent = context.Request.Headers.UserAgent.ToString();
                 var session = await sessionManager.GetBySessionIdAsync(sid);
-                if (session is not null)
+                if (session is not null && session.UserId == userId)
                 {
-                    await sessionManager.RevokeSessionAsync(session.Id, userId.ToString(), context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString());
+                    await sessionManager.RevokeSessionAsync(session.Id, userId.ToString(), ip, agent);
                 }
+                await tokenManager.RevokeAuthorizationChainAsync(userId, sid, ip, agent);
+                await backChannel.NotifyAsync(userId, sid);
             }
 
             await context.SignOutAsync(CookieScheme);

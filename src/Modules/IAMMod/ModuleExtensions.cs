@@ -34,6 +34,9 @@ public static class ModuleExtensions
     public static IHostApplicationBuilder AddIAMMod(this IHostApplicationBuilder builder)
     {
         builder.Services.AddScoped<OAuthService>();
+        builder.Services.AddHttpClient(nameof(BackChannelLogoutService), client => client.Timeout = TimeSpan.FromSeconds(5))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+        builder.Services.AddScoped<BackChannelLogoutService>();
         builder.Services.AddScoped<PermissionManager>();
         builder.Services.AddSingleton<Func<DefaultDbContext, CancellationToken, Task>>(sp =>
         {
@@ -61,9 +64,8 @@ public static class ModuleExtensions
 
             options.AddPolicy(AppConst.Default, policy =>
             {
-                if (builder.Environment.IsDevelopment() || origins.Length == 0)
+                if (origins.Length == 0)
                 {
-                    policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
                     return;
                 }
 

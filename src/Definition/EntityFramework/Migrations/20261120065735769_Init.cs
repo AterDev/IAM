@@ -129,6 +129,7 @@ public sealed class Init_20261120065735769Migration : Migration
                 "Id" uuid NOT NULL,
                 "IsDeleted" boolean NOT NULL,
                 "PostLogoutRedirectUris" text[] NOT NULL,
+                "BackChannelLogoutUri" text,
                 "RedirectUris" text[] NOT NULL,
                 "RegistrationStatus" smallint NOT NULL,
                 "RequestedTime" timestamp with time zone,

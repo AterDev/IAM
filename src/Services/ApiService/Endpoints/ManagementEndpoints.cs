@@ -114,10 +114,11 @@ public sealed class PermissionsEndpoints : RestEndpointBase
 {
     public static void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
-        var group = MapGroup(endpoints, "/api/Permissions", "Permissions", WebConst.AdminUser);
+        var authenticated = MapGroup(endpoints, "/api/Permissions", "Permissions").RequireAuthorization();
+        authenticated.MapGet("/user-permissions", GetMine).WithName("Permissions_GetUserPermissions");
+        var group = authenticated.MapGroup("").RequireAuthorization(WebConst.AdminUser);
         group.MapPost("/filter", GetPage).WithName("Permissions_GetPermissions");
         group.MapPost("/tree", GetTree).WithName("Permissions_GetPermissionTree");
-        group.MapGet("/user-permissions", GetMine).WithName("Permissions_GetUserPermissions");
         group.MapGet("/{id:guid}", GetDetail).WithName("Permissions_GetDetail");
         group.MapPost("", Create).WithName("Permissions_Create");
         group.MapPut("/{id:guid}", Update).WithName("Permissions_Update");

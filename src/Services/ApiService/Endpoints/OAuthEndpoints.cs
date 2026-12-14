@@ -4,6 +4,7 @@ using System.Text;
 using ApiService.Models;
 using IAMMod.Managers;
 using IAMMod.Models.OAuthDtos;
+using IAMMod.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
@@ -23,6 +24,7 @@ public sealed class OAuthEndpoints : RestEndpointBase
         group.MapPost("/introspect", Introspect).WithName("OAuth_Introspect").AllowAnonymous().RequireRateLimiting(WebConst.TokenEndpoint).Accepts<IntrospectRequestDto>("application/x-www-form-urlencoded");
         group.MapPost("/revoke", Revoke).WithName("OAuth_Revoke").AllowAnonymous().RequireRateLimiting(WebConst.TokenEndpoint).Accepts<RevokeRequestDto>("application/x-www-form-urlencoded");
         group.MapGet("/logout", Logout).WithName("OAuth_Logout").AllowAnonymous();
+        group.MapGet("/session-status", SessionStatus).WithName("OAuth_SessionStatus").RequireAuthorization();
         group.MapGet("/userinfo", UserInfo).WithName("OAuth_UserInfo").RequireAuthorization();
     }
 
@@ -41,22 +43,32 @@ public sealed class OAuthEndpoints : RestEndpointBase
                     ? TypedResults.Redirect(BuildRedirectUri(request.RedirectUri, response))
                     : TypedResults.BadRequest(response);
             }
+            var silent = request.Prompt == "none";
             var auth = await context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            if (!auth.Succeeded || auth.Principal is null)
+            var userId = auth.Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+                ?? auth.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var sessionId = auth.Principal?.FindFirst(JwtRegisteredClaimNames.Sid)?.Value;
+            if (!auth.Succeeded || string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(sessionId))
             {
-                return LoginRedirect(context);
+                return silent
+                    ? TypedResults.Redirect(BuildRedirectUri(request.RedirectUri, new AuthorizeResponseDto { Error = "login_required", State = request.State }))
+                    : LoginRedirect(context);
             }
 
-            var userId = auth.Principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? auth.Principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            var sessionId = auth.Principal.FindFirst(JwtRegisteredClaimNames.Sid)?.Value;
-            if (string.IsNullOrWhiteSpace(userId))
+            var scopes = request.Scope ?? string.Empty;
+            if (request.Prompt == "consent" || !await consent.HasValidConsentAsync(userId, client!.Id, scopes, sessionId))
             {
-                return LoginRedirect(context);
-            }
-
-            if (!await consent.HasValidConsentAsync(userId, client!.Id, request.Scope ?? string.Empty))
-            {
-                return TypedResults.Redirect($"/Account/Consent{context.Request.QueryString}");
+                if (client!.ConsentType == Entity.IAMMod.ConsentType.Implicit && request.Prompt != "consent")
+                {
+                    // Keep the session link for revocation and back-channel logout.
+                    await consent.GrantConsentAsync(userId, client.Id, scopes, false, sessionId);
+                }
+                else
+                {
+                    return silent
+                        ? TypedResults.Redirect(BuildRedirectUri(request.RedirectUri, new AuthorizeResponseDto { Error = "consent_required", State = request.State }))
+                        : TypedResults.Redirect($"/Account/Consent{context.Request.QueryString}");
+                }
             }
 
             if (request.ResponseType != "code")
@@ -106,22 +118,37 @@ public sealed class OAuthEndpoints : RestEndpointBase
         catch (Exception ex) { logger.LogError(ex, "Error revoking token"); return TypedResults.Problem(statusCode: 500); }
     }
 
-    private static async Task<IResult> Logout(HttpContext context, [AsParameters] LogoutRequestDto request, SessionManager sessions, ClientManager clients, ILogger<OAuthEndpoints> logger)
+    private static async Task<IResult> Logout(HttpContext context, [AsParameters] LogoutRequestDto request, SessionManager sessions, TokenManager tokens, ClientManager clients, BackChannelLogoutService backChannel, ILogger<OAuthEndpoints> logger)
     {
         try
         {
-            var sid = context.User.FindFirst(JwtRegisteredClaimNames.Sid)?.Value; var claim = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? context.User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value; if (!string.IsNullOrWhiteSpace(sid) && Guid.TryParse(claim, out var userId))
+            var cookieAuthentication = await context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            var principal = cookieAuthentication.Succeeded ? cookieAuthentication.Principal : context.User;
+            var sid = principal?.FindFirst(JwtRegisteredClaimNames.Sid)?.Value;
+            var claim = principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+            if (!string.IsNullOrWhiteSpace(sid) && Guid.TryParse(claim, out var userId))
             {
-                var session = await sessions.GetBySessionIdAsync(sid); if (session is not null)
+                var ip = context.Connection.RemoteIpAddress?.ToString();
+                var agent = context.Request.Headers.UserAgent.ToString();
+                var session = await sessions.GetBySessionIdAsync(sid);
+                if (session is not null && session.UserId == userId)
                 {
-                    await sessions.RevokeSessionAsync(session.Id, userId.ToString(), context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString());
+                    await sessions.RevokeSessionAsync(session.Id, userId.ToString(), ip, agent);
                 }
+                await tokens.RevokeAuthorizationChainAsync(userId, sid, ip, agent);
+                await backChannel.NotifyAsync(userId, sid);
             }
-            await context.SignOutAsync(); if (Uri.TryCreate(request.PostLogoutRedirectUri, UriKind.Absolute, out var redirect)
+
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            if (Uri.TryCreate(request.PostLogoutRedirectUri, UriKind.Absolute, out var redirect)
                 && (redirect.Scheme == Uri.UriSchemeHttps || redirect.Scheme == Uri.UriSchemeHttp))
             {
                 var redirectUri = request.PostLogoutRedirectUri!;
-                var client = await clients.FindEntityAsync(item => Enumerable.Contains(item.PostLogoutRedirectUriValues, redirectUri), context.RequestAborted);
+                var clientId = request.ClientId;
+                var client = string.IsNullOrWhiteSpace(clientId)
+                    ? await clients.FindEntityAsync(item => item.PostLogoutRedirectUriValues.Contains(redirectUri), context.RequestAborted)
+                    : await clients.FindEntityAsync(item => item.ClientIdentifier == clientId
+                        && item.PostLogoutRedirectUriValues.Contains(redirectUri), context.RequestAborted);
                 if (client is not null)
                 {
                     return TypedResults.Redirect(string.IsNullOrWhiteSpace(request.State)
@@ -132,6 +159,30 @@ public sealed class OAuthEndpoints : RestEndpointBase
             return TypedResults.Ok(new ApiMessageDto("Logged out successfully"));
         }
         catch (Exception ex) { logger.LogError(ex, "Error processing logout request"); return TypedResults.Problem(statusCode: 500); }
+    }
+
+    private static async Task<IResult> SessionStatus(HttpContext context, SessionValidationService validation)
+    {
+        var principal = context.User;
+        var subject = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        var sid = principal.FindFirst(JwtRegisteredClaimNames.Sid)?.Value;
+        if (!Guid.TryParse(subject, out var userId) || userId == Guid.Empty || string.IsNullOrWhiteSpace(sid))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        if (!await validation.ValidateAsync(userId, sid, context.RequestAborted))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        return TypedResults.Ok(new SessionStatusDto
+        {
+            Active = true,
+            SubjectId = userId.ToString(),
+            SessionId = sid,
+        });
     }
 
     private static async Task<IResult> UserInfo(HttpContext context, DiscoveryManager discovery, ILogger<OAuthEndpoints> logger)

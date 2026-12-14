@@ -1,5 +1,6 @@
 using Entity.IAMMod;
 using EntityFramework.AppDbFactory;
+using IAMMod.Serialization;
 using Perigon.PostgreSQL;
 using Share.Constants;
 
@@ -15,8 +16,13 @@ public class ConsentManager(
     public override Task<bool> HasPermissionAsync(Guid id) => Task.FromResult(_userContext.IsAdmin);
 
     /// <summary>Check if user has valid consent for the client and scopes.</summary>
-    public async Task<bool> HasValidConsentAsync(string userId, Guid clientId, string requestedScopes)
+    public async Task<bool> HasValidConsentAsync(string userId, Guid clientId, string requestedScopes, string? sessionId)
     {
+        if (string.IsNullOrWhiteSpace(sessionId))
+        {
+            return false;
+        }
+
         var requestedScopeList = requestedScopes
             .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var authorizations = await _dbContext.Authorizations
@@ -28,6 +34,11 @@ public class ConsentManager(
 
         foreach (var authorization in authorizations)
         {
+            if (!string.Equals(GetConsentSessionId(authorization), sessionId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             if (authorization.ExpirationDate.HasValue
                 && authorization.ExpirationDate.Value < DateTimeOffset.UtcNow)
             {
@@ -46,17 +57,21 @@ public class ConsentManager(
     }
 
     /// <summary>Create or update user consent.</summary>
-    public async Task<Authorization> GrantConsentAsync(string userId, Guid clientId, string scopes, bool isPermanent)
+    public async Task<Authorization> GrantConsentAsync(string userId, Guid clientId, string scopes, bool isPermanent, string? sessionId)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
+
         var authorizationType = isPermanent ? AuthorizationTypes.Permanent : AuthorizationTypes.AdHoc;
         var expirationDate = isPermanent ? (DateTimeOffset?)null : DateTimeOffset.UtcNow.AddDays(30);
-        var existingAuth = await _dbContext.Authorizations
+        var existingAuths = await _dbContext.Authorizations
             .Where(item => item.SubjectId == userId
                 && item.ClientId == clientId
                 && item.Scopes == scopes
                 && item.Status == AuthorizationStatuses.Valid
                 && (item.Type == authorizationType || item.Type == AuthorizationTypes.Permanent))
-            .FirstOrDefaultAsync();
+            .ToListAsync();
+        var existingAuth = existingAuths.FirstOrDefault(item =>
+            string.Equals(GetConsentSessionId(item), sessionId, StringComparison.Ordinal));
 
         if (existingAuth is not null)
         {
@@ -80,11 +95,23 @@ public class ConsentManager(
             Type = authorizationType,
             Status = AuthorizationStatuses.Valid,
             Scopes = scopes,
+            Properties = IamJson.Serialize(new Dictionary<string, string> { ["session_id"] = sessionId }),
             CreationDate = DateTimeOffset.UtcNow,
             ExpirationDate = expirationDate,
         };
         await _dbContext.TransactionAsync(ct => _dbContext.Authorizations.InsertAsync(authorization, ct));
         return authorization;
+    }
+
+    private static string? GetConsentSessionId(Authorization authorization)
+    {
+        if (string.IsNullOrWhiteSpace(authorization.Properties))
+        {
+            return null;
+        }
+
+        return IamJson.DeserializeDictionary(authorization.Properties)
+            ?.GetValueOrDefault("session_id");
     }
 
     /// <summary>Revoke all valid consent grants for a client.</summary>

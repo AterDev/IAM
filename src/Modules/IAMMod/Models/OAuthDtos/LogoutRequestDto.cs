@@ -10,6 +10,14 @@ namespace IAMMod.Models.OAuthDtos;
 public class LogoutRequestDto
 {
     /// <summary>
+    /// OAuth client identifier. When supplied, the post-logout URI must be
+    /// registered on this client.
+    /// </summary>
+    [FromQuery(Name = "client_id")]
+    [JsonPropertyName("client_id")]
+    public string? ClientId { get; set; }
+
+    /// <summary>
     /// ID token hint
     /// </summary>
     [FromQuery(Name = OpenIdConnectParameterNames.IdTokenHint)]

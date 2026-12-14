@@ -20,7 +20,9 @@ try {
 export const I18N_KEYS = ${JSON.stringify(result, null, 2)};
 `;
 
-  fs.writeFileSync(targetFile, content);
+  if (!fs.existsSync(targetFile) || fs.readFileSync(targetFile, 'utf8').replace(/\r\n/g, '\n') !== content) {
+    fs.writeFileSync(targetFile, content);
+  }
   console.log(`Successfully generated i18n keys to ${targetFile}`);
 
 } catch (error) {

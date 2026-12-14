@@ -25,6 +25,7 @@ public class ClientDetailDto
     public DateTimeOffset? SecretExpiresAt { get; set; }
     public List<string> RedirectUris { get; set; } = [];
     public List<string> PostLogoutRedirectUris { get; set; } = [];
+    public string? BackChannelLogoutUri { get; set; }
     public List<ScopeItemDto> Scopes { get; set; } = [];
     /// <summary>
     /// API resources this client can access

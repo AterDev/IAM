@@ -10,26 +10,6 @@
         </button>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>{{ i18n.iam.client.type | translate }}</mat-label>
-        <mat-select [(ngModel)]="typeFilter" (selectionChange)="onFilterChange()">
-          <mat-option [value]="null">{{ i18n.iam.common.all | translate }}</mat-option>
-          @for (item of ClientType| toKeyValue; track $index) {
-          <mat-option [value]="item.key">{{ item.value | enumText:'ClientType'}}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>{{ i18n.iam.client.applicationType | translate }}</mat-label>
-        <mat-select [(ngModel)]="applicationTypeFilter" (selectionChange)="onFilterChange()">
-          <mat-option [value]="null">{{ i18n.iam.common.all | translate }}</mat-option>
-          @for (item of ApplicationType| toKeyValue; track $index) {
-          <mat-option [value]="item.key">{{ item.value | enumText:'ApplicationType'}}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-
       <button mat-icon-button (click)="clearFilters()" type="button" class="filter-clear-button"
         [matTooltip]="i18n.iam.common.clearFilters | translate" [attr.aria-label]="i18n.iam.common.clearFilters | translate">
         <mat-icon>filter_alt_off</mat-icon>

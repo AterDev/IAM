@@ -1,12 +1,12 @@
 {
   "profiles": {
-    "ApiSampleService": {
+    "https": {
       "commandName": "Project",
-      "launchBrowser": true,
+      "launchBrowser": false,
+      "applicationUrl": "https://localhost:9101",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
-      },
-      "applicationUrl": "https://localhost:9001"
+      }
     }
   }
 }

@@ -98,6 +98,7 @@ namespace ApiService;
 [JsonSerializable(typeof(JwksDto))]
 [JsonSerializable(typeof(JsonWebKeyDto))]
 [JsonSerializable(typeof(LogoutRequestDto))]
+[JsonSerializable(typeof(SessionStatusDto))]
 [JsonSerializable(typeof(OAuthInteractionScopeDto))]
 [JsonSerializable(typeof(OidcConfigurationDto))]
 [JsonSerializable(typeof(RevokeRequestDto))]

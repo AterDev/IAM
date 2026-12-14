@@ -6,7 +6,6 @@ using Perigon.AspNetCore.Constants;
 var builder = DistributedApplication.CreateBuilder(args);
 var aspireSetting = AppSettingsHelper.LoadAspireSettings(builder.Configuration);
 var isTesting = builder.Configuration["ASPIRE_ENVIRONMENT"]?.ToLowerInvariant() == "testing";
-var publicOrigin = builder.AddParameter("public-origin");
 
 IResourceBuilder<IResourceWithConnectionString>? database = null;
 IResourceBuilder<IResourceWithConnectionString>? cache = null;
@@ -49,9 +48,7 @@ if (cache is null)
         "memory" => null,
         _ => cache = builder
             .AddRedis(AppConst.Cache, password: devPassword, port: aspireSetting.CachePort)
-            .WithImageTag("8.2-alpine")
-            .WithDataVolume()
-            .WithPersistence(interval: TimeSpan.FromMinutes(5)),
+            .WithImageTag("8.2-alpine"),
     };
 }
 
@@ -68,8 +65,11 @@ if (builder.ExecutionContext.IsRunMode)
 }
 else
 {
-    apiService.WithEnvironment("Authentication__Issuer", publicOrigin);
-    apiService.WithEnvironment("Authentication__Jwt__ValidIssuer", publicOrigin);
+    var issuer = builder.Configuration["Authentication:Issuer"]
+        ?? throw new InvalidOperationException(
+            "Set Authentication__Issuer in the AppHost environment or configuration before publishing.");
+    apiService.WithEnvironment("Authentication__Issuer", issuer);
+    apiService.WithEnvironment("Authentication__Jwt__ValidIssuer", issuer);
 }
 
 var adminApp = builder.AddJavaScriptApp("AdminApp", "../ClientApp/WebApp", "start")
@@ -81,32 +81,20 @@ apiService.PublishWithContainerFiles(adminApp, "./wwwroot");
 
 if (builder.ExecutionContext.IsRunMode)
 {
-    var apiSampleService = builder.AddDotnetProject("ApiSampleService", "../Services/ApiSampleService/ApiSampleService.csproj")
-        .WithReference(apiService)
-        .WithEnvironment("Authentication__OAuth__Authority", apiService.GetEndpoint("https"));
-
+    var backend = builder.AddDotnetProject("ApiSampleService", "../Services/ApiSampleService/ApiSampleService.csproj")
+        .WithEnvironment("Authentication__Issuer", apiService.GetEndpoint("https"))
+        .WithReference(apiService).WaitFor(apiService);
     builder.AddJavaScriptApp("FrontSampleService", "../Services/FrontSampleService", "start")
-        .WithPnpm()
-        .WithReference(apiService)
-        .WithReference(apiSampleService)
-        .WaitFor(apiService)
-        .WaitFor(apiSampleService)
-        .WithUrl("http://localhost:4201");
+        .WithPnpm().WithReference(backend).WaitFor(backend).WithUrl("https://localhost:4201");
 
-    var reactApi = builder.AddDotnetProject("ReactApiSampleService", "../Services/ReactApiSampleService/ReactApiSampleService.csproj")
-        .WithReference(apiService)
-        .WithEnvironment("Authentication__OAuth__Authority", apiService.GetEndpoint("https"))
-        .WaitFor(apiService);
-
-    // 本地运行使用公开的开发测试密钥，供 IAM 种子和 FastAPI BFF 共享；
     // 可通过 FastApi:ClientSecret / FastApi:SessionSecret 覆盖，已有客户端密钥不一致时无需改代码。
     var fastApiClientSecret = builder.AddParameter(
         "fastapi-client-secret",
-        value: builder.Configuration["FastApi:ClientSecret"] ?? "FastApiBffSample_Dev_Secret_2026",
+        value: builder.Configuration["FastApi:ClientSecret"] ?? "FastApiSample_Dev_Secret_2026",
         secret: true);
     var fastApiSessionSecret = builder.AddParameter(
         "fastapi-session-secret",
-        value: builder.Configuration["FastApi:SessionSecret"] ?? "FastApiBffSample_Dev_Session_2026",
+        value: builder.Configuration["FastApi:SessionSecret"] ?? "FastApiSample_Dev_Session_2026",
         secret: true);
     apiService.WithEnvironment("FastApi__ClientSecret", fastApiClientSecret);
     builder.AddUvicornApp("FastApiSampleService", "../Services/FastApiSampleService", "app:app")
@@ -115,34 +103,18 @@ if (builder.ExecutionContext.IsRunMode)
         .WithExternalHttpEndpoints()
         .WithEnvironment("HOST", "0.0.0.0")
         .WithEnvironment("IAM_ISSUER", apiService.GetEndpoint("https"))
-        .WithEnvironment("IAM_CLIENT_ID", "FastApiBffSampleClient")
+        .WithEnvironment("IAM_CLIENT_ID", "FastApiSampleClient")
         .WithEnvironment("IAM_CLIENT_SECRET", fastApiClientSecret)
-        .WithEnvironment("IAM_SCOPE", "openid profile email ReactSampleAPI")
-        .WithEnvironment("API_URL", reactApi.GetEndpoint("https"))
+        .WithEnvironment("IAM_SCOPE", "openid profile email")
         .WithEnvironment("APP_ORIGIN", "https://localhost:4301")
-        .WithEnvironment("IAM_POST_LOGOUT_REDIRECT_URI", "https://localhost:4301/")
+        .WithEnvironment("IAM_POST_LOGOUT_REDIRECT_URI", "https://localhost:4301/?logged_out=1")
         .WithEnvironment("SESSION_SECRET", fastApiSessionSecret)
         .WithEnvironment("COOKIE_SECURE", "true")
-        .WithEnvironment("API_VERIFY_TLS", "false")
         .WithReference(apiService)
-        .WithReference(reactApi)
-        .WaitFor(apiService)
-        .WaitFor(reactApi);
-
-    builder.AddJavaScriptApp("ReactSampleService", "../Services/ReactSampleService", "start")
-        .WithPnpm()
-        .WithReference(apiService)
-        .WithReference(reactApi)
-        .WaitFor(apiService)
-        .WaitFor(reactApi)
-        .WithUrl("http://127.0.0.1:4202");
+        .WaitFor(apiService);
 
     adminApp.WithUrl("http://localhost:4200");
 
-    if (database != null)
-    {
-        apiSampleService.WithReference(database);
-    }
 }
 
 if (database != null)

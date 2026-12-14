@@ -129,3 +129,7 @@
 - 2026-12-01：IAM MiniApi 基线同步，OpenAPI、依赖与后端模块资源前缀已调整，解决方案构建通过。
 
 - 2026-12-01：IAM 与 UserCenter 前端模块拆分、双语结构和 Angular 生产构建通过。
+
+- 2026-12-14 [PT0005](../../Development/V1/PT0005-ReactAspNetCrossSiteSso.md)、[PT0006](../../Development/V1/PT0006-BffSamples.md)、[PT0008](../../Development/V1/PT0008-SingleLogout.md) Angular SPA 与 FastAPI 使用授权码和 PKCE，管理端支持四种配置。双向登录退出、管理 API、服务令牌、前端构建及 win-x64 AOT 发布通过。ApiService 有依赖裁剪警告。
+- 2026-12-14 [PT0008](../../Development/V1/PT0008-SingleLogout.md) 增加开发普通用户和预授权。Edge 自动跨系统登录、退出和权限边界验证通过。Angular 构建、ApiService win-x64 AOT 发布通过，依赖有 IL2104。
+- 2026-12-14 [PT0005](../../Development/V1/PT0005-ReactAspNetCrossSiteSso.md) 补充刷新及路由权限接入提示词，核对两个提示词块和 Git 差异格式。仅文档，无 AOT 影响。

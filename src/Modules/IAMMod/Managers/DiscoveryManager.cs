@@ -77,7 +77,7 @@ public class DiscoveryManager(
                 "address",
                 "updated_at",
             ],
-            CodeChallengeMethodsSupported = ["plain", "S256"],
+            CodeChallengeMethodsSupported = ["S256"],
             RequestParameterSupported = false,
             RequestUriParameterSupported = false,
             RequireRequestUriRegistration = false,

@@ -154,6 +154,7 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         new MigrationTable(null, "Clients", null, new MigrationColumn[]
         {
             new MigrationColumn("ApplicationType", "smallint", true, false, false, null, null, null),
+            new MigrationColumn("BackChannelLogoutUri", "text", true, false, false, null, null, null),
             new MigrationColumn("ClientIdentifier", "character varying(100)", false, false, false, null, null, null),
             new MigrationColumn("ConsentType", "smallint", true, false, false, null, null, null),
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),

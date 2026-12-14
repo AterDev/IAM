@@ -41,6 +41,7 @@ public class PermissionManager(
             .Take(filter.PageSize.GetValueOrDefault(20))
             .ToListAsync();
 
+        await LoadReferencesAsync(data, includeParents: true);
         return new PageList<PermissionItemDto>
         {
             Count = count,
@@ -54,12 +55,10 @@ public class PermissionManager(
     /// </summary>
     public async Task<PermissionDetailDto?> GetDetailAsync(Guid id)
     {
-        var permission = await _dbContext.Permissions
-            .Include(permission => permission.Parent)
-            .Include(permission => permission.OwnedClient)
-            .Where(permission => permission.Id == id)
-            .FirstOrDefaultAsync();
-        return permission is null ? null : PermissionDetailDto.FromEntity(permission);
+        var permission = await _dbContext.Permissions.FirstOrDefaultAsync(item => item.Id == id);
+        if (permission is null) return null;
+        await LoadReferencesAsync([permission], includeParents: true);
+        return PermissionDetailDto.FromEntity(permission);
     }
 
     /// <summary>
@@ -72,6 +71,7 @@ public class PermissionManager(
             .OrderBy(permission => permission.Code)
             .ToListAsync();
 
+        await LoadReferencesAsync(items);
         return BuildTree(items.Select(PermissionTreeNodeDto.FromEntity).ToList(), []);
     }
 
@@ -87,6 +87,7 @@ public class PermissionManager(
             .OrderBy(permission => permission.Code)
             .ToListAsync();
 
+        await LoadReferencesAsync(items);
         return BuildTree(items.Select(PermissionTreeNodeDto.FromEntity).ToList(), selectedCodes);
     }
 
@@ -103,6 +104,7 @@ public class PermissionManager(
             .OrderBy(permission => permission.Code)
             .ToListAsync();
 
+        await LoadReferencesAsync(items);
         return BuildTree(items.Select(PermissionTreeNodeDto.FromEntity).ToList(), selectedCodes);
     }
 
@@ -128,25 +130,12 @@ public class PermissionManager(
         var items = await _dbContext.Permissions
             .Where(item => Enumerable.Contains(permissionIds, item.Id))
             .ToListAsync();
-        var ownedClientIds = items
-            .Where(item => item.OwnedClientId.HasValue)
-            .Select(item => item.OwnedClientId!.Value)
-            .Distinct()
-            .ToList();
-        List<Client> ownedClients = ownedClientIds.Count == 0
-            ? []
-            : await _dbContext.Clients
-                .Where(item => Enumerable.Contains(ownedClientIds, item.Id))
-                .ToListAsync();
-        var ownedClientCodes = ownedClients.ToDictionary(item => item.Id, item => item.ClientIdentifier);
+        await LoadReferencesAsync(items);
         return items.Select(item => new UserPermissionDto
         {
             Code = item.Code,
             Type = item.Type,
-            OwnedClientCode = item.OwnedClientId is { } ownerId
-                && ownedClientCodes.TryGetValue(ownerId, out var ownerCode)
-                ? ownerCode
-                : null,
+            OwnedClientCode = item.OwnedClient?.ClientIdentifier,
         }).OrderBy(item => item.OwnedClientCode).ThenBy(item => item.Type).ThenBy(item => item.Code).ToList();
     }
 
@@ -482,6 +471,41 @@ public class PermissionManager(
         return true;
     }
 
+    // The AOT provider has no loader for the optional self-reference Permission.Parent.
+    // Tree construction only needs ParentId. Page and detail DTOs also display the parent code.
+    private async Task LoadReferencesAsync(List<Permission> items, bool includeParents = false)
+    {
+        var ownedClientIds = items
+            .Where(item => item.OwnedClientId.HasValue)
+            .Select(item => item.OwnedClientId!.Value)
+            .Distinct()
+            .ToList();
+        List<Client> ownedClients = ownedClientIds.Count == 0
+            ? []
+            : await _dbContext.Clients
+                .Where(item => Enumerable.Contains(ownedClientIds, item.Id))
+                .ToListAsync();
+        var clients = ownedClients.ToDictionary(item => item.Id);
+        foreach (var item in items)
+        {
+            if (item.OwnedClientId is { } ownerId)
+                item.OwnedClient = clients.GetValueOrDefault(ownerId);
+        }
+
+        if (!includeParents) return;
+        var parentIds = items.Where(item => item.ParentId.HasValue)
+            .Select(item => item.ParentId!.Value).Distinct().ToList();
+        if (parentIds.Count == 0) return;
+        var parents = await _dbContext.Permissions
+            .Where(item => Enumerable.Contains(parentIds, item.Id)).ToListAsync();
+        var byId = parents.ToDictionary(item => item.Id);
+        foreach (var item in items)
+        {
+            if (item.ParentId is { } parentId)
+                item.Parent = byId.GetValueOrDefault(parentId);
+        }
+    }
+
     private async Task<Guid?> ResolveClientIdAsync(Guid? clientId, string? clientCode)
     {
         if (clientId.HasValue)
@@ -501,10 +525,6 @@ public class PermissionManager(
     private async Task<IQueryable<Permission>> BuildFilteredPermissionQueryAsync(PermissionFilterDto filter, Guid? clientId)
     {
         var query = _dbContext.Permissions
-            .Include(permission => permission.Parent)
-            .Include(permission => permission.OwnedClient);
-
-        query = query
             .WhereNotNull(filter.Type, permission => permission.Type == filter.Type)
             .WhereNotNull(filter.ParentId, permission => permission.ParentId == filter.ParentId)
 

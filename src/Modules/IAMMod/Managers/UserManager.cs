@@ -822,8 +822,9 @@ public class UserManager(
     {
         var loginId = userName.Trim();
         var normalizedLoginId = loginId.ToUpperInvariant();
+        var byEmail = loginId.Contains('@');
         var matchedUsers = await _dbSet
-            .Where(q => q.NormalizedEmail == normalizedLoginId)
+            .Where(q => (byEmail && q.NormalizedEmail == normalizedLoginId) || (!byEmail && q.NormalizedUserName == normalizedLoginId))
             .OrderBy(q => q.CreatedTime)
             .ThenBy(q => q.Id)
             .Take(2)

@@ -7,6 +7,9 @@ namespace IAMMod.Models.ClientDtos;
 /// </summary>
 public class ClientFilterDto : FilterBase
 {
+    /// <summary>Search the public identifier or display name.</summary>
+    public string? Keyword { get; set; }
+
     /// <summary>
     /// Filter by client ID
     /// </summary>

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Builder;
 using ApiService.Extension;
 using ApiService.Serialization;
 using ApiService.Browser;
@@ -31,6 +32,14 @@ builder.Services.AddSingleton<BrowserFlowState>();
 WebApplication app = builder.Build();
 
 app.MapOpenApi();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "IAM API v1");
+        options.RoutePrefix = "swagger";
+    });
+}
 app.MapEndpointGroups();
 app.MapBrowserEndpoints();
 app.UseIAMModServices();

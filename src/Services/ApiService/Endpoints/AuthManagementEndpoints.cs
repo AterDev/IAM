@@ -4,6 +4,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using EntityFramework.AppDbContext;
 using IAMMod.Managers;
+using IAMMod.Services;
 using IAMMod.Models.AccountDtos;
 using IAMMod.Models.AdminAuthDtos;
 using IAMMod.Models.AuthorizationDtos;
@@ -141,25 +142,27 @@ public sealed class AdminAuthEndpoints : RestEndpointBase
         return new AdminUserInfo { Id = user.Id, UserName = user.UserName, Email = user.Email, Roles = names };
     }
 
-    private static async Task<ApiResult<ApiMessageDto>> Logout(SessionManager sessions, IUserContext user, HttpContext context, ILogger<AdminAuthEndpoints> logger)
+    private static async Task<ApiResult<ApiMessageDto>> Logout(SessionManager sessions, TokenManager tokens, BackChannelLogoutService backChannel, IUserContext user, HttpContext context, ILogger<AdminAuthEndpoints> logger)
     {
         if (user.UserId == Guid.Empty)
         {
             return TypedResults.Unauthorized();
         }
 
-        var sid = context.User.FindFirst(JwtRegisteredClaimNames.Sid)?.Value; var ip = context.Connection.RemoteIpAddress?.ToString(); var agent = context.Request.Headers.UserAgent.ToString();
-        if (!string.IsNullOrWhiteSpace(sid))
+        var sid = context.User.FindFirst(JwtRegisteredClaimNames.Sid)?.Value;
+        var ip = context.Connection.RemoteIpAddress?.ToString();
+        var agent = context.Request.Headers.UserAgent.ToString();
+        if (string.IsNullOrWhiteSpace(sid))
         {
-            var session = await sessions.GetBySessionIdAsync(sid); if (session is not null)
-            {
-                await sessions.RevokeSessionAsync(session.Id, user.UserId.ToString(), ip, agent);
-            }
+            return TypedResults.Unauthorized();
         }
-        else
+        var session = await sessions.GetBySessionIdAsync(sid);
+        if (session is not null && session.UserId == user.UserId)
         {
-            await sessions.RevokeAllUserSessionsAsync(user.UserId, null, user.UserId.ToString(), ip, agent);
+            await sessions.RevokeSessionAsync(session.Id, user.UserId.ToString(), ip, agent);
         }
+        await tokens.RevokeAuthorizationChainAsync(user.UserId, sid, ip, agent);
+        await backChannel.NotifyAsync(user.UserId, sid);
 
         await context.SignOutAsync(); return new ApiMessageDto("Logged out successfully");
     }
@@ -172,7 +175,7 @@ public sealed class ClientsEndpoints : RestEndpointBase
         var group = MapGroup(endpoints, "/api/Clients", "Clients", WebConst.AdminUser);
         group.MapPost("/filter", GetPage).WithName("Clients_GetClients");
         group.MapGet("/{id:guid}", GetDetail).WithName("Clients_GetDetail");
-        group.MapPost("", Create).WithName("Clients_CreateClient").RequireAuthorization(WebConst.AdminUser);
+        group.MapPost("", Create).WithName("Clients_CreateClient").Produces<string>().Produces(StatusCodes.Status204NoContent).RequireAuthorization(WebConst.AdminUser);
         group.MapPost("/register", Register).WithName("Clients_RegisterClient").RequireAuthorization();
         group.MapGet("/my-clients", GetMine).WithName("Clients_GetMyClients").RequireAuthorization();
         group.MapGet("/pending-registrations", GetPending).WithName("Clients_GetPendingRegistrations").RequireAuthorization(WebConst.AdminUser);
@@ -190,7 +193,11 @@ public sealed class ClientsEndpoints : RestEndpointBase
     }
     private static Task<PageList<ClientItemDto>> GetPage(ClientFilterDto filter, ClientManager manager) => manager.GetPageAsync(filter);
     private static async Task<ApiResult<ClientDetailDto>> GetDetail(Guid id, ClientManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("Client not found");
-    private static Task<string?> Create(ClientAddDto dto, ClientManager manager) => manager.AddAsync(dto);
+    private static async Task<IResult> Create(ClientAddDto dto, ClientManager manager)
+    {
+        var secret = await manager.AddAsync(dto);
+        return secret is null ? TypedResults.NoContent() : TypedResults.Ok(secret);
+    }
     private static async Task<ApiResult<ClientRegistrationResultDto>> Register(ClientRegistrationRequestDto dto, ClientManager manager) => await manager.RegisterAsync(dto);
     private static Task<List<ClientDetailDto>> GetMine(ClientManager manager) => manager.GetMyClientsAsync();
     private static Task<List<ClientDetailDto>> GetPending(ClientManager manager) => manager.GetPendingRegistrationsAsync();

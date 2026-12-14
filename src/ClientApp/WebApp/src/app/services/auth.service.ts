@@ -30,6 +30,28 @@ export class AuthService {
     @Inject('API_BASE_URL') private readonly baseUrl: string,
   ) {
     this.updateUserLoginState();
+    const check = () => void this.checkSession();
+    window.addEventListener('focus', check);
+    check();
+  }
+
+  private async checkSession(): Promise<void> {
+    const token = this.getAccessToken();
+    if (!this.isLogin) return;
+    if (token) {
+      try {
+        const response = await fetch(`${this.getAuthorityUrl()}/connect/session-status`, {
+          headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+        });
+        if (response.status !== 401 || this.getAccessToken() !== token) return;
+        if (Number(this.readJwtPayload(token)?.['exp']) <= Date.now() / 1000 &&
+            await this.refreshAccessToken()) return;
+      } catch {
+        return;
+      }
+    }
+    this.clearLocalState(true);
+    window.location.replace('/login');
   }
 
   saveLoginState(username: string, token: string, sessionId?: string | null): void {

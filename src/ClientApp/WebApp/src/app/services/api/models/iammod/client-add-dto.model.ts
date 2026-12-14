@@ -20,6 +20,8 @@ export interface ClientAddDto {
   redirectUris: string[];
   /** postLogoutRedirectUris */
   postLogoutRedirectUris: string[];
+  /** Optional OIDC Back-Channel Logout endpoint. */
+  backChannelLogoutUri?: string | null;
   /** scopeIds */
   scopeIds: string[];
   /** API resource IDs this client can access */

@@ -14,10 +14,7 @@ import { ConfirmDialogComponent } from 'src/app/modules/share/components/confirm
 import { ClientAddComponent } from '../add/add';
 import { ClientItemDto } from 'src/app/services/api/models/iammod/client-item-dto.model';
 import { PageList } from 'src/app/services/api/models/perigon/page-list.model';
-import { ClientType } from 'src/app/services/api/models/entity/client-type.model';
-import { ApplicationType } from 'src/app/services/api/models/entity/application-type.model';
 import { EnumTextPipe } from 'src/app/pipe/api/enum-text.pipe';
-import { ToKeyValuePipe } from 'src/app/modules/share/pipe/to-key-value.pipe';
 import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
 
 
@@ -34,7 +31,6 @@ import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
     MatDialogModule,
     FormsModule,
     EnumTextPipe,
-    ToKeyValuePipe
   ],
   templateUrl: './list.html',
   styleUrls: ['./list.scss']
@@ -42,8 +38,6 @@ import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
 export class ClientListComponent implements OnInit {
   readonly i18n = I18N_KEYS;
 
-  ApplicationType = ApplicationType;
-  ClientType = ClientType;
   displayedColumns: string[] = ['select', 'clientId', 'displayName', 'type', 'applicationType', 'createdTime', 'actions'];
   dataSource = signal<ClientItemDto[]>([]);
   total = signal(0);
@@ -53,8 +47,6 @@ export class ClientListComponent implements OnInit {
   pageIndex = 0;
   isLoading = signal(false);
   searchText = '';
-  typeFilter: ClientType | null = null;
-  applicationTypeFilter: ApplicationType | null = null;
 
   allSelected = computed(() => {
     const data = this.dataSource();
@@ -84,13 +76,14 @@ export class ClientListComponent implements OnInit {
     this.isLoading.set(true);
 
     this.api.clients.getClients(
-      this.searchText || null,
-      this.searchText || null,
-      this.typeFilter,
-      this.applicationTypeFilter,
+      null,
+      null,
+      null,
+      null,
       this.pageIndex + 1,
       this.pageSize,
-      null
+      null,
+      this.searchText.trim() || undefined
     ).subscribe({
       next: (res: PageList<ClientItemDto>) => {
         this.dataSource.set(res.data);
@@ -114,10 +107,6 @@ export class ClientListComponent implements OnInit {
     this.loadData();
   }
 
-  onFilterChange(): void {
-    this.pageIndex = 0;
-    this.loadData();
-  }
 
   onPageChange(event: PageEvent): void {
     this.pageSize = event.pageSize;
@@ -127,8 +116,6 @@ export class ClientListComponent implements OnInit {
 
   clearFilters(): void {
     this.searchText = '';
-    this.typeFilter = null;
-    this.applicationTypeFilter = null;
     this.pageIndex = 0;
     this.loadData();
   }

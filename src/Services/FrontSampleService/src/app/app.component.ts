@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
+import { OidcSessionService } from './shared/oidc-session.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,9 +10,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { Router } from '@angular/router';
-import { OidcSecurityService } from 'angular-auth-oidc-client';
-import { firstValueFrom } from 'rxjs';
-import { map } from 'rxjs/operators';
+
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { SamplePermissionsService } from './shared/sample-permissions.service';
@@ -46,17 +45,18 @@ interface NavigationItem {
   styleUrl: './app.component.scss',
 })
 export class AppComponent implements OnInit {
-  private readonly oidcSecurityService = inject(OidcSecurityService);
+  private readonly session = inject(OidcSessionService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly permissionsService = inject(SamplePermissionsService);
   private readonly translate = inject(TranslateService);
 
-  isAuthenticated = false;
-  userData: Record<string, unknown> | null = null;
-  sidenavOpened = true;
-  isInitialized = false;
-  displayName = '';
+  readonly isAuthenticated = this.session.authenticated;
+  readonly userData = this.session.user;
+  readonly sidenavOpened = signal(true);
+  readonly isInitialized = signal(false);
+  readonly displayName = signal('');
+  readonly loggedOut = signal(false);
   currentLanguage: 'zh' | 'en' = getInitialLanguage();
   readonly i18n = I18N_KEYS;
 
@@ -69,6 +69,8 @@ export class AppComponent implements OnInit {
   readonly permissionEntries = this.permissionsService.permissions;
   readonly permissionsLoading = this.permissionsService.loading;
 
+
+
   async ngOnInit() {
     this.translate.use(this.currentLanguage);
     this.updateDisplayName();
@@ -80,50 +82,16 @@ export class AppComponent implements OnInit {
         this.updateDisplayName();
       });
 
-    if (!this.isAuthCallbackRoute()) {
-      try {
-        await firstValueFrom(this.oidcSecurityService.checkAuth());
-      } catch (error) {
-        console.error('OIDC 初始化失败', error);
-      } finally {
-        this.isInitialized = true;
-      }
-    } else {
-      this.isInitialized = true;
+    if (!this.isAuthenticated() && location.pathname === '/' && !location.search) {
+      this.session.checkSingleSignOn();
+      return;
+    }
+    await this.refreshSession(true);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', this.handleWindowFocus);
+      this.destroyRef.onDestroy(() => window.removeEventListener('focus', this.handleWindowFocus));
     }
 
-    this.oidcSecurityService.isAuthenticated$
-      .pipe(
-        map((result: { isAuthenticated: boolean }) => result.isAuthenticated),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((isAuthenticated: boolean) => {
-        queueMicrotask(() => {
-          this.isAuthenticated = isAuthenticated;
-
-          if (isAuthenticated) {
-            this.permissionsService.loadForCurrentUser();
-            return;
-          }
-
-          this.permissionsService.reset();
-        });
-      });
-
-    this.oidcSecurityService.userData$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((userData: { userData?: Record<string, unknown> } | Record<string, unknown> | null) => {
-        const normalizedUserData = (
-          userData && typeof userData === 'object' && 'userData' in userData
-            ? userData.userData
-            : userData
-        ) as Record<string, unknown> | null | undefined;
-
-        queueMicrotask(() => {
-          this.userData = normalizedUserData ?? null;
-          this.updateDisplayName();
-        });
-      });
   }
 
   setLanguage(lang: string) {
@@ -137,21 +105,54 @@ export class AppComponent implements OnInit {
     this.translate.use(nextLanguage);
   }
 
+  returnToLogin(): void {
+    this.loggedOut.set(false);
+    void this.router.navigateByUrl('/', { replaceUrl: true });
+  }
+
   login() {
-    if (!this.isInitialized) {
+    if (!this.isInitialized()) {
       return;
     }
 
-    this.oidcSecurityService.authorize();
+    this.session.login();
   }
 
   logout() {
-    this.oidcSecurityService.logoff().subscribe();
+    this.session.logout();
   }
 
-  private isAuthCallbackRoute(): boolean {
-    return this.router.url.startsWith('/auth/callback')
-      || window.location.pathname.startsWith('/auth/callback');
+  private readonly handleWindowFocus = (): void => {
+    if (!this.isAuthenticated() && !this.loggedOut() && document.visibilityState === 'visible') {
+      this.session.checkSingleSignOn();
+      return;
+    }
+    void this.refreshSession();
+  };
+
+  private async refreshSession(initial = false): Promise<void> {
+    try {
+      const wasAuthenticated = this.isAuthenticated();
+      await this.session.refresh();
+      this.updateDisplayName();
+      if (this.isAuthenticated()) {
+        this.loggedOut.set(false);
+        this.permissionsService.loadForCurrentUser();
+      } else {
+        const params = new URLSearchParams(location.search);
+        const lostRemoteSession = wasAuthenticated && !initial;
+        this.loggedOut.set(params.has('logged_out') || lostRemoteSession);
+        if (lostRemoteSession && !params.has('logged_out')) {
+          window.history.replaceState({}, '', '/?logged_out=1');
+        }
+        this.clearLocalSession();
+      }
+    } catch (error) {
+      console.error('OIDC 会话检查失败', error);
+      this.clearLocalSession();
+    } finally {
+      this.isInitialized.set(true);
+    }
   }
 
   private pickDisplayName(userData: Record<string, unknown> | null): string | null {
@@ -176,6 +177,14 @@ export class AppComponent implements OnInit {
   }
 
   private updateDisplayName(): void {
-    this.displayName = this.pickDisplayName(this.userData) ?? this.translate.instant(this.i18n.session.guest);
+    this.displayName.set(this.pickDisplayName(this.userData()) ?? this.translate.instant(this.i18n.session.guest));
   }
+
+  private clearLocalSession(): void {
+    this.session.clear();
+    this.permissionsService.reset();
+    this.updateDisplayName();
+
+  }
+
 }

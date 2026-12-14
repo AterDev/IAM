@@ -31,7 +31,8 @@ public class ClientManager(
     public async Task<PageList<ClientItemDto>> GetPageAsync(ClientFilterDto filter)
     {
         Queryable = Queryable
-            .WhereNotNull(filter.ClientId, q => q.ClientId.Contains(filter.ClientId!))
+            .WhereNotNull(filter.ClientId, q => q.ClientIdentifier.Contains(filter.ClientId!))
+            .WhereNotNull(filter.Keyword, q => q.ClientIdentifier.Contains(filter.Keyword!) || q.DisplayName.Contains(filter.Keyword!))
             .WhereNotNull(filter.DisplayName, q => q.DisplayName.Contains(filter.DisplayName!))
             .WhereNotNull(filter.Type, q => q.Type == filter.Type)
             .WhereNotNull(filter.ApplicationType, q => q.ApplicationType == filter.ApplicationType);
@@ -123,6 +124,7 @@ public class ClientManager(
             SecretExpiresAt = client.SecretExpiresAt,
             RedirectUris = client.RedirectUris,
             PostLogoutRedirectUris = client.PostLogoutRedirectUris,
+            BackChannelLogoutUri = client.BackChannelLogoutUri,
             Scopes = scopes.Select(scope => new ScopeItemDto
             {
                 Id = scope.Id,
@@ -167,25 +169,31 @@ public class ClientManager(
             throw new BusinessException(Localizer.IAM_EntityNotFound, StatusCodes.Status400BadRequest);
         }
 
+        ValidateClientType(dto.Type ?? ClientType.Confidential, dto.ApplicationType, dto.RequirePkce, dto.BackChannelLogoutUri);
+        var backChannelLogoutUri = ValidateBackChannelLogoutUri(dto.BackChannelLogoutUri, dto.RedirectUris);
+
         var entity = new Client
         {
             ClientIdentifier = dto.ClientId,
             DisplayName = dto.DisplayName,
             Description = dto.Description,
-            Type = dto.Type,
+            Type = dto.Type ?? ClientType.Confidential,
             RequirePkce = dto.RequirePkce,
-            ConsentType = dto.ConsentType,
-            ApplicationType = dto.ApplicationType,
+            ConsentType = dto.ConsentType ?? ConsentType.Explicit,
+            ApplicationType = dto.ApplicationType ?? ApplicationType.Web,
             RedirectUris = dto.RedirectUris,
             PostLogoutRedirectUris = dto.PostLogoutRedirectUris,
+            BackChannelLogoutUri = backChannelLogoutUri,
         };
         entity.RegistrationStatus = ClientRegistrationStatus.Approved;
-        var issuedSecret = IssueClientSecret(entity, DefaultSecretExpirationDays);
+        var issuedSecret = entity.Type == ClientType.Public ? null : IssueClientSecret(entity, DefaultSecretExpirationDays);
 
         return await ExecuteInTransactionAsync(async () =>
         {
             await ApplyScopesAndResourcesAsync(entity, dto.ScopeIds, dto.ResourceIds);
             await InsertAsync(entity);
+            if (entity.ClientSecrets.Count > 0)
+                await _dbContext.ClientSecrets.BulkInsertAsync(entity.ClientSecrets);
             if (entity.ClientScopes.Count > 0)
             {
                 await _dbContext.ClientScopes.BulkInsertAsync(entity.ClientScopes);
@@ -231,13 +239,14 @@ public class ClientManager(
             ClientIdentifier = dto.ClientId,
             DisplayName = dto.DisplayName,
             Description = dto.Description,
-            Type = dto.Type,
+            Type = dto.Type ?? ClientType.Confidential,
             RequirePkce = dto.RequirePkce,
-            ConsentType = dto.ConsentType,
-            ApplicationType = dto.ApplicationType,
+            ConsentType = ConsentType.Explicit,
+            ApplicationType = dto.ApplicationType ?? ApplicationType.Web,
             RedirectUris = dto.RedirectUris,
             PostLogoutRedirectUris = dto.PostLogoutRedirectUris,
         };
+        ValidateClientType(entity.Type, entity.ApplicationType, entity.RequirePkce, null);
         entity.RegistrationStatus = ClientRegistrationStatus.Pending;
         entity.DeveloperUserId = _userContext.UserId;
         entity.RequestedTime = DateTimeOffset.UtcNow;
@@ -246,6 +255,8 @@ public class ClientManager(
         {
             await ApplyScopesAndResourcesAsync(entity, dto.ScopeIds, dto.ResourceIds);
             await InsertAsync(entity);
+            if (entity.ClientSecrets.Count > 0)
+                await _dbContext.ClientSecrets.BulkInsertAsync(entity.ClientSecrets);
             if (entity.ClientScopes.Count > 0)
             {
                 await _dbContext.ClientScopes.BulkInsertAsync(entity.ClientScopes);
@@ -311,6 +322,8 @@ public class ClientManager(
             : IssueClientSecret(entity, secretExpirationDays <= 0 ? DefaultSecretExpirationDays : secretExpirationDays);
 
         entity.RegistrationStatus = ClientRegistrationStatus.Approved;
+        if (entity.ClientSecrets.Count > 0)
+            await _dbContext.ClientSecrets.BulkInsertAsync(entity.ClientSecrets);
         entity.ReviewedTime = DateTimeOffset.UtcNow;
         entity.ReviewedBy = _userContext.UserId == Guid.Empty ? null : _userContext.UserId.ToString();
         entity.UpdatedTime = DateTime.UtcNow;
@@ -465,6 +478,16 @@ public class ClientManager(
             {
                 entity.PostLogoutRedirectUris = dto.PostLogoutRedirectUris;
             }
+            if (dto.BackChannelLogoutUri != null)
+            {
+                entity.BackChannelLogoutUri = ValidateBackChannelLogoutUri(dto.BackChannelLogoutUri, dto.RedirectUris ?? entity.RedirectUris);
+            }
+            else if (dto.RedirectUris != null && !string.IsNullOrWhiteSpace(entity.BackChannelLogoutUri))
+            {
+                entity.BackChannelLogoutUri = ValidateBackChannelLogoutUri(entity.BackChannelLogoutUri, entity.RedirectUris);
+            }
+
+            ValidateClientType(entity.Type, entity.ApplicationType, entity.RequirePkce, entity.BackChannelLogoutUri);
 
             // Update scopes if provided - directly manipulate the join table
             if (dto.ScopeIds != null)
@@ -533,6 +556,7 @@ public class ClientManager(
                     .Set(item => item.ApplicationType, entity.ApplicationType)
                     .Set(item => item.RedirectUriValues, entity.RedirectUriValues)
                     .Set(item => item.PostLogoutRedirectUriValues, entity.PostLogoutRedirectUriValues)
+                    .Set(item => item.BackChannelLogoutUri, entity.BackChannelLogoutUri)
                     .Set(item => item.SecretHash, entity.SecretHash)
                     .Set(item => item.SecretSalt, entity.SecretSalt)
                     .Set(item => item.SecretExpiresAt, entity.SecretExpiresAt)
@@ -601,6 +625,7 @@ public class ClientManager(
                 .Set(item => item.UpdatedTime, DateTimeOffset.UtcNow));
 
         var newSecret = IssueClientSecret(entity, DefaultSecretExpirationDays);
+        await _dbContext.ClientSecrets.InsertAsync(entity.ClientSecrets.Last(), returning: false);
         entity.UpdatedTime = DateTime.UtcNow;
         await _dbSet
             .Where(item => item.Id == id)
@@ -765,7 +790,7 @@ public class ClientManager(
         entity.SecretExpiresAt = expiresAt;
         entity.ClientSecrets.Add(new ClientSecret
         {
-            Client = entity,
+            ClientId = entity.Id,
             SecretHash = hash,
             SecretSalt = salt,
             LastFour = secret.Length >= 4 ? secret[^4..] : secret,
@@ -783,5 +808,43 @@ public class ClientManager(
             .TrimEnd('=')
             .Replace('+', '-')
             .Replace('/', '_');
+    }
+
+    private static void ValidateClientType(ClientType? type, ApplicationType? application, bool requirePkce, string? notification)
+    {
+        if ((application is ApplicationType.Spa or ApplicationType.Native && type != ClientType.Public)
+            || (type == ClientType.Public && (!requirePkce || !string.IsNullOrWhiteSpace(notification))))
+        {
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+        }
+    }
+
+    private static string? ValidateBackChannelLogoutUri(string? value, IEnumerable<string> redirectUris)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var callback)
+            || callback.Scheme != Uri.UriSchemeHttps
+            || !string.IsNullOrEmpty(callback.UserInfo)
+            || !string.IsNullOrEmpty(callback.Fragment)
+            || callback.HostNameType == UriHostNameType.Unknown)
+        {
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+        }
+
+        var hasTrustedOrigin = redirectUris.Any(item =>
+            Uri.TryCreate(item, UriKind.Absolute, out var redirect)
+            && redirect.Scheme == Uri.UriSchemeHttps
+            && string.Equals(redirect.Host, callback.Host, StringComparison.OrdinalIgnoreCase)
+            && redirect.Port == callback.Port);
+        if (!hasTrustedOrigin)
+        {
+            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+        }
+
+        return callback.AbsoluteUri;
     }
 }

@@ -11,7 +11,7 @@ internal static class WeatherForecastEndpoints
 
     public static void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/WeatherForecast").RequireAuthorization();
+        var group = endpoints.MapGroup("/api/WeatherForecast").RequireAuthorization("SampleApi");
         group.MapGet("", Get);
         group.MapGet("/forecast/{days:int}", GetForecast);
     }

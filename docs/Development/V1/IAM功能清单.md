@@ -52,7 +52,7 @@
 | 客户端-作用域分配 | 已支持 | 已有实体与管理页面支撑 |
 | 客户端-资源分配 | 已支持 | 已有实体与管理页面支撑 |
 | 公共客户端 / 机密客户端 | 已支持 | `ClientType` 与客户端校验逻辑已区分 |
-| 默认种子客户端 | 已支持 | 初始化会创建 `AdminWebClient`、`FrontSampleClient` 与 `ApiService` |
+| 默认种子客户端 | 已支持 | 初始化创建管理后台内部客户端 `AdminWebClient`，AppHost 开发环境另有一个 SPA 公开客户端和一个 Web 机密客户端 |
 
 ### 4. 会话与安全审计
 
@@ -91,10 +91,10 @@
 
 | 功能 | 状态 | 说明 |
 | --- | --- | --- |
-| ASP.NET Core 受保护 API 示例 | 已支持 | `ApiSampleService` 可作为资源服务器接入 |
-| Angular OIDC 客户端示例 | 已支持 | `FrontSampleService` 已接入 OIDC SDK |
+| ASP.NET Core 受保护 API 示例 | 已支持 | `ApiSampleService` 验证 JWT、sample_api 范围和 IAM 会话状态 |
+| Angular 与 FastAPI 示例 | 已支持 | Angular 直接换取令牌，FastAPI 在服务端接入 OIDC 并接收退出通知 |
 | Aspire 一键联调 | 已支持 | `AppHost` 已编排后端、前端、示例与迁移服务 |
-| 示例默认配置一致性 | 已支持 | 当前示例已统一使用默认种子资源 `SampleAPI`，可直接基于初始化数据进行联调 |
+| 示例默认配置一致性 | 已支持 | Angular 额外申请 sample_api，FastAPI 只申请 `openid profile email`，可直接基于初始化数据进行联调 |
 
 ## 二、从产品与技术角度看，当前还缺什么
 

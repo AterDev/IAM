@@ -37,12 +37,6 @@ public static class InitModule
             .AnyAsync(cancellationToken);
         if (hasActiveKey)
         {
-            await RepairLegacyMenuPermissionsAsync(context, cancellationToken);
-            if (hostEnvironment.IsDevelopment())
-            {
-                await SeedReactSampleClientAsync(context, cancellationToken);
-                await SeedFastApiBffClientAsync(context, configuration, cancellationToken);
-            }
             return;
         }
 
@@ -67,173 +61,84 @@ public static class InitModule
         await SeedOAuthDataAsync(context, configuration, hostEnvironment, cancellationToken);
         if (hostEnvironment.IsDevelopment())
         {
-            await SeedReactSampleClientAsync(context, cancellationToken);
-            await SeedFastApiBffClientAsync(context, configuration, cancellationToken);
+            await SeedSampleClientsAsync(context, configuration, cancellationToken);
+            if (!await context.Users.AnyAsync(user => user.NormalizedUserName == "TEST" || user.NormalizedEmail == "TEST@EXAMPLE.COM", cancellationToken))
+            {
+                var salt = HashCrypto.BuildSalt();
+                await context.Users.InsertAsync(new User
+                {
+                    UserName = "test",
+                    NormalizedUserName = "TEST",
+                    Email = "test@example.com",
+                    NormalizedEmail = "TEST@EXAMPLE.COM",
+                    EmailConfirmed = true,
+                    PasswordSalt = salt,
+                    PasswordHash = HashCrypto.GeneratePwd("123456", salt),
+                    SecurityStamp = Guid.NewGuid().ToString(),
+                    ConcurrencyStamp = Guid.NewGuid().ToString(),
+                    LockoutEnabled = true,
+                }, returning: false, cancellationToken: cancellationToken);
+            }
         }
         await SeedInitialDataAsync(context, logger, cancellationToken);
         await SeedPermissionDataAsync(context, cancellationToken);
     }
 
-    private static async Task RepairLegacyMenuPermissionsAsync(DefaultDbContext context, CancellationToken cancellationToken)
+    private static async Task SeedSampleClientsAsync(
+        DefaultDbContext context, IConfiguration configuration, CancellationToken cancellationToken)
     {
-        var adminClient = await context.Clients
-            .FirstOrDefaultAsync(item => item.ClientIdentifier == PermissionSeedCatalog.AdminWebClientCode, cancellationToken);
-        if (adminClient is null)
-        {
-            return;
-        }
-
-        foreach (var root in PermissionSeedCatalog.AdminWebMenuPermissions)
-        {
-            await RepairLegacyMenuPermissionAsync(context, root, adminClient.Id, cancellationToken);
-        }
-    }
-
-    private static async Task RepairLegacyMenuPermissionAsync(
-        DefaultDbContext context, PermissionSeedDefinition seed, Guid adminClientId, CancellationToken cancellationToken)
-    {
-        await context.Permissions
-            .Where(item => item.Code == seed.Code && (int)item.Type == 0 && item.OwnedClientId == null)
-            .ExecuteUpdateAsync(update => update
-                .Set(item => item.Type, PermissionType.Menu)
-                .Set(item => item.OwnedClientId, adminClientId), cancellationToken: cancellationToken);
-
-        foreach (var child in seed.Children)
-        {
-            await RepairLegacyMenuPermissionAsync(context, child, adminClientId, cancellationToken);
-        }
-    }
-
-    private static async Task SeedReactSampleClientAsync(DefaultDbContext context, CancellationToken cancellationToken)
-    {
-        const string clientId = "ReactSampleClient";
-        if (await context.Clients.AnyAsync(c => c.ClientIdentifier == clientId, cancellationToken))
-        {
-            return;
-        }
-
-        var apiScope = await context.ApiScopes.FirstOrDefaultAsync(s => s.Name == "ReactSampleAPI", cancellationToken);
-        if (apiScope is null)
-        {
-            apiScope = new ApiScope { Name = "ReactSampleAPI", DisplayName = "ReactSampleAPI", Description = "React 示例 API" };
-            await context.ApiScopes.InsertAsync(apiScope, returning: false, cancellationToken: cancellationToken);
-        }
-        var resource = await context.ApiResources.FirstOrDefaultAsync(r => r.Name == "ReactSampleAPI", cancellationToken);
-        if (resource is null)
-        {
-            resource = new ApiResource { Name = "ReactSampleAPI", DisplayName = "ReactSampleAPI", Description = "React 示例 API" };
-            await context.ApiResources.InsertAsync(resource, returning: false, cancellationToken: cancellationToken);
-        }
         var scopes = await context.ApiScopes
-            .Where(s => s.Name == "openid" || s.Name == "profile" || s.Name == "email" || s.Name == "ReactSampleAPI")
+            .Where(s => s.Name == "openid" || s.Name == "profile" || s.Name == "email")
             .ToListAsync(cancellationToken);
-        if (scopes.Count != 4)
-        {
-            throw new InvalidOperationException("The React sample requires the default OIDC scopes and ReactSampleAPI scope.");
-        }
+        var apiScope = new ApiScope { Name = "sample_api", DisplayName = "示例 API 访问权限" };
+        var resource = new ApiResource { Name = "sample_api", DisplayName = "ASP.NET Core 示例 API" };
+        await context.ApiScopes.InsertAsync(apiScope, returning: false, cancellationToken: cancellationToken);
+        await context.ApiResources.InsertAsync(resource, returning: false, cancellationToken: cancellationToken);
 
-        var client = new Client
+        var angular = new Client
         {
-            ClientId = clientId,
-            DisplayName = "React SSO 示例",
-            Description = "本地开发环境的 OIDC 授权码与 PKCE 示例",
+            ClientId = "AngularSampleClient",
+            DisplayName = "Angular SPA",
             Type = ClientType.Public,
             ApplicationType = ApplicationType.Spa,
             RequirePkce = true,
             ConsentType = ConsentType.Implicit,
-            RedirectUris = ["http://127.0.0.1:4202/auth/callback"],
-            PostLogoutRedirectUris = ["http://127.0.0.1:4202"],
-        };
-        await context.Clients.InsertAsync(client, returning: false, cancellationToken: cancellationToken);
-        await context.ClientScopes.BulkInsertAsync(
-            scopes.Select(scope => new ClientScope { ClientId = client.Id, ScopeId = scope.Id }),
-            cancellationToken: cancellationToken);
-        await context.ClientResources.InsertAsync(
-            new ClientResource { ClientId = client.Id, ApiResourceId = resource.Id },
-            returning: false, cancellationToken: cancellationToken);
-    }
-
-    private static async Task SeedFastApiBffClientAsync(
-        DefaultDbContext context,
-        IConfiguration configuration,
-        CancellationToken cancellationToken)
-    {
-        const string clientId = "FastApiBffSampleClient";
-        var clientSecret = configuration["FastApi:ClientSecret"];
-        if (string.IsNullOrWhiteSpace(clientSecret))
-        {
-            return;
-        }
-
-        if (await context.Clients.AnyAsync(c => c.ClientIdentifier == clientId, cancellationToken))
-        {
-            return;
-        }
-
-        var apiScope = await context.ApiScopes.FirstOrDefaultAsync(s => s.Name == "ReactSampleAPI", cancellationToken);
-        var resource = await context.ApiResources.FirstOrDefaultAsync(r => r.Name == "ReactSampleAPI", cancellationToken);
-        if (apiScope is null || resource is null)
-        {
-            throw new InvalidOperationException("The FastAPI sample requires the ReactSampleAPI scope and resource.");
-        }
-
-        var scopes = await context.ApiScopes
-            .Where(s => s.Name == "openid" || s.Name == "profile" || s.Name == "email" || s.Name == "ReactSampleAPI")
-            .ToListAsync(cancellationToken);
-        if (scopes.Count != 4)
-        {
-            throw new InvalidOperationException("The FastAPI sample requires the default OIDC scopes and ReactSampleAPI scope.");
-        }
-
-        var redirectUris = new[]
-        {
-            "https://localhost:4301/auth/callback",
-            "http://localhost:4301/auth/callback",
-        };
-        var postLogoutRedirectUris = new[]
-        {
-            "https://localhost:4301/",
-            "http://localhost:4301/",
-        };
-        var salt = HashCrypto.BuildSalt();
-        var client = new Client
-        {
-            ClientId = clientId,
-            SecretSalt = salt,
-            SecretHash = HashCrypto.GeneratePwd(clientSecret, salt),
-            DisplayName = "FastAPI BFF 示例客户端",
-            Description = "FastAPI + Jinja2 服务端 BFF 的 OIDC 授权码与 PKCE 客户端",
-            Type = ClientType.Confidential,
-            ApplicationType = ApplicationType.Web,
-            RequirePkce = true,
-            ConsentType = ConsentType.Explicit,
-            RedirectUris = [.. redirectUris],
-            PostLogoutRedirectUris = [.. postLogoutRedirectUris],
+            RedirectUris = ["https://localhost:4201/auth/callback"],
+            PostLogoutRedirectUris = ["https://localhost:4201/?logged_out=1"],
             RegistrationStatus = ClientRegistrationStatus.Approved,
         };
-        await context.Clients.InsertAsync(client, returning: false, cancellationToken: cancellationToken);
-
-        var existingScopeIds = await context.ClientScopes
-            .Where(cs => cs.ClientId == client.Id)
-            .Select(cs => cs.ScopeId)
-            .ToScalarListAsync(cancellationToken);
-        var missingScopes = scopes
-            .Where(scope => !existingScopeIds.Contains(scope.Id))
-            .Select(scope => new ClientScope { ClientId = client.Id, ScopeId = scope.Id })
-            .ToList();
-        if (missingScopes.Count > 0)
+        await context.Clients.InsertAsync(angular, returning: false, cancellationToken: cancellationToken);
+        await context.ClientResources.InsertAsync(new ClientResource
         {
-            await context.ClientScopes.BulkInsertAsync(missingScopes, cancellationToken: cancellationToken);
-        }
+            ClientId = angular.Id,
+            ApiResourceId = resource.Id,
+        }, returning: false, cancellationToken: cancellationToken);
+        var links = scopes.Append(apiScope)
+            .Select(scope => new ClientScope { ClientId = angular.Id, ScopeId = scope.Id }).ToList();
 
-        if (!await context.ClientResources.AnyAsync(cr => cr.ClientId == client.Id && cr.ApiResourceId == resource.Id, cancellationToken))
+        var secret = configuration["FastApi:ClientSecret"];
+        if (!string.IsNullOrWhiteSpace(secret))
         {
-            await context.ClientResources.InsertAsync(new ClientResource
+            var salt = HashCrypto.BuildSalt();
+            var python = new Client
             {
-                ClientId = client.Id,
-                ApiResourceId = resource.Id,
-            }, returning: false, cancellationToken: cancellationToken);
+                ClientId = "FastApiSampleClient",
+                DisplayName = "FastAPI + Jinja2",
+                Type = ClientType.Confidential,
+                ApplicationType = ApplicationType.Web,
+                SecretSalt = salt,
+                SecretHash = HashCrypto.GeneratePwd(secret, salt),
+                RequirePkce = true,
+                ConsentType = ConsentType.Implicit,
+                RedirectUris = ["https://localhost:4301/auth/callback"],
+                PostLogoutRedirectUris = ["https://localhost:4301/?logged_out=1"],
+                BackChannelLogoutUri = "https://localhost:4301/backchannel-logout",
+                RegistrationStatus = ClientRegistrationStatus.Approved,
+            };
+            await context.Clients.InsertAsync(python, returning: false, cancellationToken: cancellationToken);
+            links.AddRange(scopes.Select(scope => new ClientScope { ClientId = python.Id, ScopeId = scope.Id }));
         }
+        await context.ClientScopes.BulkInsertAsync(links, cancellationToken: cancellationToken);
     }
 
     private static async Task SeedInitialDataAsync(
@@ -403,7 +308,6 @@ public static class InitModule
             ("profile", "Profile", "用户基本信息", false),
             ("email", "Email", "用户邮箱地址", false),
             ("offline_access", "Offline Access", "离线访问权限(刷新令牌)", false),
-            ("SampleAPI", "SampleAPI", "示例API访问权限", false)
         };
 
         foreach (var (name, displayName, description, required) in defaultScopes)
@@ -422,26 +326,10 @@ public static class InitModule
                 await context.ApiScopes.InsertAsync(scope, returning: false, cancellationToken: cancellationToken);
             }
         }
-
-        var defaultResource = await context.ApiResources.FirstOrDefaultAsync(
-            r => r.Name == "SampleAPI",
-            cancellationToken);
-        if (defaultResource == null)
-        {
-            defaultResource = new ApiResource
-            {
-                Name = "SampleAPI",
-                DisplayName = "SampleAPI",
-                Description = "示例API资源",
-            };
-            await context.ApiResources.InsertAsync(defaultResource, returning: false, cancellationToken: cancellationToken);
-        }
-
         var openidScope = await context.ApiScopes.FirstAsync(s => s.Name == "openid", cancellationToken);
         var profileScope = await context.ApiScopes.FirstAsync(s => s.Name == "profile", cancellationToken);
         var emailScope = await context.ApiScopes.FirstAsync(s => s.Name == "email", cancellationToken);
         var offlineAccessScope = await context.ApiScopes.FirstAsync(s => s.Name == "offline_access", cancellationToken);
-        var sampleApiScope = await context.ApiScopes.FirstAsync(s => s.Name == "SampleAPI", cancellationToken);
 
         var adminWebClientId = "AdminWebClient";
         var adminWebClientRedirectUris = GetAdminWebClientRedirectUris(configuration, hostEnvironment);
@@ -532,206 +420,6 @@ public static class InitModule
             if (missingAdminWebScopes.Count > 0)
             {
                 await context.ClientScopes.BulkInsertAsync(missingAdminWebScopes, cancellationToken: cancellationToken);
-            }
-        }
-
-        var frontSampleClientId = "FrontSampleClient";
-        var frontSampleClientRedirectUris = new[]
-        {
-            "http://localhost:4201",
-            "https://localhost:4201",
-            "http://localhost:4201/auth/callback",
-            "https://localhost:4201/auth/callback"
-        };
-        var frontSampleClientPostLogoutRedirectUris = new[]
-        {
-            "http://localhost:4201",
-            "https://localhost:4201"
-        };
-        var frontSampleClientExists = await context.Clients.AnyAsync(
-            c => c.ClientIdentifier == frontSampleClientId,
-            cancellationToken);
-
-        if (!frontSampleClientExists)
-        {
-            var frontSampleClient = new Client
-            {
-                ClientId = frontSampleClientId,
-                DisplayName = "示例前端客户端",
-                Description = "示例前端单页应用客户端，支持OIDC授权码流程+PKCE",
-                Type = ClientType.Public,
-                ApplicationType = ApplicationType.Spa,
-                RequirePkce = true,
-                ConsentType = ConsentType.Implicit,
-                RedirectUris = [.. frontSampleClientRedirectUris],
-                PostLogoutRedirectUris = [.. frontSampleClientPostLogoutRedirectUris],
-            };
-
-            await context.Clients.InsertAsync(frontSampleClient, returning: false, cancellationToken: cancellationToken);
-
-            var frontSampleClientScopes = new[]
-            {
-                new ClientScope { ClientId = frontSampleClient.Id, ScopeId = openidScope.Id },
-                new ClientScope { ClientId = frontSampleClient.Id, ScopeId = profileScope.Id },
-                new ClientScope { ClientId = frontSampleClient.Id, ScopeId = emailScope.Id },
-                new ClientScope { ClientId = frontSampleClient.Id, ScopeId = offlineAccessScope.Id },
-                new ClientScope { ClientId = frontSampleClient.Id, ScopeId = sampleApiScope.Id }
-            };
-            var frontSampleClientResources = new[]
-            {
-                new ClientResource { ClientId = frontSampleClient.Id, ApiResourceId = defaultResource.Id }
-            };
-            await context.ClientResources.BulkInsertAsync(frontSampleClientResources, cancellationToken: cancellationToken);
-            await context.ClientScopes.BulkInsertAsync(frontSampleClientScopes, cancellationToken: cancellationToken);
-        }
-        else
-        {
-            var frontSampleClient = await context.Clients.FirstAsync(
-                c => c.ClientIdentifier == frontSampleClientId,
-                cancellationToken);
-            var updated = false;
-
-            foreach (var redirectUri in frontSampleClientRedirectUris)
-            {
-                if (!frontSampleClient.RedirectUris.Contains(redirectUri, StringComparer.OrdinalIgnoreCase))
-                {
-                    frontSampleClient.RedirectUriValues = [.. frontSampleClient.RedirectUriValues, redirectUri];
-                    updated = true;
-                }
-            }
-
-            foreach (var redirectUri in frontSampleClientPostLogoutRedirectUris)
-            {
-                if (!frontSampleClient.PostLogoutRedirectUris.Contains(redirectUri, StringComparer.OrdinalIgnoreCase))
-                {
-                    frontSampleClient.PostLogoutRedirectUriValues = [.. frontSampleClient.PostLogoutRedirectUriValues, redirectUri];
-                    updated = true;
-                }
-            }
-
-            if (updated)
-            {
-                await context.Clients
-                    .Where(item => item.Id == frontSampleClient.Id)
-                    .ExecuteUpdateAsync(update => update
-                        .Set(item => item.RedirectUriValues, frontSampleClient.RedirectUriValues)
-                        .Set(item => item.PostLogoutRedirectUriValues, frontSampleClient.PostLogoutRedirectUriValues),
-                        cancellationToken: cancellationToken);
-            }
-
-            var existingFrontSampleScopeIds = await context.ClientScopes
-                .Where(cs => cs.ClientId == frontSampleClient.Id)
-                .Select(cs => cs.ScopeId)
-                .ToScalarListAsync(cancellationToken);
-
-            var requiredFrontSampleScopeIds = new[]
-            {
-                openidScope.Id,
-                profileScope.Id,
-                emailScope.Id,
-                offlineAccessScope.Id,
-                sampleApiScope.Id,
-            };
-
-            var missingFrontSampleScopes = requiredFrontSampleScopeIds
-                .Except(existingFrontSampleScopeIds)
-                .Select(scopeId => new ClientScope { ClientId = frontSampleClient.Id, ScopeId = scopeId })
-                .ToList();
-
-            if (missingFrontSampleScopes.Count > 0)
-            {
-                await context.ClientScopes.BulkInsertAsync(missingFrontSampleScopes, cancellationToken: cancellationToken);
-            }
-
-            var hasDefaultResource = await context.ClientResources.AnyAsync(
-                cr => cr.ClientId == frontSampleClient.Id && cr.ApiResourceId == defaultResource.Id,
-                cancellationToken);
-
-            if (!hasDefaultResource)
-            {
-                await context.ClientResources.InsertAsync(new ClientResource
-                {
-                    ClientId = frontSampleClient.Id,
-                    ApiResourceId = defaultResource.Id,
-                }, returning: false, cancellationToken: cancellationToken);
-            }
-        }
-
-        var apiClientId = "ApiService";
-        var apiClientExists = await context.Set<Client>().AnyAsync(
-            c => c.ClientIdentifier == apiClientId,
-            cancellationToken);
-
-        if (!apiClientExists)
-        {
-            var apiClientSecret = "ApiClient_Secret_2025";
-            var salt = HashCrypto.BuildSalt();
-            var apiClient = new Client
-            {
-                ClientId = apiClientId,
-                SecretSalt = salt,
-                SecretHash = HashCrypto.GeneratePwd(apiClientSecret, salt),
-                DisplayName = "API客户端",
-                Description = "默认的后端API服务客户端，支持客户端凭证流程",
-                Type = ClientType.Confidential,
-                ApplicationType = ApplicationType.Web,
-                RequirePkce = false,
-                ConsentType = ConsentType.Implicit,
-            };
-
-            await context.Clients.InsertAsync(apiClient, returning: false, cancellationToken: cancellationToken);
-
-            var apiClientScopes = new[]
-            {
-                new ClientScope { ClientId = apiClient.Id, ScopeId = openidScope.Id },
-                new ClientScope { ClientId = apiClient.Id, ScopeId = sampleApiScope.Id }
-            };
-
-            var apiClientResources = new[]
-            {
-                new ClientResource { ClientId = apiClient.Id, ApiResourceId = defaultResource.Id }
-            };
-
-            await context.ClientScopes.BulkInsertAsync(apiClientScopes, cancellationToken: cancellationToken);
-            await context.ClientResources.BulkInsertAsync(apiClientResources, cancellationToken: cancellationToken);
-        }
-        else
-        {
-            var apiClient = await context.Clients.FirstAsync(
-                c => c.ClientIdentifier == apiClientId,
-                cancellationToken);
-            var existingApiClientScopeIds = await context.ClientScopes
-                .Where(cs => cs.ClientId == apiClient.Id)
-                .Select(cs => cs.ScopeId)
-                .ToScalarListAsync(cancellationToken);
-
-            var requiredApiClientScopeIds = new[]
-            {
-                openidScope.Id,
-                sampleApiScope.Id,
-            };
-
-            var missingApiClientScopes = requiredApiClientScopeIds
-                .Except(existingApiClientScopeIds)
-                .Select(scopeId => new ClientScope { ClientId = apiClient.Id, ScopeId = scopeId })
-                .ToList();
-
-            if (missingApiClientScopes.Count > 0)
-            {
-                await context.ClientScopes.BulkInsertAsync(missingApiClientScopes, cancellationToken: cancellationToken);
-            }
-
-            var hasDefaultResource = await context.ClientResources.AnyAsync(
-                cr => cr.ClientId == apiClient.Id && cr.ApiResourceId == defaultResource.Id,
-                cancellationToken);
-
-            if (!hasDefaultResource)
-            {
-                await context.ClientResources.InsertAsync(new ClientResource
-                {
-                    ClientId = apiClient.Id,
-                    ApiResourceId = defaultResource.Id,
-                }, returning: false, cancellationToken: cancellationToken);
             }
         }
     }

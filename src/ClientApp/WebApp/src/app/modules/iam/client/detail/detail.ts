@@ -19,6 +19,7 @@ import { ClientDetailDto } from 'src/app/services/api/models/iammod/client-detai
 import { EnumTextPipe } from 'src/app/pipe/api/enum-text.pipe';
 import { ClientPermissionsComponent } from '../permissions/permissions';
 import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
+import { ClientType } from 'src/app/services/api/models/entity/client-type.model';
 
 @Component({
   selector: 'app-detail',
@@ -39,6 +40,7 @@ import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
 })
 export class ClientDetailComponent implements OnInit {
   readonly i18n = I18N_KEYS;
+  readonly clientType = ClientType;
   client = signal<ClientDetailDto | null>(null);
   authorizations = signal<AuthorizationItemDto[]>([]);
   isLoading = signal(false);

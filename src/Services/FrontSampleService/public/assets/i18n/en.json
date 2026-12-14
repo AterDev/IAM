@@ -31,12 +31,14 @@
     "loadedPermissions": "Loaded {{count}} permissions"
   },
   "auth": {
-    "login": "Sign in",
+    "login": "SSO sign in",
     "logout": "Sign out",
     "initializing": "Initializing...",
     "loginStatus": "Authentication Status",
     "loggedIn": "Signed in",
-    "loggedOut": "Signed out"
+    "loggedOut": "Signed out",
+    "loggedOutMessage": "You have signed out",
+    "returnToLogin": "Return to sign-in"
   },
   "home": {
     "userInfoTitle": "User Profile",
@@ -70,7 +72,7 @@
     "userId": "User ID",
     "viewClaims": "View user claims",
     "apiTestTitle": "API Test",
-    "apiTestSubtitle": "The access token is automatically attached by the HTTP interceptor.",
+    "apiTestSubtitle": "Angular calls the ASP.NET Core API with an access token.",
     "callPublicApi": "Call public API",
     "callProtectedApi": "Call protected API",
     "callWeatherApi": "Get weather forecast",

@@ -34,15 +34,33 @@ import { ConsentType } from 'src/app/services/api/models/entity/consent-type.mod
 })
 export class ClientAddComponent implements OnInit {
   readonly i18n = I18N_KEYS;
-  readonly clientType = ClientType;
-  readonly applicationTypeEnum = ApplicationType;
-  readonly consentTypeEnum = ConsentType;
   clientForm!: FormGroup;
+  readonly identityScopes = ['openid', 'profile', 'email', 'offline_access'];
+  readonly applicationType = ApplicationType;
+  readonly appType = new FormControl<ApplicationType | 'service'>(ApplicationType.Spa, { nonNullable: true });
+
+  updateApplicationType(): void {
+    if (this.appType.value === 'service') {
+      this.redirectUris = [];
+      this.postLogoutRedirectUris = [];
+      this.scopeIds = this.availableScopes.filter(scope => this.scopeIds.includes(scope.id) &&
+        !this.identityScopes.includes(scope.name)).map(scope => scope.id);
+    } else {
+      const openid = this.availableScopes.find(scope => scope.name === 'openid');
+      if (openid) this.addScope(openid);
+    }
+    const uri = this.clientForm.controls['backChannelLogoutUri'];
+    if (this.appType.value === ApplicationType.Web) {
+      uri.enable();
+    } else {
+      uri.reset('');
+      uri.disable();
+    }
+  }
   isSubmitting = false;
   clientSecret: string | null = null;
   secretCopied = false;
   separatorKeysCodes = [ENTER, COMMA];
-  showRedirectUriSettings = false;
   
   redirectUris: string[] = [];
   postLogoutRedirectUris: string[] = [];
@@ -65,19 +83,12 @@ export class ClientAddComponent implements OnInit {
       clientId: ['', [Validators.required, Validators.minLength(3)]],
       displayName: ['', [Validators.required]],
       description: [''],
-      type: [ClientType.Confidential, [Validators.required]],
-      requirePkce: [true],
-      consentType: [ConsentType.Explicit],
-      applicationType: [ApplicationType.Web],
       newRedirectUri: [''],
-      newPostLogoutRedirectUri: ['']
+      newPostLogoutRedirectUri: [''],
+      backChannelLogoutUri: ['', [Validators.pattern(/^https:\/\//i)]]
     });
 
-    this.applicationType.valueChanges.subscribe((value: ApplicationType | null) => {
-      this.syncRedirectUriVisibility(value);
-    });
-    this.syncRedirectUriVisibility(this.applicationType.value as ApplicationType | null);
-
+    this.updateApplicationType();
     this.loadAvailableScopes();
     this.loadAvailableResources();
   }
@@ -96,8 +107,9 @@ export class ClientAddComponent implements OnInit {
   loadAvailableScopes(): void {
     this.api.scopes.getScopes(null, null, null, 1, 100, null).subscribe({
       next: (response) => {
-        console.log('[ClientAdd] Available scopes loaded:', response);
         this.availableScopes = response.data || [];
+        const openid = this.availableScopes.find(scope => scope.name === 'openid');
+        if (openid && this.appType.value !== 'service') this.addScope(openid);
       },
       error: (error) => {
         console.error('[ClientAdd] Failed to load scopes:', error);
@@ -115,22 +127,6 @@ export class ClientAddComponent implements OnInit {
 
   get description() {
     return this.clientForm.get('description') as FormControl;
-  }
-
-  get type() {
-    return this.clientForm.get('type') as FormControl;
-  }
-
-  get applicationType() {
-    return this.clientForm.get('applicationType') as FormControl;
-  }
-
-  get consentType() {
-    return this.clientForm.get('consentType') as FormControl;
-  }
-
-  get requirePkce() {
-    return this.clientForm.get('requirePkce') as FormControl;
   }
 
   get newRedirectUri() {
@@ -225,12 +221,15 @@ export class ClientAddComponent implements OnInit {
       clientId: formValue.clientId,
       displayName: formValue.displayName,
       description: formValue.description || null,
-      type: formValue.type ?? null,
-      requirePkce: formValue.requirePkce,
-      consentType: formValue.consentType ?? null,
-      applicationType: formValue.applicationType ?? null,
+      type: this.appType.value === ApplicationType.Web || this.appType.value === 'service' ? ClientType.Confidential : ClientType.Public,
+      requirePkce: this.appType.value !== 'service',
+      consentType: ConsentType.Explicit,
+      applicationType: this.appType.value === 'service' ? ApplicationType.Web : this.appType.value,
       redirectUris: this.redirectUris,
       postLogoutRedirectUris: this.postLogoutRedirectUris,
+      backChannelLogoutUri: this.appType.value === ApplicationType.Web
+        ? (formValue.backChannelLogoutUri || null)
+        : null,
       scopeIds: this.scopeIds,
       resourceIds: this.resourceIds
     };
@@ -238,15 +237,13 @@ export class ClientAddComponent implements OnInit {
     this.api.clients.createClient(dto).subscribe({
       next: (response) => {
         this.clientSecret = response;
+        if (dto.type === ClientType.Public) this.onClose();
         this.snackBar.open(
           this.translate.instant(this.i18n.iam.client.createSuccess),
           this.translate.instant(this.i18n.iam.common.close),
           { duration: 3000 }
         );
-        // 在显示secret后，2秒后自动关闭dialog
-        setTimeout(() => {
-          this.dialogRef.close(true);
-        }, 2000);
+        this.isSubmitting = false;
       },
       error: (error) => {
         this.isSubmitting = false;
@@ -262,14 +259,6 @@ export class ClientAddComponent implements OnInit {
 
   onCancel(): void {
     this.dialogRef.close(false);
-  }
-
-  private syncRedirectUriVisibility(applicationType: ApplicationType | null): void {
-    this.showRedirectUriSettings = applicationType === ApplicationType.Spa;
-    if (!this.showRedirectUriSettings) {
-      this.redirectUris = [];
-      this.postLogoutRedirectUris = [];
-    }
   }
 
   getErrorMessage(control: FormControl | null, fieldName: string): string {

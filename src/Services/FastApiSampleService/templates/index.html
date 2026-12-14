@@ -3,23 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>IAM FastAPI BFF 示例</title>
+  <title>IAM FastAPI 示例</title>
+  <style>
+    body { margin: 0; background: #f1f5f9; color: #172554; font: 16px/1.6 system-ui, sans-serif; }
+    main { max-width: 32rem; margin: 12vh auto; padding: 2rem; border-radius: 1rem; background: white; box-shadow: 0 8px 30px #17255412; }
+    h1 { font-size: 1.5rem; }
+    a { color: #1d4ed8; }
+    button { cursor: pointer; padding: .7rem 1.5rem; border: none; border-radius: .5rem; background: #1d4ed8; color: white; font: inherit; }
+  </style>
 </head>
 <body>
   <main>
-    <h1>IAM FastAPI + Jinja2 BFF 示例</h1>
-    {% if error %}<p role="alert">登录未完成（{{ error }}），请重试。</p>{% endif %}
+    <h1>IAM FastAPI + Jinja2 示例</h1>
+    {% if logged_out and not user %}
+      <p role="status">已退出登录。</p>
+      <form action="/"><input type="hidden" name="login" value="1"><button>返回登录页</button></form>
+    {% elif error %}<p role="alert">登录未完成（{{ error }}），请重试。</p>{% endif %}
     {% if user %}
+      <script>
+        window.addEventListener('focus', async () => {
+          try {
+            const response = await fetch('/api/me', { cache: 'no-store' });
+            if (response.ok && !(await response.json()).authenticated) location.replace('/?logged_out=1');
+          } catch { /* Keep the page if the service is unreachable. */ }
+        });
+      </script>
       <p>已通过 IAM 登录：{{ user.get('preferred_username') or user.get('name') or user.get('email') or user.get('sub') }}</p>
       <p><a href="/api/me">查看当前会话</a></p>
-      <p><a href="/api/protected">通过 BFF 调用受保护 API</a></p>
+      <p><a href="/api/protected">查看受保护的 Python 服务数据</a></p>
       <form method="post" action="/logout">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button type="submit">退出登录</button>
       </form>
-    {% else %}
+    {% elif not logged_out %}
       <p>IAM：{{ issuer }}</p>
-      <p><a href="/login">使用 IAM SSO 登录</a></p>
+      <form action="/login"><button>SSO 登录</button></form>
     {% endif %}
   </main>
 </body>

@@ -1,10 +1,26 @@
+@if (!isAuthenticated()) {
+  <main class="sign-in">
+    <section>
+      <h1>Angular + ASP.NET Core</h1>
+      @if (!isInitialized()) {
+        <p>{{ i18n.auth.initializing | translate }}</p>
+      } @else if (loggedOut()) {
+        <p role="status">{{ i18n.auth.loggedOutMessage | translate }}</p>
+        <button mat-flat-button (click)="returnToLogin()">{{ i18n.auth.returnToLogin | translate }}</button>
+      } @else {
+        <p>{{ i18n.session.loginHint | translate }}</p>
+        <button mat-flat-button (click)="login()">{{ i18n.auth.login | translate }}</button>
+      }
+    </section>
+  </main>
+} @else {
 <mat-sidenav-container class="app-shell" autosize>
-  <mat-sidenav mode="side" [opened]="sidenavOpened" class="app-sidenav">
+  <mat-sidenav mode="side" [opened]="sidenavOpened()" class="app-sidenav">
     <mat-toolbar>{{ i18n.app.brand | translate }}</mat-toolbar>
 
     <mat-nav-list>
       @for (item of navigationItems; track item.path) {
-      @if (!item.requiresAuth || isAuthenticated) {
+      @if (!item.requiresAuth || isAuthenticated()) {
       <a mat-list-item [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
         <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
         <span matListItemTitle>{{ item.labelKey | translate }}</span>
@@ -17,10 +33,10 @@
 
     <mat-list>
       <div matSubheader>{{ i18n.navigation.currentSession | translate }}</div>
-      @if (isAuthenticated) {
+      @if (isAuthenticated()) {
       <mat-list-item>
         <mat-icon matListItemIcon>account_circle</mat-icon>
-        <span matListItemTitle>{{ displayName }}</span>
+        <span matListItemTitle>{{ displayName() }}</span>
         <span matListItemLine>{{ i18n.session.loadedPermissions | translate: { count: permissionEntries().length } }}</span>
       </mat-list-item>
       } @else {
@@ -35,7 +51,7 @@
 
   <mat-sidenav-content>
     <mat-toolbar color="primary">
-      <button mat-icon-button (click)="sidenavOpened = !sidenavOpened" [attr.aria-label]="i18n.navigation.toggle | translate">
+      <button mat-icon-button (click)="sidenavOpened.set(!sidenavOpened())" [attr.aria-label]="i18n.navigation.toggle | translate">
         <mat-icon>menu</mat-icon>
       </button>
 
@@ -51,17 +67,11 @@
         <mat-button-toggle value="en">{{ i18n.language.en | translate }}</mat-button-toggle>
       </mat-button-toggle-group>
 
-      @if (isAuthenticated) {
       <div class="user-summary">
         <mat-icon>account_circle</mat-icon>
-        <span>{{ displayName }}</span>
+        <span>{{ displayName() }}</span>
       </div>
       <button mat-button (click)="logout()">{{ i18n.auth.logout | translate }}</button>
-      } @else {
-      <button mat-button (click)="login()" [disabled]="!isInitialized">
-        {{ isInitialized ? (i18n.auth.login | translate) : (i18n.auth.initializing | translate) }}
-      </button>
-      }
     </mat-toolbar>
 
     <main class="app-content">
@@ -69,3 +79,4 @@
     </main>
   </mat-sidenav-content>
 </mat-sidenav-container>
+}

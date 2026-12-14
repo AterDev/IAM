@@ -66,6 +66,12 @@ public class OidcConfigurationDto
     [JsonPropertyName("end_session_endpoint")]
     public string? EndSessionEndpoint { get; set; }
 
+    [JsonPropertyName("backchannel_logout_supported")]
+    public bool BackChannelLogoutSupported => true;
+
+    [JsonPropertyName("backchannel_logout_session_supported")]
+    public bool BackChannelLogoutSessionSupported => true;
+
     /// <summary>
     /// JSON array containing a list of the OAuth 2.0 response_type values that this OP supports
     /// </summary>

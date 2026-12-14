@@ -1,6 +1,8 @@
+import { OidcSessionService } from '../shared/oidc-session.service';
 import { CommonModule } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Component, computed, effect, inject } from '@angular/core';
+
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDividerModule } from '@angular/material/divider';
@@ -8,7 +10,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { map, startWith } from 'rxjs';
 import { SamplePermissionsService } from '../shared/sample-permissions.service';
 import { I18N_KEYS } from '../shared/i18n-keys';
@@ -21,7 +22,7 @@ import { I18N_KEYS } from '../shared/i18n-keys';
   styleUrl: './home.component.scss',
 })
 export class HomeComponent {
-  private readonly oidcSecurityService = inject(OidcSecurityService);
+  private readonly session = inject(OidcSessionService);
   private readonly permissionsService = inject(SamplePermissionsService);
   private readonly translate = inject(TranslateService);
   private readonly currentLang = toSignal(
@@ -34,23 +35,8 @@ export class HomeComponent {
 
   readonly i18n = I18N_KEYS;
 
-  readonly authState = toSignal(this.oidcSecurityService.isAuthenticated$);
-
-  readonly rawUserData = toSignal(this.oidcSecurityService.userData$);
-
-  readonly isAuthenticated = computed(() => this.authState()?.isAuthenticated ?? false);
-  readonly userData = computed<Record<string, unknown> | null>(() => {
-    const value = this.rawUserData();
-
-    if (!value || typeof value !== 'object') {
-      return null;
-    }
-
-    return 'userData' in value
-      ? (value.userData as Record<string, unknown> | null | undefined) ?? null
-      : (value as Record<string, unknown>);
-  });
-
+  readonly isAuthenticated = this.session.authenticated;
+  readonly userData = this.session.user;
   readonly displayName = computed(() => {
     this.currentLang();
     return this.readFirstString(['name', 'preferred_username', 'email', 'sub'])
@@ -68,14 +54,6 @@ export class HomeComponent {
   });
   readonly permissions = this.permissionsService.permissions;
   readonly permissionsLoading = this.permissionsService.loading;
-
-  constructor() {
-    effect(() => {
-      if (this.isAuthenticated()) {
-        this.permissionsService.loadForCurrentUser();
-      }
-    });
-  }
 
   private readFirstString(fields: string[]): string | null {
     const currentUser = this.userData();

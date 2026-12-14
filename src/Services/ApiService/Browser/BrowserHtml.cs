@@ -37,7 +37,7 @@ internal static class BrowserHtml
               {clientHtml}{errorHtml}
               <form method="post" action="/Account/Login">
                 {Hidden("__RequestVerificationToken", token)}{returnField}
-                <label for="email">邮箱</label><input id="email" name="email" type="email" value="{Encode(email)}" placeholder="请输入邮箱" autocomplete="email" autofocus required />
+                <label for="email">用户名或邮箱</label><input id="email" name="email" type="text" value="{Encode(email)}" placeholder="请输入用户名或邮箱" autocomplete="username" autofocus required />
                 <label for="password">密码</label><input id="password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required />
                 <label class="check"><input name="rememberMe" type="checkbox" value="true"{checkedAttribute} /> 记住我</label>
                 <button type="submit">登录</button>

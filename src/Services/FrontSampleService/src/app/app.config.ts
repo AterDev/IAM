@@ -1,18 +1,13 @@
-import { ApplicationConfig, importProvidersFrom, provideZoneChangeDetection } from '@angular/core';
+import { catchError, switchMap, throwError } from 'rxjs';
+import { ApplicationConfig, importProvidersFrom, inject, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import {
-  AbstractSecurityStorage,
-  DefaultLocalStorageService,
-  LogLevel,
-  provideAuth,
-} from 'angular-auth-oidc-client';
+import { provideAuth, withAppInitializerAuthCheck } from 'angular-auth-oidc-client';
+import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { routes } from './app.routes';
-import { authInterceptor } from './auth.interceptor';
-import { environment } from '../environments/environment';
 
 export const languageStorageKey = 'front-sample-lang';
 const defaultLanguage = 'zh';
@@ -29,7 +24,36 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideAuth({
+      config: {
+        authority: 'https://localhost:9900',
+        clientId: 'AngularSampleClient',
+        redirectUrl: 'https://localhost:4201/auth/callback',
+        postLogoutRedirectUri: 'https://localhost:4201/?logged_out=1',
+        responseType: 'code',
+        scope: 'openid profile email sample_api',
+        silentRenew: false,
+        useRefreshToken: false,
+        postLoginRoute: '/home',
+      },
+    }, withAppInitializerAuthCheck()),
+    provideHttpClient(withInterceptors([(request, next) => {
+      if (!request.url.startsWith('/api/') && !request.url.startsWith('https://localhost:9900/api/')) {
+        return next(request);
+      }
+
+      const oidc = inject(OidcSecurityService);
+      return oidc.getAccessToken().pipe(
+        switchMap((token) => next(token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request)),
+        catchError((error) => {
+          if (error.status === 401) {
+            oidc.logoffLocal();
+            location.replace('/?logged_out=1');
+          }
+          return throwError(() => error);
+        }),
+      );
+    }])),
     importProvidersFrom(MatSnackBarModule),
     provideTranslateService({
       fallbackLang: defaultLanguage,
@@ -42,26 +66,5 @@ export const appConfig: ApplicationConfig = {
       prefix: './assets/i18n/',
       suffix: '.json',
     }),
-    provideAuth({
-      config: {
-        authority: environment.iamApiUrl,
-        authWellknownEndpointUrl: `${environment.iamApiUrl}/.well-known/openid-configuration`,
-        redirectUrl: `${window.location.origin}/auth/callback`,
-        postLoginRoute: '/home',
-        postLogoutRedirectUri: window.location.origin,
-        clientId: 'FrontSampleClient',
-        scope: 'openid profile email offline_access SampleAPI',
-        responseType: 'code',
-        silentRenew: true,
-        useRefreshToken: true,
-        logLevel: LogLevel.Debug,
-        secureRoutes: [environment.backendApiUrl, `${environment.backendApiUrl}/api`],
-        customParamsAuthRequest: {},
-        renewUserInfoAfterTokenRenew: false,
-        unauthorizedRoute: '/home',
-        ignoreNonceAfterRefresh: true,
-      },
-    }),
-    { provide: AbstractSecurityStorage, useClass: DefaultLocalStorageService },
   ],
 };

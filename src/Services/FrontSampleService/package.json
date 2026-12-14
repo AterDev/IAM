@@ -4,7 +4,7 @@
   "description": "Front sample service with IAM OIDC integration",
   "scripts": {
     "ng": "ng",
-    "start": "pnpm i18n:keys && ng serve --port 4201",
+    "start": "pnpm i18n:keys && node --use-system-ca ../../../scripts/StartAngularSample.mjs",
     "build": "pnpm i18n:keys && ng build",
     "watch": "pnpm i18n:keys && ng build --watch --configuration development",
     "i18n:keys": "node scripts/i18n-keys.js",
@@ -22,7 +22,7 @@
     "@angular/router": "22.3.0",
     "@ngx-translate/core": "^17.0.0",
     "@ngx-translate/http-loader": "^17.0.0",
-    "angular-auth-oidc-client": "22.0.3",
+    "angular-auth-oidc-client": "^19.0.2",
     "rxjs": "~7.8.2",
     "tslib": "^2.9.1",
     "zone.js": "~0.16.0"

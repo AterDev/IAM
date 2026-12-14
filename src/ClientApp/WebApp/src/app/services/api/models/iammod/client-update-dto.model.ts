@@ -18,6 +18,8 @@ export interface ClientUpdateDto {
   redirectUris?: string[] | null;
   /** postLogoutRedirectUris */
   postLogoutRedirectUris?: string[] | null;
+  /** Optional OIDC Back-Channel Logout endpoint. */
+  backChannelLogoutUri?: string | null;
   /** scopeIds */
   scopeIds?: string[] | null;
   /** API resource IDs this client can access */

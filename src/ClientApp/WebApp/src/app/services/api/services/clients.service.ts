@@ -33,9 +33,9 @@ export class ClientsService extends BaseService {
    * @param pageSize any
    * @param orderBy string
    */
-  getClients(clientId: string | null, displayName: string | null, type: ClientType | null, applicationType: ApplicationType | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<ClientItemDto>> {
+  getClients(clientId: string | null, displayName: string | null, type: ClientType | null, applicationType: ApplicationType | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null, keyword?: string): Observable<PageList<ClientItemDto>> {
     const _url = `/api/Clients/filter`;
-    const data = { clientId: clientId ?? null, displayName: displayName ?? null, type: type ?? null, applicationType: applicationType ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    const data = { clientId, displayName, type, applicationType, pageIndex, pageSize, keyword };
     return this.request<PageList<ClientItemDto>>('post', _url, data);
   }
   /**

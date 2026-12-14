@@ -26,6 +26,8 @@ public class ClientAddDto
 
     public List<string> RedirectUris { get; set; } = [];
     public List<string> PostLogoutRedirectUris { get; set; } = [];
+
+    public string? BackChannelLogoutUri { get; set; }
     public List<Guid> ScopeIds { get; set; } = [];
     /// <summary>
     /// API resource IDs this client can access

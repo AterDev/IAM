@@ -75,7 +75,8 @@
               "buildTarget": "front-sample-service:build:production"
             },
             "development": {
-              "buildTarget": "front-sample-service:build:development"
+              "buildTarget": "front-sample-service:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

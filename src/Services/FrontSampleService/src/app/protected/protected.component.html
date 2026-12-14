@@ -2,17 +2,17 @@
   <mat-card appearance="outlined">
     <mat-card-title>{{ i18n.protected.title | translate }}</mat-card-title>
     <mat-card-content>
-      @if (userData) {
+      @if (userData()) {
         <mat-list>
-          <mat-list-item>{{ i18n.protected.name | translate }}: {{ userData['name'] || userData['preferred_username'] || (i18n.common.notAvailable | translate) }}</mat-list-item>
-          <mat-list-item>{{ i18n.protected.email | translate }}: {{ userData['email'] || (i18n.common.notAvailable | translate) }}</mat-list-item>
-          <mat-list-item>{{ i18n.protected.userId | translate }}: <code>{{ userData['sub'] || (i18n.common.notAvailable | translate) }}</code></mat-list-item>
+          <mat-list-item>{{ i18n.protected.name | translate }}: {{ userData()?.['name'] || userData()?.['preferred_username'] || (i18n.common.notAvailable | translate) }}</mat-list-item>
+          <mat-list-item>{{ i18n.protected.email | translate }}: {{ userData()?.['email'] || (i18n.common.notAvailable | translate) }}</mat-list-item>
+          <mat-list-item>{{ i18n.protected.userId | translate }}: <code>{{ userData()?.['sub'] || (i18n.common.notAvailable | translate) }}</code></mat-list-item>
         </mat-list>
         <mat-expansion-panel class="mt-2">
           <mat-expansion-panel-header>
             <mat-panel-title>🔑 {{ i18n.protected.viewClaims | translate }}</mat-panel-title>
           </mat-expansion-panel-header>
-          <pre class="mb-0">{{ userData | json }}</pre>
+          <pre class="mb-0">{{ userData() | json }}</pre>
         </mat-expansion-panel>
       } @else {
         <p>{{ i18n.protected.loadingUser | translate }}</p>
@@ -25,25 +25,25 @@
     <mat-card-content>
       <p>{{ i18n.protected.apiTestSubtitle | translate }}</p>
       <div class="d-flex flex-wrap gap-2 my-2">
-        <button mat-stroked-button color="primary" (click)="callPublicApi()" [disabled]="loading">
-          {{ loading ? (i18n.common.loading | translate) : (i18n.protected.callPublicApi | translate) }}
+        <button mat-stroked-button color="primary" (click)="callPublicApi()" [disabled]="loading()">
+          {{ loading() ? (i18n.common.loading | translate) : (i18n.protected.callPublicApi | translate) }}
         </button>
-        <button mat-raised-button color="primary" (click)="callProtectedApi()" [disabled]="loading">
-          {{ loading ? (i18n.common.loading | translate) : (i18n.protected.callProtectedApi | translate) }}
+        <button mat-raised-button color="primary" (click)="callProtectedApi()" [disabled]="loading()">
+          {{ loading() ? (i18n.common.loading | translate) : (i18n.protected.callProtectedApi | translate) }}
         </button>
-        <button mat-raised-button color="accent" (click)="callWeatherApi()" [disabled]="loading">
-          {{ loading ? (i18n.common.loading | translate) : (i18n.protected.callWeatherApi | translate) }}
+        <button mat-raised-button color="accent" (click)="callWeatherApi()" [disabled]="loading()">
+          {{ loading() ? (i18n.common.loading | translate) : (i18n.protected.callWeatherApi | translate) }}
         </button>
-        @if (loading) {
+        @if (loading()) {
           <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
         }
       </div>
 
-      @if (apiResponse) {
+      @if (apiResponse()) {
         <mat-card class="mt-2" appearance="outlined">
           <mat-card-title>{{ i18n.protected.apiResponse | translate }}</mat-card-title>
           <mat-card-content>
-            <pre class="mb-0">{{ apiResponse | json }}</pre>
+            <pre class="mb-0">{{ apiResponse() | json }}</pre>
           </mat-card-content>
         </mat-card>
       }

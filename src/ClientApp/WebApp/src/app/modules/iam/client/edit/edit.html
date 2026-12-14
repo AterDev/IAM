@@ -24,44 +24,7 @@
       </mat-form-field>
     </div>
 
-    <!-- 配置部分 -->
-    <div class="border-top pt-1">
-      <h3 class="h5 fw-500">{{ i18n.iam.client.configuration | translate }}</h3>
-      <div class="d-flex gap-2 mb-2">
-        <mat-form-field appearance="outline" class="col" subscriptSizing="dynamic">
-          <mat-label>{{ i18n.iam.client.type | translate }}</mat-label>
-          <mat-select [formControl]="typeControl">
-            <mat-option [value]="clientType.Confidential">{{ i18n.iam.client.confidential | translate }}</mat-option>
-            <mat-option [value]="clientType.Public">{{ i18n.iam.client.public | translate }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="col" subscriptSizing="dynamic">
-          <mat-label>{{ i18n.iam.client.applicationType | translate }}</mat-label>
-          <mat-select [formControl]="applicationTypeControl">
-            <mat-option [value]="applicationTypeEnum.Web">{{ i18n.iam.client.web | translate }}</mat-option>
-            <mat-option [value]="applicationTypeEnum.Native">{{ i18n.iam.client.native | translate }}</mat-option>
-            <mat-option [value]="applicationTypeEnum.Spa">{{ i18n.iam.client.spa | translate }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-      </div>
-
-      <div class="d-flex gap-2 align-items-center mb-2">
-        <mat-form-field appearance="outline" class="col" subscriptSizing="dynamic">
-          <mat-label>{{ i18n.iam.client.consentType | translate }}</mat-label>
-          <mat-select formControlName="consentType">
-            <mat-option [value]="consentTypeEnum.Explicit">{{ i18n.iam.client.explicit | translate }}</mat-option>
-            <mat-option [value]="consentTypeEnum.Implicit">{{ i18n.iam.client.implicit | translate }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-
-        <mat-checkbox formControlName="requirePkce" class="col">
-          {{ i18n.iam.client.requirePkce | translate }}
-        </mat-checkbox>
-      </div>
-    </div>
-
-  @if (showRedirectUriSettings) {
+    @if (showRedirectUriSettings) {
     <div class="border-top pt-1">
       <h3 class="h5 fw-500 mb-2">{{ i18n.iam.client.redirectUris | translate }}</h3>
       <p class="small secondary mb-3">{{ i18n.iam.client.redirectUrisHint | translate }}</p>
@@ -85,6 +48,13 @@
             [placeholder]="i18n.iam.client.uriPlaceholder | translate" />
         </mat-chip-grid>
       </mat-form-field>
+      @if (client?.type === clientType.Confidential) {
+        <mat-form-field appearance="outline" class="w-100" subscriptSizing="dynamic">
+        <mat-label>{{ i18n.iam.client.backChannelLogoutUri | translate }}</mat-label>
+        <input matInput formControlName="backChannelLogoutUri" placeholder="https://app.example.com/backchannel-logout">
+        <mat-hint>{{ i18n.iam.client.backChannelLogoutUriHint | translate }}</mat-hint>
+      </mat-form-field>
+        }
     </div>
 
     <!-- Scopes部分 -->
@@ -189,7 +159,7 @@
   <button mat-button (click)="onCancel()" [disabled]="isSubmitting">
     {{ i18n.iam.common.cancel | translate }}
   </button>
-  <button mat-raised-button  (click)="onSubmit()" [disabled]="isSubmitting || isLoading()">
+  <button mat-raised-button  (click)="onSubmit()" [disabled]="isSubmitting || isLoading() || clientForm.invalid">
     @if (isSubmitting) {
     <mat-spinner diameter="20"></mat-spinner>
     }

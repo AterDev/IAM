@@ -107,6 +107,9 @@ public class Client : EntityBase
     [Column("PostLogoutRedirectUris")]
     public string[] PostLogoutRedirectUriValues { get; set; } = [];
 
+    /// <summary>Server endpoint that receives OIDC Back-Channel Logout tokens.</summary>
+    public string? BackChannelLogoutUri { get; set; }
+
     /// <summary>Post-logout redirect URIs exposed as a mutable domain collection.</summary>
     [NotMapped]
     public List<string> PostLogoutRedirectUris

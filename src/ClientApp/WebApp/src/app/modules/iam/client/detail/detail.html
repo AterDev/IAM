@@ -11,10 +11,12 @@
         <mat-icon class="primary">edit</mat-icon>
         {{ i18n.iam.common.edit | translate }}
       </button>
+      @if (client()?.type === clientType.Confidential) {
       <button matButton="filled" (click)="rotateSecret()">
         <mat-icon class="secondary">refresh</mat-icon>
         {{ i18n.iam.client.rotateSecret | translate }}
       </button>
+      }
       <button matButton="filled" class="error" (click)="deleteClient()">
         <mat-icon class="error">delete</mat-icon>
         {{ i18n.iam.common.delete | translate }}
@@ -37,6 +39,10 @@
                   {{ client()!.clientId }}
                   <mat-icon class="primary clickable" (click)="copyClientId()">content_copy</mat-icon>
                 </span>
+              </div>
+              <div class="col-12 mb-4">
+                <label class="fw-500 d-block mb-2">{{ i18n.iam.client.backChannelLogoutUri | translate }}:</label>
+                <span>{{ client()!.backChannelLogoutUri || '-' }}</span>
               </div>
               <div class="col-md-6 mb-4">
                 <label class="fw-500 d-block mb-2">{{ i18n.iam.client.displayName | translate }}:</label>

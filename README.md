@@ -7,8 +7,7 @@
 - [IAM 功能清单](docs/Development/V1/IAM功能清单.md)
 - [第三方应用接入与示例验证](docs/Development/V1/第三方应用接入与示例验证.md)
 - [其他系统接入 IAM 的 AI 提示词](usage.md)
-- [React + ASP.NET Core 跨站 SSO 示例与验证状态](docs/Development/V1/ReactAspNetSso示例接入与验证.md)
-- [ASP.NET Core BFF 示例](src/Services/AspNetBffSampleService/README.md)
+- [Angular + ASP.NET Core 接入设计](docs/Development/V1/AngularAspNetSso示例接入与验证.md)
 - [FastAPI + Jinja2 示例](src/Services/FastApiSampleService/README.md)
 
 ## 项目作用
@@ -26,19 +25,35 @@
 - `src/AppHost`：Aspire 编排入口
 - `src/Services/ApiService`：认证中心后端服务
 - `src/ClientApp/WebApp`：Angular 管理后台
-- `src/Services/ApiSampleService`：示例受保护 API
-- `src/Services/FrontSampleService`：示例前端 OIDC 客户端
-- `src/Services/ReactSampleService` / `src/Services/ReactApiSampleService`：React SSO 示例及其受保护 API
-- `src/Services/AspNetBffSampleService` / `src/Services/FastApiSampleService`：独立服务端 OIDC 客户端示例，运行和客户端登记参见各自说明
+
+- `src/Services/FrontSampleService`：Angular SPA，直接使用 OIDC 授权码和 PKCE
+- `src/Services/ApiSampleService`：ASP.NET Core JwtBearer 资源服务器
+- `src/Services/FastApiSampleService`：FastAPI + Jinja2 服务端渲染示例
 - `src/Modules/IAMMod`：IAM 领域模块（Manager、服务、初始化种子）
 - `src/Definition/Entity` / `src/Definition/EntityFramework`：实体与持久化层
 - `tests`：旧测试工程已移除，后续重构重建
 
-> Angular 和 React 示例及其 API 均可用于本地接入验证；具体完成情况见跨站 SSO 示例文档。
-> 两个服务端示例需手动登记机密客户端并独立启动；已验证与 Angular、React 在同一浏览器中复用 IAM 登录，详情及未覆盖项见 [PT0006](docs/Development/V1/PT0006-BffSamples.md)。
-> `samples/` 目录中的内容不作为当前 Aspire 编排验证入口。
+### 新项目如何接入
 
-在本地端到端测试中，先登录 ASP.NET Core BFF，再访问 FastAPI、React 和 Angular，均无需再次输入账号密码。各系统仍需完成各自的授权回调，首次使用时可能需要确认授权。复现方法见 [SSO 测试说明](docs/Development/V1/PT0006-BffSamples.md)。
+两类应用都使用 OIDC 授权码 + PKCE S256。按项目架构选择 [AI 接入提示词](usage.md)。
+
+| 架构 | 谁向 IAM 换取令牌 | 业务请求如何认证 |
+| --- | --- | --- |
+| Angular + ASP.NET Core API | Angular 公开客户端，无客户端密钥 | API 使用 JwtBearer 验证访问令牌 |
+| FastAPI + Jinja2 | FastAPI 机密客户端，密钥仅在服务端 | 服务端验证会话 Cookie |
+
+### AppHost 示例入口
+
+| 应用 | 客户端 ID | 类型 | 登录回调 |
+| --- | --- | --- | --- |
+| [Angular + ASP.NET Core](https://localhost:4201/) | `AngularSampleClient` | Public / Spa | https://localhost:4201/auth/callback |
+| [FastAPI + Jinja2](https://localhost:4301/) | `FastApiSampleClient` | Confidential / Web | https://localhost:4301/auth/callback |
+
+Angular 使用 angular-auth-oidc-client 直接向 IAM 换取令牌，开发代理将 /api 转到 https://localhost:9101。仅 Angular 关联 sample_api 资源及同名范围。FastAPI 使用 Authlib，客户端密钥仅在服务端配置。两端都启用 PKCE S256。
+
+AppHost 在本地开发时注入两个示例配置，IAM 在空库首次初始化时登记这两个示例客户端。首次启动前运行 `dotnet dev-certs https --trust`。开发密钥只用于本机。
+
+本地开发专用普通账号为 `test` / `123456`，也可以用 `test@example.com` 登录。此用户没有管理角色。只在 Development 初始化示例账号，禁止在公开部署中使用该配置。
 
 ## 已实现的核心能力概览
 
@@ -51,9 +66,24 @@
 - 自省端点：`/connect/introspect`
 - 撤销端点：`/connect/revoke`
 - 登出端点：`/connect/logout`
+- 当前会话检查：`GET /connect/session-status`，使用 Bearer Access Token
 - UserInfo：`/connect/userinfo`
 
+### 登录与退出
+
+首次访问示例首页，应用使用 `prompt=none` 检查 IAM 会话。没有会话时显示“SSO 登录”按钮。登录任一系统后，打开另一系统即可自动进入，已打开的 Angular 登录页在重新获得焦点时也会检查。两个自有示例已预授权，不显示授权确认。退出后停留在退出页，再次登录需要重新验证身份。详见[双向验证](docs/Development/V1/PT0008-SingleLogout.md)。
+
+在管理后台的应用管理中分别登记登录回调、退出返回和后台退出通知地址。后台通知地址必须使用 HTTPS，并与某个登录回调同源。IAM 按客户端登记发送通知。完整示例见 [接入指南](docs/Development/V1/第三方应用接入与示例验证.md)。
+
+两个系统均可发起 RP-Initiated Logout。IAM 通过 [OIDC Back-Channel Logout](https://openid.net/specs/openid-connect-backchannel-1_0.html) 通知 FastAPI。ASP.NET Core 验证 JWT 后，在请求时查询 IAM 的 /connect/session-status，注销后的 JWT 会被拒绝。Angular 在窗口重新获得焦点或 API 返回 401 时更新页面。详见[退出流程图](docs/Development/V1/第三方应用接入与示例验证.md)。
+
+通知发送失败时 IAM 记录日志并完成自身退出。示例没有持久化重投队列，接收端不可达时，其会话可能保留到过期。生产部署应监控投递失败并安排重试。
+
+已打开的页面在恢复焦点或访问后端时同步会话状态。只做离线验签的 API 无法感知已签发 JWT 的即时撤销。
+
 ## 本地构建与验证
+
+开发环境启动 ApiService 后访问 [Swagger UI](https://localhost:9900/swagger)，对应 [OpenAPI JSON](https://localhost:9900/openapi/v1.json)。
 
 使用 .NET SDK 11.0.100、Aspire 17.0.0、Perigon.PostgreSQL 0.4.3 和 SourceGeneration 1.1.5。运行 `dotnet tool restore` 恢复同版本的 PostgreSQL 迁移工具，再运行 `dotnet build IAM.slnx`。可用 `pwsh ./scripts/Migrations.ps1 List` 检查迁移清单。
 
@@ -61,7 +91,7 @@
 
 `src/Services/FrontSampleService` 使用相同的 Angular、TypeScript 和 pnpm 版本，可用同样的命令构建 OIDC 示例。
 
-React 示例在 `src/Services/ReactSampleService` 中使用 `pnpm install`、`pnpm build` 和 `pnpm start`。可通过 `VITE_IAM_AUTHORITY`、`VITE_API_URL` 和 `VITE_CLIENT_ID` 配置，详见[示例说明](src/Services/ReactSampleService/README.md)。
+Angular 示例在 `src/Services/FrontSampleService` 中运行 `pnpm install --frozen-lockfile`、`pnpm build`，由 AppHost 与 ApiSampleService 一起启动。
 
 ## 容器部署（外部 PostgreSQL / 缓存）
 
@@ -183,7 +213,7 @@ docker run -d --name iam \
 
 ### 启动行为
 
-`ApiService` 启动后先应用 PostgreSQL 迁移，再按模块执行数据初始化（`IAMMod.InitModule` 初始化签名密钥、默认管理员、客户端和权限）。请确保数据库与缓存资源可用；升级现有 IAM 安装时，请为此版本提供新的 PostgreSQL 数据库。
+`ApiService` 启动后先应用 PostgreSQL 迁移，再按模块执行数据初始化（`IAMMod.InitModule` 初始化签名密钥、默认管理员、客户端和权限）。请确保数据库与缓存资源可用。示例以空 PostgreSQL 数据库为起点。
 
 ### 访问地址
 
@@ -233,18 +263,25 @@ aspire publish
 
 - `ApiService` 作为对外主服务参与 Docker Compose 发布
 - `AdminApp` 在发布期作为前端构建资源，产物注入到 `ApiService` 容器中
-- 本地示例资源 `ApiSampleService` 与 `FrontSampleService` 仅在 run mode 下参与编排，不进入发布输出
+- 两个示例应用仅在 run mode 下参与编排，不进入发布输出
 
 ### 说明
 
 - 发布时 Aspire 会生成 Compose 文件、环境变量模板和对应镜像构建步骤
-- `Authentication:Issuer` 在发布模式下通过 `public-origin` 参数注入，便于在生成的部署环境中填写真实对外地址
+- 发布模式必须在运行 AppHost 的环境中设置 `Authentication__Issuer` 为 IAM 的最终 HTTPS 对外地址，AppHost 会将同一值用于令牌签发和验证。PowerShell 示例：
+
+  ```powershell
+  $env:Authentication__Issuer = 'https://iam.example.com'
+  aspire publish
+  ```
+
+  本地 `aspire run` 使用 ApiService 的 HTTPS endpoint 自动配置 Issuer，无需设置此环境变量。
 - 如果你后续需要自定义生成的 Compose 服务名、dashboard 或 compose 文件内容，可在 `AppHost` 中继续配置 `DockerComposeEnvironment`
 
 Compose 默认暴露的是 HTTP `8080` 端口，因此编排里显式关闭了应用内部的 `UseHttpsRedirection` 和 `HSTS`。如果你在线上使用 Nginx、Traefik 或云负载均衡终止 TLS，建议：
 
 - 对外暴露 HTTPS 域名
-- 将 `IAM_PUBLIC_ORIGIN` 设置为最终 HTTPS 地址
+- 在实际运行发布后的 ApiService 时，Issuer 已由 Aspire 发布配置写入 `Authentication__Issuer` 和 `Authentication__Jwt__ValidIssuer`。若绕开 Aspire 单独运行容器，则必须自行提供这两个同值环境变量；本地 Aspire Run 模式无需手动指定
 - 根据实际部署决定是否重新开启 `Deployment__UseHttpsRedirection=true`
 
 ## 初始化数据
@@ -255,12 +292,9 @@ Compose 默认暴露的是 HTTP `8080` 端口，因此编排里显式关闭了�
   - 用户名：`admin`
   - 密码：`Perigon.2026`
 - 一个默认签名密钥（RSA）
-- 默认作用域：`openid`、`profile`、`email`、`offline_access`、`SampleAPI`
+- 默认作用域：`openid`、`profile`、`email`、`offline_access`
 - 一个管理后台客户端：`AdminWebClient`
-- 一个示例前端客户端：`FrontSampleClient`
-- 开发环境的 React 示例客户端和资源：`ReactSampleClient`、`ReactSampleAPI`（已有客户端不会由种子覆盖）
-- 一个默认 API 客户端：`ApiService`
-- 一个默认 API 资源：`SampleAPI`
+- AppHost 开发环境的两个示例客户端见[示例入口](#apphost-示例入口)
 
 > 建议仅将默认管理员口令用于本地开发，首次登录后立即修改。
 

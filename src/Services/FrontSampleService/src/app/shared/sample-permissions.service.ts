@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs/operators';
-import { environment } from '../../environments/environment';
 
 export interface PermissionEntry {
   code: string;
@@ -28,7 +27,7 @@ export class SamplePermissionsService {
     this.loading.set(true);
 
     this.http
-      .get<Array<{ code: string; type: number; ownedClientCode?: string | null }>>(`${environment.iamApiUrl}/api/Permissions/user-permissions`)
+      .get<Array<{ code: string; type: number; ownedClientCode?: string | null }>>('https://localhost:9900/api/Permissions/user-permissions')
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (items) => {
