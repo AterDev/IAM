@@ -49,9 +49,11 @@
         </p>
       </div>
 
-      <mat-checkbox [checked]="rememberConsent()" (change)="toggleRememberConsent($event.checked)">
-        {{ i18n.authorize.rememberConsent | translate }}
-      </mat-checkbox>
+      @if (allowPermanentConsent()) {
+        <mat-checkbox [checked]="rememberConsent()" (change)="toggleRememberConsent($event.checked)">
+          {{ i18n.authorize.rememberConsent | translate }}
+        </mat-checkbox>
+      }
 
       <div class="button-group">
         <button 

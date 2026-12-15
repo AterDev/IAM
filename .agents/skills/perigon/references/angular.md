@@ -53,7 +53,7 @@ src/ClientApp/WebApp/
 - 新模块用 `<module>.routes.ts` 导出 `Routes`，由入口 `src/app/app.routes.ts` 使用 `loadChildren` 懒加载；模块内优先使用 standalone 组件，页面需要独立加载时使用 `loadComponent`。模板当前仅提供共享模块时，新增业务模块仍应遵守该入口路由约定。
 - App Shell 负责登录、布局和模块入口。业务路由声明特定权限守卫，侧栏菜单同步路径、访问码和对应角色，最终权限由后端校验。
 - 业务模块通过共享能力和生成客户端访问依赖，避免直接引用其他模块的页面、表单或私有状态。通用守卫、选择器和组件放 `modules/share`，业务专用的状态和封装留在所属模块。
-- 管理台 IAM 与 User Center 页面按现有模块目录拆分；核对路由、`src/assets/menus.json`、中英文 i18n、生成客户端及权限码之间的一致性。
+- 管理台 IAM 页面按现有模块目录拆分；核对路由、`src/assets/menus.json`、中英文 i18n、生成客户端及权限码之间的一致性。
 
 ## Angular 升级与 Agent Skills
 
@@ -93,4 +93,4 @@ src/ClientApp/WebApp/
 - Run `pnpm build` after frontend changes.
 - Prefer `pnpm start` for live validation when the page is non-trivial.
 
-管理台业务页面归 `src/app/modules/iam` 或 `src/app/modules/user-center`，分别使用 `iam` 和 `userCenter` 语言节点。迁移后在 `src/ClientApp/WebApp` 执行 `node scripts/check-module-i18n.js` 和 `pnpm build`。
+管理台业务页面归 `src/app/modules/iam`，使用 `iam` 语言节点。迁移后在 `src/ClientApp/WebApp` 执行 `node scripts/check-module-i18n.js` 和 `pnpm build`。

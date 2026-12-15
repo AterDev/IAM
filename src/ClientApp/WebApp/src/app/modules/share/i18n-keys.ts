@@ -360,7 +360,31 @@ export const I18N_KEYS = {
       "syncPermissionsFailed": "iam.client.syncPermissionsFailed",
       "loadPermissionsFailed": "iam.client.loadPermissionsFailed",
       "deletePermissionNodeConfirm": "iam.client.deletePermissionNodeConfirm",
-      "selectPermissionNodeHint": "iam.client.selectPermissionNodeHint"
+      "selectPermissionNodeHint": "iam.client.selectPermissionNodeHint",
+      "authorizationPolicyDefaultsButton": "iam.client.authorizationPolicyDefaultsButton",
+      "authorizationPolicyDefaults": "iam.client.authorizationPolicyDefaults",
+      "authorizationPolicyDefaultsHint": "iam.client.authorizationPolicyDefaultsHint",
+      "authorizationPolicy": "iam.client.authorizationPolicy",
+      "authorizationPolicyHint": "iam.client.authorizationPolicyHint",
+      "policyInheritedHint": "iam.client.policyInheritedHint",
+      "consentDays": "iam.client.consentDays",
+      "accessTokenMinutes": "iam.client.accessTokenMinutes",
+      "refreshTokenDays": "iam.client.refreshTokenDays",
+      "authorizationCodeMinutes": "iam.client.authorizationCodeMinutes",
+      "sessionMinutes": "iam.client.sessionMinutes",
+      "rememberMeDays": "iam.client.rememberMeDays",
+      "requireConsent": "iam.client.requireConsent",
+      "allowPermanentConsent": "iam.client.allowPermanentConsent",
+      "inheritDefault": "iam.client.inheritDefault",
+      "enabled": "iam.client.enabled",
+      "disabled": "iam.client.disabled",
+      "policyMinimum": "iam.client.policyMinimum",
+      "policyMaximum": "iam.client.policyMaximum",
+      "policyInteger": "iam.client.policyInteger",
+      "policyLoadFailed": "iam.client.policyLoadFailed",
+      "policySaveSuccess": "iam.client.policySaveSuccess",
+      "policySaveFailed": "iam.client.policySaveFailed",
+      "policyEffective": "iam.client.policyEffective"
     },
     "resource": {
       "title": "iam.resource.title",
@@ -608,63 +632,6 @@ export const I18N_KEYS = {
       "success": "iam.changePassword.success",
       "failed": "iam.changePassword.failed",
       "logoutHint": "iam.changePassword.logoutHint"
-    }
-  },
-  "userCenter": {
-    "common": {
-      "add": "userCenter.common.add",
-      "edit": "userCenter.common.edit",
-      "delete": "userCenter.common.delete",
-      "save": "userCenter.common.save",
-      "saving": "userCenter.common.saving",
-      "cancel": "userCenter.common.cancel",
-      "close": "userCenter.common.close",
-      "search": "userCenter.common.search",
-      "reset": "userCenter.common.reset",
-      "view": "userCenter.common.view",
-      "actions": "userCenter.common.actions",
-      "all": "userCenter.common.all",
-      "none": "userCenter.common.none",
-      "selected": "userCenter.common.selected",
-      "loading": "userCenter.common.loading",
-      "noData": "userCenter.common.noData",
-      "createdTime": "userCenter.common.createdTime",
-      "updatedTime": "userCenter.common.updatedTime",
-      "clearFilters": "userCenter.common.clearFilters",
-      "refresh": "userCenter.common.refresh",
-      "copy": "userCenter.common.copy"
-    },
-    "dialog": {
-      "confirmDelete": {
-        "title": "userCenter.dialog.confirmDelete.title",
-        "message": "userCenter.dialog.confirmDelete.message"
-      },
-      "confirmBatchDelete": {
-        "title": "userCenter.dialog.confirmBatchDelete.title",
-        "message": "userCenter.dialog.confirmBatchDelete.message"
-      }
-    },
-    "entitlement": {
-      "definitionTitle": "userCenter.entitlement.definitionTitle",
-      "configurationTitle": "userCenter.entitlement.configurationTitle",
-      "code": "userCenter.entitlement.code",
-      "displayName": "userCenter.entitlement.displayName",
-      "description": "userCenter.entitlement.description",
-      "unit": "userCenter.entitlement.unit",
-      "type": "userCenter.entitlement.type",
-      "proxyUsage": "userCenter.entitlement.proxyUsage",
-      "userSearch": "userCenter.entitlement.userSearch",
-      "selectUser": "userCenter.entitlement.selectUser",
-      "valueLimit": "userCenter.entitlement.valueLimit",
-      "saveFailed": "userCenter.entitlement.saveFailed",
-      "currentValue": "userCenter.entitlement.currentValue",
-      "startDate": "userCenter.entitlement.startDate",
-      "expirationDate": "userCenter.entitlement.expirationDate"
-    },
-    "menu": {
-      "entitlements": "userCenter.menu.entitlements",
-      "entitlementDefinitions": "userCenter.menu.entitlementDefinitions",
-      "userEntitlements": "userCenter.menu.userEntitlements"
     }
   },
   "common": {

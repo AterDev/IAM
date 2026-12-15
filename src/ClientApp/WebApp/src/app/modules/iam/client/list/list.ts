@@ -16,6 +16,7 @@ import { ClientItemDto } from 'src/app/services/api/models/iammod/client-item-dt
 import { PageList } from 'src/app/services/api/models/perigon/page-list.model';
 import { EnumTextPipe } from 'src/app/pipe/api/enum-text.pipe';
 import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
+import { AuthorizationPolicyComponent } from '../policy/policy';
 
 
 @Component({
@@ -152,6 +153,21 @@ export class ClientListComponent implements OnInit {
       if (result) {
         this.loadData();
       }
+    });
+  }
+
+  openAuthorizationPolicyDialog(): void {
+    this.dialog.open(AuthorizationPolicyComponent, {
+      width: '720px',
+      maxWidth: '95vw'
+    });
+  }
+
+  openClientAuthorizationPolicyDialog(clientId: string): void {
+    this.dialog.open(AuthorizationPolicyComponent, {
+      width: '720px',
+      maxWidth: '95vw',
+      data: { clientId }
     });
   }
 

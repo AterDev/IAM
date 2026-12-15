@@ -24,7 +24,7 @@
 - 接口服务：`src/Services/ApiService`
   - Endpoint groups：`src/Services/ApiService/Endpoints`
 - 示例服务：`src/Services/ApiSampleService`、`src/Services/AspNetBffSampleService`、`src/Services/FastApiSampleService`、`src/Services/ReactApiSampleService`、`src/Services/ReactSampleService`
-- 业务逻辑：`src/Modules/IAMMod`、`src/Modules/UserCenterMod`
+- 业务逻辑：`src/Modules/IAMMod`
 - 实体：`src/Definition/Entity`
 - DbContext 与 Perigon.PostgreSQL migrations：`src/Definition/EntityFramework`
 - 共享定义：`src/Definition/Share`

@@ -18,12 +18,14 @@ public class TokenManager(
     ILogger<TokenManager> logger,
     OAuthService oauthService,
     AuditLogManager auditLogManager,
-    RiskControlService riskControlService
+    RiskControlService riskControlService,
+    AuthorizationPolicyService policies
 ) : ManagerBase<DefaultDbContext>(dbContext, logger)
 {
     private readonly OAuthService _oauthService = oauthService;
     private readonly AuditLogManager _auditLogManager = auditLogManager;
     private readonly RiskControlService _riskControlService = riskControlService;
+    private readonly AuthorizationPolicyService _policies = policies;
 
     /// <summary>
     /// Validate a client for sensitive token management endpoints.
@@ -337,6 +339,8 @@ public class TokenManager(
         if (client.Type != ClientType.Confidential || client.RedirectUriValues.Length != 0)
             throw new BusinessException(Localizer.IAM_OAuthInvalidClient);
 
+        var policy = await _policies.ResolveAsync(client);
+
         var requested = (request.Scope ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (requested.Any(name => !client.ClientScopes.Any(link => link.Scope?.Name == name)))
             throw new BusinessException(ErrorCodes.InvalidScope);
@@ -346,7 +350,7 @@ public class TokenManager(
             subjectId: client.Id.ToString(),
             type: AuthorizationTypes.ClientCredentials,
             scopes: request.Scope,
-            expirationDate: DateTimeOffset.UtcNow.AddHours(1)
+            expirationDate: DateTimeOffset.UtcNow.AddMinutes(policy.AccessTokenMinutes)
         );
 
         // Generate access token
@@ -360,7 +364,7 @@ public class TokenManager(
 
         claims.AddRange(BuildAudienceClaims(client));
 
-        var accessToken = _oauthService.GenerateToken(claims, signingKey, 3600);
+        var accessToken = _oauthService.GenerateToken(claims, signingKey, policy.AccessTokenMinutes * 60);
         var refreshTokenValue = OAuthService.GenerateTokenReference();
 
         // Store token
@@ -373,7 +377,7 @@ public class TokenManager(
             SubjectId = client.Id.ToString(),
             Payload = accessToken,
             CreationDate = DateTimeOffset.UtcNow,
-            ExpirationDate = DateTimeOffset.UtcNow.AddHours(1),
+            ExpirationDate = DateTimeOffset.UtcNow.AddMinutes(policy.AccessTokenMinutes),
         };
 
         await _dbContext.Tokens.InsertAsync(token, returning: false);
@@ -382,7 +386,7 @@ public class TokenManager(
         {
             AccessToken = accessToken,
             TokenType = TokenTypes.Bearer,
-            ExpiresIn = 3600,
+            ExpiresIn = policy.AccessTokenMinutes * 60,
             Scope = request.Scope,
         };
     }
@@ -553,6 +557,7 @@ public class TokenManager(
         string? nonce = null
     )
     {
+        var policy = await _policies.ResolveAsync(client);
         var roles = user.UserRoles
             .Select(ur => ur.Role?.Name)
             .Where(role => !string.IsNullOrWhiteSpace(role))
@@ -583,7 +588,7 @@ public class TokenManager(
         }
 
         // Generate access token
-        var accessToken = _oauthService.GenerateToken(claims, signingKey, 3600);
+        var accessToken = _oauthService.GenerateToken(claims, signingKey, policy.AccessTokenMinutes * 60);
         var refreshTokenValue = OAuthService.GenerateTokenReference();
 
         // Create authorization if not exists
@@ -594,7 +599,7 @@ public class TokenManager(
                 subjectId: user.Id.ToString(),
                 type: AuthorizationTypes.Password,
                 scopes: scope,
-                expirationDate: DateTimeOffset.UtcNow.AddDays(30)
+                expirationDate: DateTimeOffset.UtcNow.AddDays(policy.RefreshTokenDays)
             );
         }
 
@@ -608,7 +613,7 @@ public class TokenManager(
             SubjectId = user.Id.ToString(),
             Payload = accessToken,
             CreationDate = DateTimeOffset.UtcNow,
-            ExpirationDate = DateTimeOffset.UtcNow.AddHours(1),
+            ExpirationDate = DateTimeOffset.UtcNow.AddMinutes(policy.AccessTokenMinutes),
         };
 
         // Store refresh token
@@ -628,7 +633,7 @@ public class TokenManager(
                 }
             ),
             CreationDate = DateTimeOffset.UtcNow,
-            ExpirationDate = DateTimeOffset.UtcNow.AddDays(30),
+            ExpirationDate = DateTimeOffset.UtcNow.AddDays(policy.RefreshTokenDays),
         };
 
         if (rotatedRefreshToken != null)
@@ -681,7 +686,7 @@ public class TokenManager(
             idToken = _oauthService.GenerateToken(
                 idClaims,
                 signingKey,
-                3600,
+                policy.AccessTokenMinutes * 60,
                 includeDefaultAudience: false
             );
         }
@@ -690,7 +695,7 @@ public class TokenManager(
         {
             AccessToken = accessToken,
             TokenType = TokenTypes.Bearer,
-            ExpiresIn = 3600,
+            ExpiresIn = policy.AccessTokenMinutes * 60,
             RefreshToken = refreshTokenValue,
             IdToken = idToken,
             Scope = scope,

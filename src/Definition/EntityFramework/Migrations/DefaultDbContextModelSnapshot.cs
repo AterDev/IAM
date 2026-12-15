@@ -12,11 +12,11 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         new MigrationTable(null, "ApiResources", null, new MigrationColumn[]
         {
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Description", "character varying(500)", true, false, false, null, null, null),
-            new MigrationColumn("DisplayName", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("Description", "text", true, false, false, null, null, null),
+            new MigrationColumn("DisplayName", "text", false, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("Name", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("Name", "text", false, false, false, null, null, null),
             new MigrationColumn("Properties", "text", true, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_ApiResources", new string[] { "Id" }), new MigrationForeignKey[]
@@ -28,12 +28,12 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         new MigrationTable(null, "ApiScopes", null, new MigrationColumn[]
         {
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Description", "character varying(500)", true, false, false, null, null, null),
-            new MigrationColumn("DisplayName", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("Description", "text", true, false, false, null, null, null),
+            new MigrationColumn("DisplayName", "text", false, false, false, null, null, null),
             new MigrationColumn("Emphasize", "boolean", false, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("Name", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("Name", "text", false, false, false, null, null, null),
             new MigrationColumn("Properties", "text", true, false, false, null, null, null),
             new MigrationColumn("Required", "boolean", false, false, false, null, null, null),
             new MigrationColumn("Resources", "text", true, false, false, null, null, null),
@@ -61,6 +61,25 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         }, new MigrationIndex[]
         {
         }),
+        new MigrationTable(null, "AuthorizationPolicyDefaults", null, new MigrationColumn[]
+        {
+            new MigrationColumn("AccessTokenMinutes", "integer", false, false, false, null, null, null),
+            new MigrationColumn("AllowPermanentConsent", "boolean", false, false, false, null, null, null),
+            new MigrationColumn("AuthorizationCodeMinutes", "integer", false, false, false, null, null, null),
+            new MigrationColumn("ConsentDays", "integer", false, false, false, null, null, null),
+            new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
+            new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
+            new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
+            new MigrationColumn("RefreshTokenDays", "integer", false, false, false, null, null, null),
+            new MigrationColumn("RememberMeDays", "integer", false, false, false, null, null, null),
+            new MigrationColumn("RequireConsent", "boolean", false, false, false, null, null, null),
+            new MigrationColumn("SessionMinutes", "integer", false, false, false, null, null, null),
+            new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
+        }, new MigrationPrimaryKey("pk_AuthorizationPolicyDefaults", new string[] { "Id" }), new MigrationForeignKey[]
+        {
+        }, new MigrationIndex[]
+        {
+        }),
         new MigrationTable(null, "Authorizations", null, new MigrationColumn[]
         {
             new MigrationColumn("ClientId", "uuid", false, false, false, null, null, null),
@@ -71,9 +90,9 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
             new MigrationColumn("Properties", "text", true, false, false, null, null, null),
             new MigrationColumn("Scopes", "text", true, false, false, null, null, null),
-            new MigrationColumn("Status", "character varying(50)", true, false, false, null, null, null),
-            new MigrationColumn("SubjectId", "character varying(256)", false, false, false, null, null, null),
-            new MigrationColumn("Type", "character varying(50)", true, false, false, null, null, null),
+            new MigrationColumn("Status", "text", true, false, false, null, null, null),
+            new MigrationColumn("SubjectId", "text", false, false, false, null, null, null),
+            new MigrationColumn("Type", "text", true, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_Authorizations", new string[] { "Id" }), new MigrationForeignKey[]
         {
@@ -97,7 +116,6 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationForeignKey("fk_ClientPermissions_PermissionId", new string[] { "PermissionId" }, null, "Permissions", new string[] { "Id" }, ReferentialAction.Cascade),
         }, new MigrationIndex[]
         {
-            new MigrationIndex("uq_ClientPermissions_ClientId_PermissionId", new string[] { "ClientId", "PermissionId" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
         new MigrationTable(null, "ClientResources", null, new MigrationColumn[]
         {
@@ -113,7 +131,6 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationForeignKey("fk_ClientResources_ClientId", new string[] { "ClientId" }, null, "Clients", new string[] { "Id" }, ReferentialAction.Cascade),
         }, new MigrationIndex[]
         {
-            new MigrationIndex("uq_ClientResources_ClientId_ApiResourceId", new string[] { "ClientId", "ApiResourceId" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
         new MigrationTable(null, "ClientScopes", null, new MigrationColumn[]
         {
@@ -129,7 +146,6 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationForeignKey("fk_ClientScopes_ScopeId", new string[] { "ScopeId" }, null, "ApiScopes", new string[] { "Id" }, ReferentialAction.Cascade),
         }, new MigrationIndex[]
         {
-            new MigrationIndex("uq_ClientScopes_ClientId_ScopeId", new string[] { "ClientId", "ScopeId" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
         new MigrationTable(null, "ClientSecrets", null, new MigrationColumn[]
         {
@@ -138,10 +154,10 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationColumn("ExpiresAt", "timestamp with time zone", true, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("LastFour", "character varying(16)", false, false, false, null, null, null),
+            new MigrationColumn("LastFour", "text", false, false, false, null, null, null),
             new MigrationColumn("RevokedAt", "timestamp with time zone", true, false, false, null, null, null),
-            new MigrationColumn("SecretHash", "character varying(200)", false, false, false, null, null, null),
-            new MigrationColumn("SecretSalt", "character varying(100)", false, false, false, null, null, null),
+            new MigrationColumn("SecretHash", "text", false, false, false, null, null, null),
+            new MigrationColumn("SecretSalt", "text", false, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_ClientSecrets", new string[] { "Id" }), new MigrationForeignKey[]
         {
@@ -149,30 +165,36 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         }, new MigrationIndex[]
         {
             new MigrationIndex("ix_ClientSecrets_ClientId", new string[] { "ClientId" }, false, global::System.Array.Empty<string>(), null, null),
-            new MigrationIndex("ix_ClientSecrets_ClientId_RevokedAt", new string[] { "ClientId", "RevokedAt" }, false, global::System.Array.Empty<string>(), null, null),
         }),
         new MigrationTable(null, "Clients", null, new MigrationColumn[]
         {
+            new MigrationColumn("AccessTokenMinutes", "integer", true, false, false, null, null, null),
+            new MigrationColumn("AllowPermanentConsent", "boolean", true, false, false, null, null, null),
             new MigrationColumn("ApplicationType", "smallint", true, false, false, null, null, null),
+            new MigrationColumn("AuthorizationCodeMinutes", "integer", true, false, false, null, null, null),
             new MigrationColumn("BackChannelLogoutUri", "text", true, false, false, null, null, null),
-            new MigrationColumn("ClientIdentifier", "character varying(100)", false, false, false, null, null, null),
+            new MigrationColumn("ClientIdentifier", "text", false, false, false, null, null, null),
+            new MigrationColumn("ConsentDays", "integer", true, false, false, null, null, null),
             new MigrationColumn("ConsentType", "smallint", true, false, false, null, null, null),
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Description", "character varying(500)", true, false, false, null, null, null),
+            new MigrationColumn("Description", "text", true, false, false, null, null, null),
             new MigrationColumn("DeveloperUserId", "uuid", true, false, false, null, null, null),
-            new MigrationColumn("DisplayName", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("DisplayName", "text", false, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
             new MigrationColumn("PostLogoutRedirectUris", "text[]", false, false, false, null, null, null),
             new MigrationColumn("RedirectUris", "text[]", false, false, false, null, null, null),
+            new MigrationColumn("RefreshTokenDays", "integer", true, false, false, null, null, null),
             new MigrationColumn("RegistrationStatus", "smallint", false, false, false, null, null, null),
+            new MigrationColumn("RememberMeDays", "integer", true, false, false, null, null, null),
             new MigrationColumn("RequestedTime", "timestamp with time zone", true, false, false, null, null, null),
             new MigrationColumn("RequirePkce", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("ReviewedBy", "character varying(100)", true, false, false, null, null, null),
+            new MigrationColumn("ReviewedBy", "text", true, false, false, null, null, null),
             new MigrationColumn("ReviewedTime", "timestamp with time zone", true, false, false, null, null, null),
             new MigrationColumn("SecretExpiresAt", "timestamp with time zone", true, false, false, null, null, null),
-            new MigrationColumn("SecretHash", "character varying(200)", true, false, false, null, null, null),
-            new MigrationColumn("SecretSalt", "character varying(100)", true, false, false, null, null, null),
+            new MigrationColumn("SecretHash", "text", true, false, false, null, null, null),
+            new MigrationColumn("SecretSalt", "text", true, false, false, null, null, null),
+            new MigrationColumn("SessionMinutes", "integer", true, false, false, null, null, null),
             new MigrationColumn("Type", "smallint", true, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_Clients", new string[] { "Id" }), new MigrationForeignKey[]
@@ -186,17 +208,17 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         new MigrationTable(null, "LoginSessions", null, new MigrationColumn[]
         {
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("DeviceInfo", "character varying(500)", true, false, false, null, null, null),
+            new MigrationColumn("DeviceInfo", "text", true, false, false, null, null, null),
             new MigrationColumn("ExpirationTime", "timestamp with time zone", true, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
-            new MigrationColumn("IpAddress", "character varying(50)", true, false, false, null, null, null),
+            new MigrationColumn("IpAddress", "text", true, false, false, null, null, null),
             new MigrationColumn("IsActive", "boolean", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
             new MigrationColumn("LastActivityTime", "timestamp with time zone", false, false, false, null, null, null),
             new MigrationColumn("LoginTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("SessionId", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("SessionId", "text", false, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("UserAgent", "character varying(500)", true, false, false, null, null, null),
+            new MigrationColumn("UserAgent", "text", true, false, false, null, null, null),
             new MigrationColumn("UserId", "uuid", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_LoginSessions", new string[] { "Id" }), new MigrationForeignKey[]
         {
@@ -221,19 +243,18 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationForeignKey("fk_OrganizationUsers_UserId", new string[] { "UserId" }, null, "Users", new string[] { "Id" }, ReferentialAction.Cascade),
         }, new MigrationIndex[]
         {
-            new MigrationIndex("uq_OrganizationUsers_OrganizationId_UserId", new string[] { "OrganizationId", "UserId" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
         new MigrationTable(null, "Organizations", null, new MigrationColumn[]
         {
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Description", "character varying(500)", true, false, false, null, null, null),
+            new MigrationColumn("Description", "text", true, false, false, null, null, null),
             new MigrationColumn("DisplayOrder", "integer", false, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
             new MigrationColumn("Level", "integer", false, false, false, null, null, null),
-            new MigrationColumn("Name", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("Name", "text", false, false, false, null, null, null),
             new MigrationColumn("ParentId", "uuid", true, false, false, null, null, null),
-            new MigrationColumn("Path", "character varying(1000)", true, false, false, null, null, null),
+            new MigrationColumn("Path", "text", true, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_Organizations", new string[] { "Id" }), new MigrationForeignKey[]
         {
@@ -244,15 +265,15 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         }),
         new MigrationTable(null, "Permissions", null, new MigrationColumn[]
         {
-            new MigrationColumn("Code", "character varying(200)", false, false, false, null, null, null),
+            new MigrationColumn("Code", "text", false, false, false, null, null, null),
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Description", "character varying(1000)", true, false, false, null, null, null),
+            new MigrationColumn("Description", "text", true, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("Name", "character varying(200)", false, false, false, null, null, null),
+            new MigrationColumn("Name", "text", false, false, false, null, null, null),
             new MigrationColumn("OwnedClientId", "uuid", true, false, false, null, null, null),
             new MigrationColumn("ParentId", "uuid", true, false, false, null, null, null),
-            new MigrationColumn("Path", "character varying(500)", true, false, false, null, null, null),
+            new MigrationColumn("Path", "text", true, false, false, null, null, null),
             new MigrationColumn("Type", "smallint", false, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_Permissions", new string[] { "Id" }), new MigrationForeignKey[]
@@ -265,24 +286,6 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationIndex("ix_Permissions_ParentId", new string[] { "ParentId" }, false, global::System.Array.Empty<string>(), null, null),
             new MigrationIndex("ix_Permissions_Type", new string[] { "Type" }, false, global::System.Array.Empty<string>(), null, null),
             new MigrationIndex("uq_Permissions_Code", new string[] { "Code" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
-        }),
-        new MigrationTable(null, "ProxyUsages", null, new MigrationColumn[]
-        {
-            new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Date", "date", false, false, false, null, null, null),
-            new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
-            new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Usage", "bigint", false, false, false, null, null, null),
-            new MigrationColumn("UserId", "uuid", false, false, false, null, null, null),
-        }, new MigrationPrimaryKey("pk_ProxyUsages", new string[] { "Id" }), new MigrationForeignKey[]
-        {
-            new MigrationForeignKey("fk_proxy_usages_user_id", new string[] { "UserId" }, null, "Users", new string[] { "Id" }, ReferentialAction.NoAction),
-        }, new MigrationIndex[]
-        {
-            new MigrationIndex("ix_ProxyUsages_Date", new string[] { "Date" }, false, global::System.Array.Empty<string>(), null, null),
-            new MigrationIndex("ix_ProxyUsages_UserId", new string[] { "UserId" }, false, global::System.Array.Empty<string>(), null, null),
-            new MigrationIndex("uq_ProxyUsages_UserId_Date", new string[] { "UserId", "Date" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
         new MigrationTable(null, "RolePermissions", null, new MigrationColumn[]
         {
@@ -298,17 +301,16 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationForeignKey("fk_RolePermissions_RoleId", new string[] { "RoleId" }, null, "Roles", new string[] { "Id" }, ReferentialAction.Cascade),
         }, new MigrationIndex[]
         {
-            new MigrationIndex("uq_RolePermissions_RoleId_PermissionId", new string[] { "RoleId", "PermissionId" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
         new MigrationTable(null, "Roles", null, new MigrationColumn[]
         {
-            new MigrationColumn("ConcurrencyStamp", "character varying(100)", true, false, false, null, null, null),
+            new MigrationColumn("ConcurrencyStamp", "text", true, false, false, null, null, null),
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Description", "character varying(500)", true, false, false, null, null, null),
+            new MigrationColumn("Description", "text", true, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("Name", "character varying(256)", false, false, false, null, null, null),
-            new MigrationColumn("NormalizedName", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("Name", "text", false, false, false, null, null, null),
+            new MigrationColumn("NormalizedName", "text", false, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_Roles", new string[] { "Id" }), new MigrationForeignKey[]
         {
@@ -322,7 +324,7 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
             new MigrationColumn("ScopeId", "uuid", false, false, false, null, null, null),
-            new MigrationColumn("Type", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("Type", "text", false, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_ScopeClaims", new string[] { "Id" }), new MigrationForeignKey[]
         {
@@ -334,19 +336,19 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         new MigrationTable(null, "SigningKeys", null, new MigrationColumn[]
         {
             new MigrationColumn("ActivationDate", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Algorithm", "character varying(50)", false, false, false, null, null, null),
+            new MigrationColumn("Algorithm", "text", false, false, false, null, null, null),
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
             new MigrationColumn("ExpirationDate", "timestamp with time zone", true, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsActive", "boolean", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
             new MigrationColumn("IsRevoked", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("KeyId", "character varying(256)", false, false, false, null, null, null),
-            new MigrationColumn("KeyType", "character varying(50)", false, false, false, null, null, null),
+            new MigrationColumn("KeyId", "text", false, false, false, null, null, null),
+            new MigrationColumn("KeyType", "text", false, false, false, null, null, null),
             new MigrationColumn("PrivateKey", "text", false, false, false, null, null, null),
             new MigrationColumn("PublicKey", "text", false, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Usage", "character varying(50)", true, false, false, null, null, null),
+            new MigrationColumn("Usage", "text", true, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_SigningKeys", new string[] { "Id" }), new MigrationForeignKey[]
         {
         }, new MigrationIndex[]
@@ -365,10 +367,10 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationColumn("Payload", "text", true, false, false, null, null, null),
             new MigrationColumn("Properties", "text", true, false, false, null, null, null),
             new MigrationColumn("RedemptionDate", "timestamp with time zone", true, false, false, null, null, null),
-            new MigrationColumn("ReferenceId", "character varying(256)", true, false, false, null, null, null),
-            new MigrationColumn("Status", "character varying(50)", true, false, false, null, null, null),
-            new MigrationColumn("SubjectId", "character varying(256)", true, false, false, null, null, null),
-            new MigrationColumn("Type", "character varying(50)", false, false, false, null, null, null),
+            new MigrationColumn("ReferenceId", "text", true, false, false, null, null, null),
+            new MigrationColumn("Status", "text", true, false, false, null, null, null),
+            new MigrationColumn("SubjectId", "text", true, false, false, null, null, null),
+            new MigrationColumn("Type", "text", false, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_Tokens", new string[] { "Id" }), new MigrationForeignKey[]
         {
@@ -380,8 +382,8 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         }),
         new MigrationTable(null, "UserClaims", null, new MigrationColumn[]
         {
-            new MigrationColumn("ClaimType", "character varying(256)", false, false, false, null, null, null),
-            new MigrationColumn("ClaimValue", "character varying(500)", true, false, false, null, null, null),
+            new MigrationColumn("ClaimType", "text", false, false, false, null, null, null),
+            new MigrationColumn("ClaimValue", "text", true, false, false, null, null, null),
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
@@ -394,53 +396,14 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         {
             new MigrationIndex("ix_UserClaims_UserId", new string[] { "UserId" }, false, global::System.Array.Empty<string>(), null, null),
         }),
-        new MigrationTable(null, "UserEntitlementDefinitions", null, new MigrationColumn[]
-        {
-            new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Description", "character varying(1000)", true, false, false, null, null, null),
-            new MigrationColumn("DisplayName", "character varying(200)", false, false, false, null, null, null),
-            new MigrationColumn("EntitlementCode", "character varying(100)", false, false, false, null, null, null),
-            new MigrationColumn("EntitlementType", "smallint", false, false, false, null, null, null),
-            new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
-            new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("Unit", "character varying(50)", false, false, false, null, null, null),
-            new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
-        }, new MigrationPrimaryKey("pk_UserEntitlementDefinitions", new string[] { "Id" }), new MigrationForeignKey[]
-        {
-        }, new MigrationIndex[]
-        {
-            new MigrationIndex("uq_UserEntitlementDefinitions_EntitlementCode", new string[] { "EntitlementCode" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
-        }),
-        new MigrationTable(null, "UserEntitlements", null, new MigrationColumn[]
-        {
-            new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("CurrentValue", "bigint", false, false, false, null, null, null),
-            new MigrationColumn("EntitlementDefinitionId", "uuid", false, false, false, null, null, null),
-            new MigrationColumn("ExpirationDate", "timestamp with time zone", true, false, false, null, null, null),
-            new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
-            new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("StartDate", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("UserId", "uuid", false, false, false, null, null, null),
-            new MigrationColumn("ValueLimit", "bigint", false, false, false, null, null, null),
-        }, new MigrationPrimaryKey("pk_UserEntitlements", new string[] { "Id" }), new MigrationForeignKey[]
-        {
-            new MigrationForeignKey("fk_UserEntitlements_EntitlementDefinitionId", new string[] { "EntitlementDefinitionId" }, null, "UserEntitlementDefinitions", new string[] { "Id" }, ReferentialAction.Restrict),
-            new MigrationForeignKey("fk_UserEntitlements_UserId", new string[] { "UserId" }, null, "Users", new string[] { "Id" }, ReferentialAction.NoAction),
-        }, new MigrationIndex[]
-        {
-            new MigrationIndex("ix_UserEntitlements_EntitlementDefinitionId", new string[] { "EntitlementDefinitionId" }, false, global::System.Array.Empty<string>(), null, null),
-            new MigrationIndex("ix_UserEntitlements_UserId", new string[] { "UserId" }, false, global::System.Array.Empty<string>(), null, null),
-            new MigrationIndex("uq_UserEntitlements_UserId_EntitlementDefinitionId", new string[] { "UserId", "EntitlementDefinitionId" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
-        }),
         new MigrationTable(null, "UserLogins", null, new MigrationColumn[]
         {
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("LoginProvider", "character varying(128)", false, false, false, null, null, null),
-            new MigrationColumn("ProviderDisplayName", "character varying(256)", true, false, false, null, null, null),
-            new MigrationColumn("ProviderKey", "character varying(128)", false, false, false, null, null, null),
+            new MigrationColumn("LoginProvider", "text", false, false, false, null, null, null),
+            new MigrationColumn("ProviderDisplayName", "text", true, false, false, null, null, null),
+            new MigrationColumn("ProviderKey", "text", false, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
             new MigrationColumn("UserId", "uuid", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_UserLogins", new string[] { "Id" }), new MigrationForeignKey[]
@@ -449,7 +412,6 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         }, new MigrationIndex[]
         {
             new MigrationIndex("ix_UserLogins_UserId", new string[] { "UserId" }, false, global::System.Array.Empty<string>(), null, null),
-            new MigrationIndex("uq_UserLogins_LoginProvider_ProviderKey", new string[] { "LoginProvider", "ProviderKey" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
         new MigrationTable(null, "UserRoles", null, new MigrationColumn[]
         {
@@ -465,15 +427,14 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationForeignKey("fk_UserRoles_UserId", new string[] { "UserId" }, null, "Users", new string[] { "Id" }, ReferentialAction.Cascade),
         }, new MigrationIndex[]
         {
-            new MigrationIndex("uq_UserRoles_UserId_RoleId", new string[] { "UserId", "RoleId" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
         new MigrationTable(null, "UserTokens", null, new MigrationColumn[]
         {
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("LoginProvider", "character varying(128)", false, false, false, null, null, null),
-            new MigrationColumn("Name", "character varying(128)", false, false, false, null, null, null),
+            new MigrationColumn("LoginProvider", "text", false, false, false, null, null, null),
+            new MigrationColumn("Name", "text", false, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
             new MigrationColumn("UserId", "uuid", false, false, false, null, null, null),
             new MigrationColumn("Value", "text", true, false, false, null, null, null),
@@ -482,34 +443,38 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationForeignKey("fk_UserTokens_UserId", new string[] { "UserId" }, null, "Users", new string[] { "Id" }, ReferentialAction.Cascade),
         }, new MigrationIndex[]
         {
-            new MigrationIndex("uq_UserTokens_UserId_LoginProvider_Name", new string[] { "UserId", "LoginProvider", "Name" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
         new MigrationTable(null, "Users", null, new MigrationColumn[]
         {
             new MigrationColumn("AccessFailedCount", "integer", false, false, false, null, null, null),
-            new MigrationColumn("ConcurrencyStamp", "character varying(100)", true, false, false, null, null, null),
+            new MigrationColumn("AdDomainId", "text", true, false, false, null, null, null),
+            new MigrationColumn("AdUserName", "text", true, false, false, null, null, null),
+            new MigrationColumn("ConcurrencyStamp", "text", true, false, false, null, null, null),
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("Email", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("Description", "character varying(4000)", true, false, false, null, null, null),
+            new MigrationColumn("DisplayName", "character varying(256)", true, false, false, null, null, null),
+            new MigrationColumn("Email", "text", false, false, false, null, null, null),
             new MigrationColumn("EmailConfirmed", "boolean", false, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
             new MigrationColumn("IsTwoFactorEnabled", "boolean", false, false, false, null, null, null),
             new MigrationColumn("LockoutEnabled", "boolean", false, false, false, null, null, null),
             new MigrationColumn("LockoutEnd", "timestamp with time zone", true, false, false, null, null, null),
-            new MigrationColumn("NormalizedEmail", "character varying(256)", false, false, false, null, null, null),
-            new MigrationColumn("NormalizedUserName", "character varying(256)", false, false, false, null, null, null),
-            new MigrationColumn("PasswordHash", "character varying(100)", false, false, false, null, null, null),
-            new MigrationColumn("PasswordSalt", "character varying(100)", false, false, false, null, null, null),
-            new MigrationColumn("PhoneNumber", "character varying(50)", true, false, false, null, null, null),
+            new MigrationColumn("NormalizedEmail", "text", false, false, false, null, null, null),
+            new MigrationColumn("NormalizedUserName", "text", false, false, false, null, null, null),
+            new MigrationColumn("PasswordHash", "text", false, false, false, null, null, null),
+            new MigrationColumn("PasswordSalt", "text", false, false, false, null, null, null),
+            new MigrationColumn("PhoneNumber", "text", true, false, false, null, null, null),
             new MigrationColumn("PhoneNumberConfirmed", "boolean", false, false, false, null, null, null),
-            new MigrationColumn("SecurityStamp", "character varying(100)", true, false, false, null, null, null),
+            new MigrationColumn("SecurityStamp", "text", true, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
-            new MigrationColumn("UserName", "character varying(256)", false, false, false, null, null, null),
+            new MigrationColumn("UserName", "text", false, false, false, null, null, null),
         }, new MigrationPrimaryKey("pk_Users", new string[] { "Id" }), new MigrationForeignKey[]
         {
         }, new MigrationIndex[]
         {
             new MigrationIndex("ix_Users_NormalizedUserName", new string[] { "NormalizedUserName" }, false, global::System.Array.Empty<string>(), null, null),
+            new MigrationIndex("uq_Users_AdUserName", new string[] { "AdUserName" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
             new MigrationIndex("uq_Users_NormalizedEmail", new string[] { "NormalizedEmail" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
     });

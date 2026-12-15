@@ -28,12 +28,12 @@ public sealed class OAuthEndpoints : RestEndpointBase
         group.MapGet("/userinfo", UserInfo).WithName("OAuth_UserInfo").RequireAuthorization();
     }
 
-    private static async Task<IResult> Authorize(HttpContext context, [AsParameters] AuthorizeRequestDto request, AuthorizationManager authorization, ConsentManager consent, ILogger<OAuthEndpoints> logger)
+    private static async Task<IResult> Authorize(HttpContext context, [AsParameters] AuthorizeRequestDto request, AuthorizationManager authorization, ConsentManager consent, AuthorizationPolicyService policies, ILogger<OAuthEndpoints> logger)
     {
         try
         {
             var (valid, error, client) = await authorization.ValidateAuthorizationRequestAsync(request);
-            if (!valid)
+            if (!valid || client is null)
             {
                 var response = new AuthorizeResponseDto { Error = error, ErrorDescription = $"Authorization request validation failed: {error}", State = request.State };
                 var registeredRedirectUri = client is not null
@@ -55,13 +55,14 @@ public sealed class OAuthEndpoints : RestEndpointBase
                     : LoginRedirect(context);
             }
 
+            var policy = await policies.ResolveAsync(client);
             var scopes = request.Scope ?? string.Empty;
-            if (request.Prompt == "consent" || !await consent.HasValidConsentAsync(userId, client!.Id, scopes, sessionId))
+            if (request.Prompt == "consent" || !await consent.HasValidConsentAsync(userId, client.Id, scopes, sessionId, policy))
             {
-                if (client!.ConsentType == Entity.IAMMod.ConsentType.Implicit && request.Prompt != "consent")
+                if (!policy.RequireConsent && request.Prompt != "consent")
                 {
                     // Keep the session link for revocation and back-channel logout.
-                    await consent.GrantConsentAsync(userId, client.Id, scopes, false, sessionId);
+                    await consent.GrantConsentAsync(userId, client.Id, scopes, false, sessionId, policy, automatic: true);
                 }
                 else
                 {
@@ -76,7 +77,7 @@ public sealed class OAuthEndpoints : RestEndpointBase
                 return TypedResults.Redirect(BuildRedirectUri(request.RedirectUri, new AuthorizeResponseDto { Error = ErrorCodes.UnsupportedResponseType, ErrorDescription = "Only authorization code flow is currently supported", State = request.State }));
             }
 
-            var code = await authorization.CreateAuthorizationCodeAsync(userId, client.Id, request.RedirectUri, request.Scope, request.CodeChallenge, request.CodeChallengeMethod, request.Nonce, sessionId);
+            var code = await authorization.CreateAuthorizationCodeAsync(userId, client, request.RedirectUri, request.Scope, request.CodeChallenge, request.CodeChallengeMethod, request.Nonce, sessionId);
             return TypedResults.Redirect(BuildRedirectUri(request.RedirectUri, new AuthorizeResponseDto { Code = code, State = request.State }));
         }
         catch (Exception ex) { logger.LogError(ex, "Error processing authorization request"); return TypedResults.Problem("An error occurred processing the request", statusCode: 500); }

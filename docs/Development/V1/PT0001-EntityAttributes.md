@@ -8,7 +8,7 @@
 
 ## Plan
 
-- 影响范围：`src/Definition/Entity/IAMMod`、`src/Definition/Entity/UserCenterMod` 共 25 个实体文件。
+- 影响范围：`src/Definition/Entity/IAMMod` 下的实体文件。
 - 不涉及 endpoint、Manager、DTO/JSON 契约或包依赖变更。
 - 验证：实体与 DbContext 项目独立构建；全解决方案构建；构建恢复后补跑 Native AOT 发布。
 - 数据库：删除列长度与索引声明后，schema/迁移影响需在部署前单独评估，本次不生成迁移。
@@ -31,7 +31,7 @@
 
 - Status: `done`
 - Implementation: 删除 25 个实体文件中的 64 处 `Column` 与 11 处 `Index` 特性；未改动其他代码。
-- Code evidence: `src/Definition/Entity/IAMMod/User.cs:13`、`src/Definition/Entity/UserCenterMod/ProxyUsage.cs:8`、`src/Definition/Entity/UserCenterMod/UserEntitlementDefinition.cs:8`
+- Code evidence: `src/Definition/Entity/IAMMod/User.cs:13`。
 - Verification:
   - `dotnet build c:/codes/IAM/IAM.slnx --nologo -v:q` — `failed`（整改前 131 个 CS0234，全部来自上述特性）
   - `dotnet build c:/codes/IAM/src/Definition/Entity/Entity.csproj --nologo -v:q` — `passed`（0 错误）
@@ -41,3 +41,5 @@
 - AOT evidence: `blocked`；实体进入发布闭包，需在整体构建恢复后执行 Native AOT 发布验证。
 - Documentation: 已同步 `docs/UserStory/V1/PD0001-EntityAttributes.md` 与本月个人进度文件。
 - Remaining: 列长度和唯一索引声明删除后的数据库 schema 迁移需单独评估。
+
+2026-12-15 后续基线和约束差异核对见 [PT0004](PT0004-DataInitializationRefactor.md)。

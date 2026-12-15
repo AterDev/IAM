@@ -329,7 +329,31 @@
       "syncPermissionsFailed": "Failed to synchronize client permissions",
       "loadPermissionsFailed": "Failed to load client permissions",
       "deletePermissionNodeConfirm": "Delete this permission node and all of its children? The change will take effect on the next sync.",
-      "selectPermissionNodeHint": "Select a permission node on the left to inspect or edit its details."
+      "selectPermissionNodeHint": "Select a permission node on the left to inspect or edit its details.",
+      "authorizationPolicyDefaultsButton": "Authorization policy defaults",
+      "authorizationPolicyDefaults": "Global authorization policy",
+      "authorizationPolicyDefaultsHint": "These values apply when a client does not override them.",
+      "authorizationPolicy": "Client authorization policy",
+      "authorizationPolicyHint": "Leave a field empty or choose inherit to use the global policy.",
+      "policyInheritedHint": "Empty means inherit the global default",
+      "consentDays": "Temporary authorization validity (days)",
+      "accessTokenMinutes": "Access token validity (minutes)",
+      "refreshTokenDays": "Refresh token validity (days)",
+      "authorizationCodeMinutes": "Authorization code validity (minutes)",
+      "sessionMinutes": "Login session validity (minutes)",
+      "rememberMeDays": "Remember-me validity (days)",
+      "requireConsent": "Require user consent",
+      "allowPermanentConsent": "Allow permanent authorization",
+      "inheritDefault": "Inherit global default",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "policyMinimum": "Minimum is {{value}}",
+      "policyMaximum": "Maximum is {{value}}",
+      "policyInteger": "Enter a whole number",
+      "policyLoadFailed": "Failed to load authorization policy",
+      "policySaveSuccess": "Authorization policy saved",
+      "policySaveFailed": "Failed to save authorization policy",
+      "policyEffective": "Effective values"
     },
     "resource": {
       "title": "Resource Management",
@@ -577,63 +601,6 @@
       "success": "Password updated successfully. Signing you out now.",
       "failed": "Failed to update password. Check your current password and try again.",
       "logoutHint": "For security reasons, changing your password signs out the current session."
-    }
-  },
-  "userCenter": {
-    "common": {
-      "add": "Add",
-      "edit": "Edit",
-      "delete": "Delete",
-      "save": "Save",
-      "saving": "Saving...",
-      "cancel": "Cancel",
-      "close": "Close",
-      "search": "Search",
-      "reset": "Reset",
-      "view": "View",
-      "actions": "Actions",
-      "all": "All",
-      "none": "None",
-      "selected": "Selected",
-      "loading": "Loading...",
-      "noData": "No data",
-      "createdTime": "Created Time",
-      "updatedTime": "Updated Time",
-      "clearFilters": "Clear Filters",
-      "refresh": "Refresh",
-      "copy": "Copy"
-    },
-    "dialog": {
-      "confirmDelete": {
-        "title": "Confirm Delete",
-        "message": "Are you sure you want to delete this role? This action cannot be undone."
-      },
-      "confirmBatchDelete": {
-        "title": "Confirm Batch Delete",
-        "message": "Are you sure you want to delete the selected {{count}} roles? This action cannot be undone."
-      }
-    },
-    "entitlement": {
-      "definitionTitle": "Entitlement definitions",
-      "configurationTitle": "User entitlement configuration",
-      "code": "Code",
-      "displayName": "Display name",
-      "description": "Description",
-      "unit": "Unit",
-      "type": "Type",
-      "proxyUsage": "Proxy usage",
-      "userSearch": "Search users",
-      "selectUser": "Select user",
-      "valueLimit": "Value limit",
-      "saveFailed": "Failed to save entitlement",
-      "currentValue": "Current value",
-      "startDate": "Start date",
-      "expirationDate": "Expiration date"
-    },
-    "menu": {
-      "entitlements": "User entitlements",
-      "entitlementDefinitions": "Entitlement definitions",
-      "userEntitlements": "Entitlement configuration"
     }
   },
   "common": {

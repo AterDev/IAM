@@ -24,6 +24,7 @@ export interface AuthorizeInteractionContext {
   responseMode?: string | null;
   userName?: string | null;
   hasValidConsent: boolean;
+  allowPermanentConsent: boolean;
 }
 
 export interface AuthorizeInteractionDecisionRequest {

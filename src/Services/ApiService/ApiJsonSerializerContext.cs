@@ -15,7 +15,6 @@ using IAMMod.Models.TokenDtos;
 using IAMMod.Models.UserDtos;
 using Microsoft.AspNetCore.Mvc;
 using Perigon.AspNetCore.Models;
-using UserCenterMod.Models;
 using ApiService.Models;
 
 // <perigon-aot-json:usings>
@@ -145,17 +144,6 @@ namespace ApiService;
 [JsonSerializable(typeof(UserFilterDto))]
 [JsonSerializable(typeof(UserItemDto))]
 [JsonSerializable(typeof(UserUpdateDto))]
-[JsonSerializable(typeof(ProxyUsageAddDto))]
-[JsonSerializable(typeof(ProxyUsageFilterDto))]
-[JsonSerializable(typeof(ProxyUsageItemDto))]
-[JsonSerializable(typeof(UserCenterLoginDto))]
-[JsonSerializable(typeof(UserEntitlementDefinitionFilterDto))]
-[JsonSerializable(typeof(UserEntitlementDefinitionUpsertDto))]
-[JsonSerializable(typeof(UserEntitlementDefinitionItemDto))]
-[JsonSerializable(typeof(UserEntitlementFilterDto))]
-[JsonSerializable(typeof(UserEntitlementAddDto))]
-[JsonSerializable(typeof(UserEntitlementUpdateDto))]
-[JsonSerializable(typeof(UserEntitlementDetailDto))]
 [JsonSerializable(typeof(PageList<AuditLogItemDto>))]
 [JsonSerializable(typeof(PageList<ClientItemDto>))]
 [JsonSerializable(typeof(PageList<LoginSessionItemDto>))]
@@ -166,9 +154,6 @@ namespace ApiService;
 [JsonSerializable(typeof(PageList<ScopeItemDto>))]
 [JsonSerializable(typeof(PageList<TokenItemDto>))]
 [JsonSerializable(typeof(PageList<UserItemDto>))]
-[JsonSerializable(typeof(PageList<ProxyUsageItemDto>))]
-[JsonSerializable(typeof(PageList<UserEntitlementDefinitionItemDto>))]
-[JsonSerializable(typeof(PageList<UserEntitlementDetailDto>))]
 [JsonSerializable(typeof(List<AuditLogItemDto>))]
 [JsonSerializable(typeof(List<AuditLogDetailDto>))]
 [JsonSerializable(typeof(List<ClientDetailDto>))]
@@ -178,6 +163,10 @@ namespace ApiService;
 [JsonSerializable(typeof(List<RoleItemDto>))]
 [JsonSerializable(typeof(List<OrganizationTreeDto>))]
 [JsonSerializable(typeof(List<UserPermissionDto>))]
+[JsonSerializable(typeof(IAMMod.Models.SiteDtos.SiteConfigurationDto))]
+[JsonSerializable(typeof(IAMMod.Models.AuthorizationPolicyDtos.AuthorizationPolicyUpdateDto))]
+[JsonSerializable(typeof(IAMMod.Models.AuthorizationPolicyDtos.AuthorizationPolicyDetailDto))]
+[JsonSerializable(typeof(IAMMod.Models.AuthorizationPolicyDtos.AuthorizationPolicyItemDto))]
 public partial class ApiJsonSerializerContext : JsonSerializerContext
 {
 }

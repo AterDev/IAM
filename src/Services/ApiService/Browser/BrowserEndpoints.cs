@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using IAMMod.Managers;
 using IAMMod.Services;
+using IAMMod.Models.AuthorizationPolicyDtos;
 using IAMMod.Models.LoginSessionDtos;
 using IAMMod.Models.OAuthDtos;
 using IAMMod.Models.UserDtos;
@@ -24,6 +25,7 @@ public static class BrowserEndpoints
         var browser = endpoints.MapGroup("").ExcludeFromDescription();
         browser.MapGet("/Account/Login", LoginGet);
         browser.MapPost("/Account/Login", LoginPostAsync);
+        browser.MapPost("/Account/AdLogin", LoginPostAsync).RequireRateLimiting("AdLogin");
         browser.MapGet("/Account/Mfa", MfaGet);
         browser.MapPost("/Account/Mfa", MfaPostAsync);
         browser.MapGet("/Account/Consent", ConsentGetAsync);
@@ -34,12 +36,17 @@ public static class BrowserEndpoints
         return endpoints;
     }
 
-    private static IResult LoginGet(HttpContext context, IAntiforgery antiforgery)
+    private static IResult LoginGet(HttpContext context, IAntiforgery antiforgery, ActiveDirectoryOptions directory)
     {
         var token = antiforgery.GetAndStoreTokens(context).RequestToken ?? string.Empty;
         var returnUrl = context.Request.Query["returnUrl"].ToString();
         var clientName = TryGetClientName(returnUrl);
-        return Html(BrowserHtml.Login(token, returnUrl, clientName, string.Empty, false, []));
+        var ad = context.Request.Query["ad"].ToString();
+        if (ad.Length > 0 && (!directory.Available || ad is not ("true" or "microsoft")))
+        {
+            return Results.NotFound();
+        }
+        return Html(BrowserHtml.Login(token, returnUrl, clientName, string.Empty, false, [], directory.Available, ad.Length > 0));
     }
 
     private static async Task<IResult> LoginPostAsync(
@@ -48,7 +55,10 @@ public static class BrowserEndpoints
         BrowserFlowState flowState,
         UserManager userManager,
         SessionManager sessionManager,
-        MfaManager mfaManager,
+        ActiveDirectoryOptions directory,
+        ActiveDirectoryService ad,
+        AuthorizationManager authorizationManager,
+        AuthorizationPolicyService policies,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
@@ -58,6 +68,16 @@ public static class BrowserEndpoints
         }
 
         var form = await context.Request.ReadFormAsync(cancellationToken);
+        var domainLogin = IsDomainLogin(context);
+        var provider = form["provider"].ToString();
+        if (domainLogin && (!directory.Available || provider is not ("" or "microsoft")))
+        {
+            return Results.NotFound();
+        }
+        if (!domainLogin && provider.Length > 0)
+        {
+            return Results.BadRequest();
+        }
         var email = form["email"].ToString().Trim();
         var password = form["password"].ToString();
         var rememberMe = IsTrue(form["rememberMe"].ToString());
@@ -86,10 +106,12 @@ public static class BrowserEndpoints
 
         try
         {
-            var user = await userManager.ValidateCredentialsAsync(email, password);
+            var user = domainLogin
+                ? await ad.AuthenticateAsync(email, password, cancellationToken)
+                : await userManager.ValidateCredentialsAsync(email, password);
             if (user is null)
             {
-                logger.LogWarning("Authentication failed for email {Email}", email);
+                logger.LogWarning("Login rejected via {Provider}", domainLogin ? "AD" : "local");
                 return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Localizer.IAM_InvalidEmailOrPassword]);
             }
 
@@ -100,19 +122,26 @@ public static class BrowserEndpoints
 
             if (user.IsTwoFactorEnabled)
             {
-                var pending = new PendingMfaState(user.Id, user.UserName, rememberMe, LocalReturnUrl(returnUrl), DateTimeOffset.UtcNow.AddMinutes(5));
+                var pending = new PendingMfaState(user.Id, user.UserName, rememberMe, LocalReturnUrl(returnUrl), DateTimeOffset.UtcNow.AddMinutes(5), domainLogin);
                 SetPendingMfaCookie(context, flowState.Protect(pending));
                 return Results.Redirect("/Account/Mfa");
             }
 
             var sessionId = Guid.CreateVersion7().ToString();
-            var expiresAt = rememberMe ? DateTimeOffset.UtcNow.AddDays(30) : DateTimeOffset.UtcNow.AddHours(2);
+            var policyForSession = await ResolveLoginPolicyAsync(returnUrl, authorizationManager, policies);
+            var expiresAt = GetSessionExpiration(policyForSession.SessionMinutes, policyForSession.RememberMeDays, rememberMe);
             await sessionManager.AddAsync(CreateSession(user.Id, sessionId, expiresAt, context), context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString());
             await SignInAsync(context, user, sessionId, rememberMe, expiresAt);
             return Results.Redirect(LocalReturnUrl(returnUrl) ?? "/");
         }
         catch (BusinessException exception)
         {
+            if (domainLogin)
+            {
+                logger.LogWarning("Domain login rejected: {Reason}", exception.LanguageKey);
+                return LoginError(context, antiforgery, returnUrl, email, rememberMe,
+                    [exception.LanguageKey == "ActiveDirectoryUnavailable" ? "域服务暂时不可用，请联系管理员。" : "域账号未能登录，请联系管理员。"]);
+            }
             logger.LogWarning(exception, "Login rejected for email {Email}", email);
             return LoginError(context, antiforgery, returnUrl, email, rememberMe, [exception.LanguageKey]);
         }
@@ -136,11 +165,14 @@ public static class BrowserEndpoints
 
     private static async Task<IResult> MfaPostAsync(
         HttpContext context,
+        ActiveDirectoryOptions directory,
         IAntiforgery antiforgery,
         BrowserFlowState flowState,
         UserManager userManager,
         SessionManager sessionManager,
         MfaManager mfaManager,
+        AuthorizationManager authorizationManager,
+        AuthorizationPolicyService policies,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
@@ -178,14 +210,20 @@ public static class BrowserEndpoints
 
             state = consumedState;
             var user = await userManager.GetDetailAsync(state.UserId);
-            if (user is null)
+            if (user is null || user.LockoutEnd > DateTimeOffset.UtcNow || (state.IsDomainLogin && !directory.Available))
             {
-                return Html(BrowserHtml.Mfa(token, state, code, ["用户不存在"]));
+                DeletePendingMfaCookie(context);
+                return Results.Redirect(LoginUrl(state.ReturnUrl));
             }
 
             var sessionId = Guid.CreateVersion7().ToString();
-            await sessionManager.AddAsync(CreateSession(user.Id, sessionId, state.ExpiresAt, context), context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString());
-            await SignInAsync(context, user, sessionId, state.RememberMe, state.ExpiresAt);
+            var sessionPolicy = await ResolveLoginPolicyAsync(state.ReturnUrl, authorizationManager, policies);
+            var sessionExpiresAt = GetSessionExpiration(
+                sessionPolicy.SessionMinutes,
+                sessionPolicy.RememberMeDays,
+                state.RememberMe);
+            await sessionManager.AddAsync(CreateSession(user.Id, sessionId, sessionExpiresAt, context), context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString());
+            await SignInAsync(context, user, sessionId, state.RememberMe, sessionExpiresAt);
             DeletePendingMfaCookie(context);
             return Results.Redirect(state.ReturnUrl ?? "/");
         }
@@ -201,6 +239,7 @@ public static class BrowserEndpoints
         IAntiforgery antiforgery,
         ClientManager clientManager,
         ScopeManager scopeManager,
+        AuthorizationPolicyService policies,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
@@ -214,6 +253,7 @@ public static class BrowserEndpoints
         var userName = principal.FindFirst(SysClaimTypes.Name)?.Value ?? "Unknown User";
         var token = antiforgery.GetAndStoreTokens(context).RequestToken ?? string.Empty;
         var scopes = await LoadScopesAsync(form.Scope, scopeManager, loggerFactory.CreateLogger("ApiService.Browser.Consent"), cancellationToken);
+        var allowPermanent = false;
         var clientName = form.ClientId;
         string? description = null;
         try
@@ -223,6 +263,7 @@ public static class BrowserEndpoints
             {
                 clientName = client.DisplayName;
                 description = client.Description;
+                allowPermanent = (await policies.ResolveAsync(client)).AllowPermanentConsent;
             }
         }
         catch (Exception exception)
@@ -230,7 +271,7 @@ public static class BrowserEndpoints
             loggerFactory.CreateLogger("ApiService.Browser.Consent").LogWarning(exception, "Failed to load client {ClientId}", form.ClientId);
         }
 
-        return Html(BrowserHtml.Consent(token, clientName, description, userName, scopes, form, []));
+        return Html(BrowserHtml.Consent(token, clientName, description, userName, scopes, form, allowPermanent, []));
     }
 
     private static async Task<IResult> ConsentPostAsync(
@@ -238,6 +279,7 @@ public static class BrowserEndpoints
         IAntiforgery antiforgery,
         AuthorizationManager authorizationManager,
         ConsentManager consentManager,
+        AuthorizationPolicyService policies,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
@@ -285,7 +327,7 @@ public static class BrowserEndpoints
             }
 
             var sessionId = principal.FindFirst(JwtRegisteredClaimNames.Sid)?.Value;
-            await consentManager.GrantConsentAsync(userId, client.Id, form.Scope, form.RememberConsent, sessionId);
+            await consentManager.GrantConsentAsync(userId, client.Id, form.Scope, form.RememberConsent, sessionId, await policies.ResolveAsync(client));
             return Results.Redirect(BuildAuthorizeUrl(form));
         }
         catch (Exception exception)
@@ -353,10 +395,21 @@ public static class BrowserEndpoints
         }
     }
 
+    private static bool IsDomainLogin(HttpContext context) =>
+        context.Request.Path.Equals("/Account/AdLogin", StringComparison.OrdinalIgnoreCase)
+        || context.Request.Path.Equals("/Account/AdLogin/", StringComparison.OrdinalIgnoreCase);
+
+    private static DateTimeOffset GetSessionExpiration(int sessionMinutes, int rememberMeDays, bool rememberMe)
+    {
+        return rememberMe ? DateTimeOffset.UtcNow.AddDays(rememberMeDays) : DateTimeOffset.UtcNow.AddMinutes(sessionMinutes);
+    }
+
     private static IResult LoginError(HttpContext context, IAntiforgery antiforgery, string? returnUrl, string email, bool rememberMe, IReadOnlyList<string> errors)
     {
         var token = antiforgery.GetAndStoreTokens(context).RequestToken ?? string.Empty;
-        return Html(BrowserHtml.Login(token, returnUrl, TryGetClientName(returnUrl), email, rememberMe, errors), StatusCodes.Status400BadRequest);
+        var directory = context.RequestServices.GetRequiredService<ActiveDirectoryOptions>();
+        return Html(BrowserHtml.Login(token, returnUrl, TryGetClientName(returnUrl), email, rememberMe, errors,
+            directory.Available, IsDomainLogin(context)), StatusCodes.Status400BadRequest);
     }
 
     private static async Task<bool> ValidateAntiforgeryAsync(HttpContext context, IAntiforgery antiforgery)
@@ -441,6 +494,51 @@ public static class BrowserEndpoints
 
         var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(returnUrl[queryIndex..]);
         return query.TryGetValue(OpenIdConnectParameterNames.ClientId, out var clientId) ? clientId.ToString() : null;
+    }
+
+    private static async Task<AuthorizationPolicyDetailDto> ResolveLoginPolicyAsync(
+        string? returnUrl,
+        AuthorizationManager authorizationManager,
+        AuthorizationPolicyService policies)
+    {
+        var client = await TryResolveAuthorizeClientAsync(returnUrl, authorizationManager);
+        return client is null
+            ? await policies.ResolveAsync((Guid?)null)
+            : await policies.ResolveAsync(client);
+    }
+
+    private static async Task<Client?> TryResolveAuthorizeClientAsync(
+        string? returnUrl,
+        AuthorizationManager authorizationManager)
+    {
+        if (returnUrl is null || !returnUrl.StartsWith("/connect/authorize?", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(returnUrl[returnUrl.IndexOf('?')..]);
+        var request = new AuthorizeRequestDto
+        {
+            ClientId = query.GetValueOrDefault(OpenIdConnectParameterNames.ClientId).ToString(),
+            RedirectUri = query.GetValueOrDefault(OpenIdConnectParameterNames.RedirectUri).ToString(),
+            ResponseType = query.GetValueOrDefault(OpenIdConnectParameterNames.ResponseType).ToString(),
+            Scope = query.GetValueOrDefault(OpenIdConnectParameterNames.Scope).ToString(),
+            State = query.GetValueOrDefault(OpenIdConnectParameterNames.State).ToString(),
+            CodeChallenge = query.GetValueOrDefault("code_challenge").ToString(),
+            CodeChallengeMethod = query.GetValueOrDefault("code_challenge_method").ToString(),
+            ResponseMode = query.GetValueOrDefault("response_mode").ToString(),
+            Nonce = query.GetValueOrDefault(OpenIdConnectParameterNames.Nonce).ToString(),
+            Prompt = query.GetValueOrDefault(OpenIdConnectParameterNames.Prompt).ToString(),
+        };
+
+        if (string.IsNullOrWhiteSpace(request.ClientId)
+            || string.IsNullOrWhiteSpace(request.RedirectUri)
+            || string.IsNullOrWhiteSpace(request.ResponseType))
+        {
+            return null;
+        }
+
+        var (isValid, _, client) = await authorizationManager.ValidateAuthorizationRequestAsync(request);
+        return isValid ? client : null;
     }
 
     private static ConsentForm ReadConsentForm(IEnumerable<KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> values, bool rememberConsent)

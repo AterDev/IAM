@@ -2,6 +2,8 @@ using IAMMod.Models.UserDtos;
 using IAMMod.Serialization;
 using Microsoft.AspNetCore.Http;
 using Share.Exceptions;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace IAMMod.Managers;
@@ -24,6 +26,166 @@ public class UserManager(
     private const string SelfServiceProvider = "SelfService";
     private const string PasswordResetTokenName = "PasswordReset";
     private const string ExternalLoginEventCategory = "ExternalAuthentication";
+    public const string ActiveDirectoryLoginProvider = "ActiveDirectory";
+
+    /// <summary>
+    /// Resolves an Active Directory identity and optionally provisions its local account.
+    /// The object GUID is the stable identity key. The username is display and login data only.
+    /// </summary>
+    public async Task<User?> ResolveAdUserAsync(
+        string domainId,
+        string userName,
+        Guid objectGuid,
+        string? email,
+        string? displayName,
+        string? description,
+        bool autoProvision,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedDomainId = domainId.Trim().ToUpperInvariant();
+        var normalizedAdUserName = userName.Trim();
+        var normalizedUserName = normalizedAdUserName.ToUpperInvariant();
+        var effectiveDisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim();
+        var effectiveDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (effectiveDisplayName?.Length > 256 || effectiveDescription?.Length > 4000)
+        {
+            throw new BusinessException("ActiveDirectoryAttributeTooLong", StatusCodes.Status400BadRequest);
+        }
+        if (string.IsNullOrWhiteSpace(normalizedDomainId)
+            || string.IsNullOrWhiteSpace(normalizedAdUserName)
+            || objectGuid == Guid.Empty)
+        {
+            throw new BusinessException("InvalidActiveDirectoryIdentity", StatusCodes.Status400BadRequest);
+        }
+
+        var providerKey = Convert.ToHexString(SHA256.HashData(
+            Encoding.UTF8.GetBytes($"{normalizedDomainId}\0{objectGuid:D}")));
+        var existingLogin = await _dbContext.SetWithoutFilters<UserLogin>("SoftDelete")
+            .Where(q => q.LoginProvider == ActiveDirectoryLoginProvider && q.ProviderKey == providerKey)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (existingLogin is not null)
+        {
+            if (existingLogin.IsDeleted)
+            {
+                throw new BusinessException("ActiveDirectoryIdentityUnavailable", StatusCodes.Status409Conflict);
+            }
+            var boundUser = await _dbContext.Users
+                .Where(q => !q.IsDeleted && q.Id == existingLogin.UserId)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (boundUser is null)
+            {
+                throw new BusinessException("ActiveDirectoryIdentityUnavailable", StatusCodes.Status409Conflict);
+            }
+            if (IsUserLocked(boundUser))
+            {
+                throw new BusinessException("UserLocked", StatusCodes.Status403Forbidden);
+            }
+
+            var effectiveDisplay = effectiveDisplayName ?? boundUser.DisplayName;
+            var effectiveDescriptionValue = effectiveDescription ?? boundUser.Description;
+            var changed = !string.Equals(boundUser.AdDomainId, normalizedDomainId, StringComparison.Ordinal)
+                || !string.Equals(boundUser.AdUserName, normalizedAdUserName, StringComparison.Ordinal)
+                || !string.Equals(boundUser.UserName, normalizedAdUserName, StringComparison.Ordinal)
+                || !string.Equals(boundUser.DisplayName, effectiveDisplay, StringComparison.Ordinal)
+                || !string.Equals(boundUser.Description, effectiveDescriptionValue, StringComparison.Ordinal);
+            if (changed)
+            {
+                var conflictingUser = await _dbSet
+                    .Where(q => !q.IsDeleted && q.NormalizedUserName == normalizedUserName && q.Id != boundUser.Id)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (conflictingUser is not null)
+                {
+                    throw new BusinessException("ActiveDirectoryUserNameExists", StatusCodes.Status409Conflict);
+                }
+                boundUser.AdDomainId = normalizedDomainId;
+                boundUser.AdUserName = normalizedAdUserName;
+                boundUser.UserName = normalizedAdUserName;
+                boundUser.NormalizedUserName = normalizedUserName;
+                boundUser.DisplayName = effectiveDisplay;
+                boundUser.Description = effectiveDescriptionValue;
+                boundUser.UpdatedTime = DateTime.UtcNow;
+                await _dbContext.Users.Where(q => q.Id == boundUser.Id).ExecuteUpdateAsync(update => update
+                    .Set(q => q.AdDomainId, boundUser.AdDomainId)
+                    .Set(q => q.AdUserName, boundUser.AdUserName)
+                    .Set(q => q.UserName, boundUser.UserName)
+                    .Set(q => q.NormalizedUserName, boundUser.NormalizedUserName)
+                    .Set(q => q.DisplayName, boundUser.DisplayName)
+                    .Set(q => q.Description, boundUser.Description)
+                    .Set(q => q.UpdatedTime, boundUser.UpdatedTime));
+            }
+            await WriteExternalAuditAsync(
+                "ActiveDirectoryLoginResolved",
+                boundUser.Id.ToString(),
+                new IamAuditPayload { Provider = ActiveDirectoryLoginProvider, Created = false },
+                null,
+                null);
+            return boundUser;
+        }
+
+        if (!autoProvision)
+        {
+            return null;
+        }
+
+        var existingName = await _dbSet
+            .Where(q => !q.IsDeleted && q.NormalizedUserName == normalizedUserName)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (existingName is not null)
+        {
+            throw new BusinessException("ActiveDirectoryUserNameExists", StatusCodes.Status409Conflict);
+        }
+
+        var normalizedEmail = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToUpperInvariant();
+        if (normalizedEmail is null)
+        {
+            throw new BusinessException("ActiveDirectoryEmailRequired", StatusCodes.Status400BadRequest);
+        }
+        if (await _dbSet.AnyAsync(q => !q.IsDeleted && q.NormalizedEmail == normalizedEmail, cancellationToken))
+        {
+            throw new BusinessException("EmailExists", StatusCodes.Status409Conflict);
+        }
+
+        var user = new User
+        {
+            UserName = normalizedAdUserName,
+            NormalizedUserName = normalizedUserName,
+            AdDomainId = normalizedDomainId,
+            AdUserName = normalizedAdUserName,
+            DisplayName = effectiveDisplayName,
+            Description = effectiveDescription,
+            Email = email!.Trim(),
+            NormalizedEmail = normalizedEmail,
+            EmailConfirmed = true,
+            LockoutEnabled = true,
+            SecurityStamp = Guid.NewGuid().ToString(),
+            ConcurrencyStamp = Guid.NewGuid().ToString(),
+        };
+        var unusablePassword = OAuthService.GenerateTokenReference();
+        var passwordSalt = HashCrypto.BuildSalt();
+        user.PasswordSalt = passwordSalt;
+        user.PasswordHash = HashCrypto.GeneratePwd(unusablePassword, passwordSalt);
+        var login = new UserLogin
+        {
+            LoginProvider = ActiveDirectoryLoginProvider,
+            ProviderKey = providerKey,
+            ProviderDisplayName = normalizedDomainId,
+            User = user,
+        };
+        await ExecuteInTransactionAsync(async () =>
+        {
+            await _dbContext.Users.InsertAsync(user, returning: false);
+            login.UserId = user.Id;
+            await _dbContext.UserLogins.InsertAsync(login, returning: false);
+            return true;
+        });
+        await WriteExternalAuditAsync(
+            "ActiveDirectoryUserProvisioned",
+            user.Id.ToString(),
+            new IamAuditPayload { Provider = ActiveDirectoryLoginProvider, Created = true },
+            null,
+            null);
+        return user;
+    }
 
     /// <summary>
     /// Get paged users
@@ -532,6 +694,10 @@ public class UserManager(
         {
             throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
         }
+        if (entity.AdDomainId is not null)
+        {
+            throw new BusinessException("ActiveDirectoryPasswordManagedExternally", StatusCodes.Status400BadRequest);
+        }
 
         var salt = HashCrypto.BuildSalt();
         entity.PasswordSalt = salt;
@@ -563,6 +729,10 @@ public class UserManager(
         if (entity == null)
         {
             throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
+        }
+        if (entity.AdDomainId is not null)
+        {
+            throw new BusinessException("ActiveDirectoryPasswordManagedExternally", StatusCodes.Status400BadRequest);
         }
 
         if (string.IsNullOrWhiteSpace(entity.PasswordHash)
@@ -612,7 +782,7 @@ public class UserManager(
             userAgent: userAgent
         );
 
-        if (user == null)
+        if (user == null || user.AdDomainId is not null)
         {
             return null;
         }
@@ -674,6 +844,10 @@ public class UserManager(
         if (user == null)
         {
             throw new BusinessException(Localizer.IAM_UserNotFound, StatusCodes.Status404NotFound);
+        }
+        if (user.AdDomainId is not null)
+        {
+            throw new BusinessException("ActiveDirectoryPasswordManagedExternally", StatusCodes.Status400BadRequest);
         }
 
         var entity = await _dbContext.UserTokens
@@ -849,6 +1023,11 @@ public class UserManager(
         }
 
         var user = matchedUsers.SingleOrDefault();
+
+        if (user is not null && user.AdDomainId is not null)
+        {
+            throw new BusinessException(Localizer.IAM_InvalidUserOrPassword, StatusCodes.Status401Unauthorized);
+        }
 
         if (user == null)
         {

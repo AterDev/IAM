@@ -32,4 +32,6 @@ export interface AuthorizeInteractionContextDto {
   userName?: string | null;
   /** Whether a matching valid consent already exists. */
   hasValidConsent: boolean;
+  /** allowPermanentConsent */
+  allowPermanentConsent: boolean;
 }

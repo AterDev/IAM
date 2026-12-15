@@ -17,7 +17,6 @@ import { ScopeItemDto } from 'src/app/services/api/models/iammod/scope-item-dto.
 import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
 import { ClientType } from 'src/app/services/api/models/entity/client-type.model';
 import { ApplicationType } from 'src/app/services/api/models/entity/application-type.model';
-import { ConsentType } from 'src/app/services/api/models/entity/consent-type.model';
 
 @Component({
   selector: 'app-add',
@@ -223,7 +222,8 @@ export class ClientAddComponent implements OnInit {
       description: formValue.description || null,
       type: this.appType.value === ApplicationType.Web || this.appType.value === 'service' ? ClientType.Confidential : ClientType.Public,
       requirePkce: this.appType.value !== 'service',
-      consentType: ConsentType.Explicit,
+      // A new client inherits the global authorization policy.
+      consentType: null,
       applicationType: this.appType.value === 'service' ? ApplicationType.Web : this.appType.value,
       redirectUris: this.redirectUris,
       postLogoutRedirectUris: this.postLogoutRedirectUris,

@@ -52,6 +52,15 @@ public class Client : EntityBase
     /// </summary>
     public ConsentType? ConsentType { get; set; }
 
+    // Null values inherit the global authorization policy.
+    public int? ConsentDays { get; set; }
+    public int? AccessTokenMinutes { get; set; }
+    public int? RefreshTokenDays { get; set; }
+    public int? AuthorizationCodeMinutes { get; set; }
+    public int? SessionMinutes { get; set; }
+    public int? RememberMeDays { get; set; }
+    public bool? AllowPermanentConsent { get; set; }
+
     /// <summary>
     /// Application type (web, native, spa)
     /// </summary>

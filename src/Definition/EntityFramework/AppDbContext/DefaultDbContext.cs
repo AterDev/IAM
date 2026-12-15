@@ -11,9 +11,6 @@ public partial class DefaultDbContext(DbContextOptions<DefaultDbContext> options
     // Common entities
     public DbSet<AuditLog> AuditLogs { get; set; }
     public DbSet<SigningKey> SigningKeys { get; set; }
-    public DbSet<ProxyUsage> ProxyUsages { get; set; }
-    public DbSet<UserEntitlementDefinition> UserEntitlementDefinitions { get; set; }
-    public DbSet<UserEntitlement> UserEntitlements { get; set; }
 
     // Identity entities
     public DbSet<User> Users { get; set; }
@@ -29,6 +26,7 @@ public partial class DefaultDbContext(DbContextOptions<DefaultDbContext> options
 
     // Access entities
     public DbSet<Client> Clients { get; set; }
+    public DbSet<AuthorizationPolicyDefault> AuthorizationPolicyDefaults { get; set; }
     public DbSet<Permission> Permissions { get; set; }
     public DbSet<ClientPermission> ClientPermissions { get; set; }
     public DbSet<ClientSecret> ClientSecrets { get; set; }
@@ -58,28 +56,6 @@ public partial class DefaultDbContext(DbContextOptions<DefaultDbContext> options
             entity.HasIndex(e => e.KeyId).IsUnique();
             entity.HasIndex(e => e.IsActive);
         });
-
-        // ProxyUsage configuration
-        builder.Entity<ProxyUsage>(entity =>
-        {
-            entity.HasIndex(e => e.UserId);
-            entity.HasIndex(e => e.Date);
-        });
-
-        builder.Entity<UserEntitlementDefinition>(entity =>
-        {
-            entity.HasIndex(e => e.EntitlementCode).IsUnique();
-        });
-
-        builder.Entity<UserEntitlement>(entity =>
-        {
-            entity.HasIndex(e => e.UserId);
-            entity.HasIndex(e => e.EntitlementDefinitionId);
-            entity.HasOne(e => e.EntitlementDefinition)
-                .WithMany(e => e.UserEntitlements)
-                .HasForeignKey(e => e.EntitlementDefinitionId)
-                .OnDelete(ReferentialAction.Restrict);
-        });
     }
 
     private void ConfigureIdentityEntities(ModelBuilder builder)
@@ -87,8 +63,11 @@ public partial class DefaultDbContext(DbContextOptions<DefaultDbContext> options
         // User configuration
         builder.Entity<User>(entity =>
         {
+            entity.Property(e => e.DisplayName).HasMaxLength(256);
+            entity.Property(e => e.Description).HasMaxLength(4000);
             entity.HasIndex(e => e.NormalizedUserName);
             entity.HasIndex(e => e.NormalizedEmail).IsUnique();
+            entity.HasIndex(e => e.AdUserName).IsUnique();
         });
 
         // Role configuration

@@ -179,7 +179,7 @@ public class ClientManager(
             Description = dto.Description,
             Type = dto.Type ?? ClientType.Confidential,
             RequirePkce = dto.RequirePkce,
-            ConsentType = dto.ConsentType ?? ConsentType.Explicit,
+            ConsentType = dto.ConsentType,
             ApplicationType = dto.ApplicationType ?? ApplicationType.Web,
             RedirectUris = dto.RedirectUris,
             PostLogoutRedirectUris = dto.PostLogoutRedirectUris,

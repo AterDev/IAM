@@ -45,10 +45,6 @@ export const routes: Routes = [
         path: '',
         loadChildren: () => import('./modules/iam/iam.routes').then(m => m.IAM_ROUTES)
       },
-      {
-        path: '',
-        loadChildren: () => import('./modules/user-center/user-center.routes').then(m => m.USER_CENTER_ROUTES)
-      }
     ],
   },
   

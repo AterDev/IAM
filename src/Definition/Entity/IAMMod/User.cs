@@ -18,6 +18,26 @@ public class User : EntityBase
     public string NormalizedUserName { get; set; }
 
     /// <summary>
+    /// Display name from the identity provider.
+    /// </summary>
+    public string? DisplayName { get; set; }
+
+    /// <summary>
+    /// Description from the identity provider.
+    /// </summary>
+    public string? Description { get; set; }
+
+    /// <summary>
+    /// Normalized DNS name of the Active Directory domain for this account.
+    /// </summary>
+    public string? AdDomainId { get; set; }
+
+    /// <summary>
+    /// Active Directory sAMAccountName for this account.
+    /// </summary>
+    public string? AdUserName { get; set; }
+
+    /// <summary>
     /// Email address
     /// </summary>
     public string Email { get; set; }

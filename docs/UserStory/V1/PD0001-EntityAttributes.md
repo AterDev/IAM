@@ -19,3 +19,5 @@
 ## 待确认项
 
 - 无。剩余构建错误来自工作区已有的 `Perigon.AspNetCore.Toolkit` 包引用调整，与本需求无关。
+
+2026-12-15 已按当前实体和上下文生成单一 Init，列长度和组合索引差异见 [PT0004](../../Development/V1/PT0004-DataInitializationRefactor.md)。

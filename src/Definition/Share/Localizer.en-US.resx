@@ -375,10 +375,4 @@
   <data name="IAM_UserNotFound" xml:space="preserve">
     <value>User not found</value>
   </data>
-  <data name="UserCenter_BadRequest" xml:space="preserve">
-    <value>Bad Request</value>
-  </data>
-  <data name="UserCenter_InvalidEmailOrPassword" xml:space="preserve">
-    <value>Invalid email or password</value>
-  </data>
 </root>

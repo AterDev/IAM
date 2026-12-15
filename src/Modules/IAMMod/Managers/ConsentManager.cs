@@ -1,4 +1,5 @@
 using Entity.IAMMod;
+using IAMMod.Models.AuthorizationPolicyDtos;
 using EntityFramework.AppDbFactory;
 using IAMMod.Serialization;
 using Perigon.PostgreSQL;
@@ -16,7 +17,7 @@ public class ConsentManager(
     public override Task<bool> HasPermissionAsync(Guid id) => Task.FromResult(_userContext.IsAdmin);
 
     /// <summary>Check if user has valid consent for the client and scopes.</summary>
-    public async Task<bool> HasValidConsentAsync(string userId, Guid clientId, string requestedScopes, string? sessionId)
+    public async Task<bool> HasValidConsentAsync(string userId, Guid clientId, string requestedScopes, string? sessionId, AuthorizationPolicyDetailDto policy)
     {
         if (string.IsNullOrWhiteSpace(sessionId))
         {
@@ -34,6 +35,15 @@ public class ConsentManager(
 
         foreach (var authorization in authorizations)
         {
+            if (authorization.Type == AuthorizationTypes.Permanent && !policy.AllowPermanentConsent)
+            {
+                continue;
+            }
+            if (policy.RequireConsent && !string.IsNullOrEmpty(authorization.Properties)
+                && IamJson.DeserializeDictionary(authorization.Properties)?.ContainsKey("automatic") == true)
+            {
+                continue;
+            }
             if (!string.Equals(GetConsentSessionId(authorization), sessionId, StringComparison.Ordinal))
             {
                 continue;
@@ -57,12 +67,19 @@ public class ConsentManager(
     }
 
     /// <summary>Create or update user consent.</summary>
-    public async Task<Authorization> GrantConsentAsync(string userId, Guid clientId, string scopes, bool isPermanent, string? sessionId)
+    public async Task<Authorization> GrantConsentAsync(string userId, Guid clientId, string scopes, bool isPermanent, string? sessionId, AuthorizationPolicyDetailDto policy, bool automatic = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
 
+        isPermanent = isPermanent && policy.AllowPermanentConsent && !automatic;
+        var metadata = new Dictionary<string, string> { ["session_id"] = sessionId };
+        if (automatic)
+        {
+            metadata["automatic"] = "true";
+        }
+        var properties = IamJson.Serialize(metadata);
         var authorizationType = isPermanent ? AuthorizationTypes.Permanent : AuthorizationTypes.AdHoc;
-        var expirationDate = isPermanent ? (DateTimeOffset?)null : DateTimeOffset.UtcNow.AddDays(30);
+        var expirationDate = isPermanent ? (DateTimeOffset?)null : DateTimeOffset.UtcNow.AddDays(policy.ConsentDays);
         var existingAuths = await _dbContext.Authorizations
             .Where(item => item.SubjectId == userId
                 && item.ClientId == clientId
@@ -80,9 +97,11 @@ public class ConsentManager(
                 .Where(item => item.Id == existingAuth.Id && item.Status == AuthorizationStatuses.Valid)
                 .ExecuteUpdateAsync(update => update
                     .Set(item => item.Type, authorizationType)
+                    .Set(item => item.Properties, properties)
                     .Set(item => item.ExpirationDate, expirationDate)
                     .Set(item => item.UpdatedTime, updatedAt));
             existingAuth.Type = authorizationType;
+            existingAuth.Properties = properties;
             existingAuth.ExpirationDate = expirationDate;
             existingAuth.UpdatedTime = updatedAt;
             return existingAuth;
@@ -95,7 +114,7 @@ public class ConsentManager(
             Type = authorizationType,
             Status = AuthorizationStatuses.Valid,
             Scopes = scopes,
-            Properties = IamJson.Serialize(new Dictionary<string, string> { ["session_id"] = sessionId }),
+            Properties = properties,
             CreationDate = DateTimeOffset.UtcNow,
             ExpirationDate = expirationDate,
         };

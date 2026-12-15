@@ -8,7 +8,7 @@ Perigon 工具用于受支持的脚手架或生成任务，不代替 `dotnet bui
 
 ## IAM 项目边界
 
-当前仓库没有受 Git 跟踪的 `.config/perigon.config.toml`，不要依赖它判断项目类型或生成能力。业务代码位于 `src/Modules/IAMMod` 与 `src/Modules/UserCenterMod`，HTTP Endpoint 位于 `src/Services/ApiService/Endpoints`。新代码遵循 `perigon` 与 `minimal-api-aot-generation` skills。
+当前仓库没有受 Git 跟踪的 `.config/perigon.config.toml`，不要依赖它判断项目类型或生成能力。业务代码位于 `src/Modules/IAMMod`，HTTP Endpoint 位于 `src/Services/ApiService/Endpoints`。新代码遵循 `perigon` 与 `minimal-api-aot-generation` skills。
 
 使用任何生成能力前：
 

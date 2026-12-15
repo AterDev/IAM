@@ -63,7 +63,7 @@ if (locales.length === 0) {
 }
 
 for (const moduleName of modules) {
-  checkFiles(path.join(modulesDir, moduleName), moduleName === 'user-center' ? 'userCenter' : moduleName);
+  checkFiles(path.join(modulesDir, moduleName), moduleName);
 }
 
 const menus = JSON.parse(fs.readFileSync(path.join(root, 'src/assets/menus.json'), 'utf8'));

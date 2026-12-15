@@ -7,6 +7,8 @@ public class UserItemDto
 {
     public Guid Id { get; set; }
     public string UserName { get; set; } = string.Empty;
+    public string? DisplayName { get; set; }
+    public string? Description { get; set; }
     public string? Email { get; set; }
     public string? PhoneNumber { get; set; }
     public bool LockoutEnabled { get; set; }
@@ -20,6 +22,8 @@ public class UserItemDto
     {
         Id = user.Id,
         UserName = user.UserName,
+        DisplayName = user.DisplayName,
+        Description = user.Description,
         Email = user.Email,
         PhoneNumber = user.PhoneNumber,
         LockoutEnabled = user.LockoutEnabled,

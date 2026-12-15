@@ -5,7 +5,7 @@ description: IAM 仓库的 Perigon 开发入口。用于 Minimal API Endpoint、
 
 # Perigon
 
-当前仓库是基于 ASP.NET Core Minimal API、Perigon.PostgreSQL 和 Native AOT 的 IAM 项目。业务代码位于 `src/Modules/IAMMod` 与 `src/Modules/UserCenterMod`，HTTP Endpoint 位于 `src/Services/ApiService/Endpoints`。以当前仓库代码、配置和工具实时帮助为准；不要套用其他 Perigon 模板的 Controller、后台服务或多数据库约定。
+当前仓库是基于 ASP.NET Core Minimal API、Perigon.PostgreSQL 和 Native AOT 的 IAM 项目。业务代码位于 `src/Modules/IAMMod`，HTTP Endpoint 位于 `src/Services/ApiService/Endpoints`。以当前仓库代码、配置和工具实时帮助为准；不要套用其他 Perigon 模板的 Controller、后台服务或多数据库约定。
 
 ## 核心原则
 
@@ -17,7 +17,7 @@ description: IAM 仓库的 Perigon 开发入口。用于 Minimal API Endpoint、
 
 ## 当前项目边界
 
-- 业务逻辑和 DTO 位于 `src/Modules/IAMMod` 与 `src/Modules/UserCenterMod`；ApiService 的 `Endpoints` 负责 HTTP 接口。
+- 业务逻辑和 DTO 位于 `src/Modules/IAMMod`；ApiService 的 `Endpoints` 负责 HTTP 接口。
 - Entity Framework migrations 位于 `src/Definition/EntityFramework/Migrations`；ApiService 启动时由 `DatabaseInitializationWorker` 执行迁移，再调用模块初始化入口。
 - Endpoint group 继承 `RestEndpointBase` 并声明静态 `MapEndpoints`；Manager、模块初始化委托与 Endpoint 注册由源码生成器连接。
 - 不要假设其他 Perigon 模板的 Controller、多数据库或宿主边界适用于当前 IAM 项目。

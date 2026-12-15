@@ -8,6 +8,9 @@ internal static class BrowserHtml
     private const string Style = """
         :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
         * { box-sizing: border-box; }
+        .providers { display: grid; gap: 10px; margin-top: 20px; }
+        .providers a { text-align: center; padding: 10px; border: 1px solid #c7d0df; border-radius: 10px; text-decoration: none; }
+        * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: linear-gradient(135deg, #eef2ff, #e0f2fe); color: #172033; }
         main { width: min(100%, 480px); padding: 32px; border-radius: 18px; background: #fff; box-shadow: 0 18px 60px #17203324; }
         h1 { margin: 0 0 8px; font-size: 28px; } h2 { margin: 24px 0 12px; font-size: 18px; }
@@ -23,8 +26,18 @@ internal static class BrowserHtml
         a { color: #315bdc; }
         """;
 
-    internal static string Login(string token, string? returnUrl, string? clientName, string email, bool rememberMe, IReadOnlyList<string> errors)
+    internal static string Login(string token, string? returnUrl, string? clientName, string email, bool rememberMe,
+        IReadOnlyList<string> errors, bool adEnabled, bool domain)
     {
+        var action = domain ? "/Account/AdLogin" : "/Account/Login";
+        var userLabel = domain ? "域用户名（不含域前缀）" : "用户名或邮箱";
+        var submit = domain ? "域账号登录" : "登录";
+        var path = "/Account/Login?returnUrl=" + Uri.EscapeDataString(returnUrl ?? string.Empty);
+        var choices = adEnabled && !domain ? $"""
+            <nav class="providers" aria-label="域账号登录">
+              <a href="{Encode(path)}&amp;ad=true">域账号登录</a>
+            </nav>
+            """ : domain ? $"<p><a href=\"{Encode(path)}\">返回登录方式选择</a></p>" : string.Empty;
         var errorHtml = Errors(errors);
         var clientHtml = string.IsNullOrWhiteSpace(clientName)
             ? string.Empty
@@ -35,13 +48,14 @@ internal static class BrowserHtml
             <main>
               <h1>🔐 IAM</h1><p>身份与访问管理系统</p>
               {clientHtml}{errorHtml}
-              <form method="post" action="/Account/Login">
+              <form method="post" action="{action}">
                 {Hidden("__RequestVerificationToken", token)}{returnField}
-                <label for="email">用户名或邮箱</label><input id="email" name="email" type="text" value="{Encode(email)}" placeholder="请输入用户名或邮箱" autocomplete="username" autofocus required />
+                <label for="email">{userLabel}</label><input id="email" name="email" type="text" value="{Encode(email)}" placeholder="{(domain ? "例如 alice" : "请输入用户名或邮箱")}" autocomplete="username" autofocus required />
                 <label for="password">密码</label><input id="password" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required />
                 <label class="check"><input name="rememberMe" type="checkbox" value="true"{checkedAttribute} /> 记住我</label>
-                <button type="submit">登录</button>
+                <button type="submit">{submit}</button>
               </form>
+              {choices}
             </main>
             """);
     }
@@ -63,7 +77,7 @@ internal static class BrowserHtml
             """);
     }
 
-    internal static string Consent(string token, string clientName, string? clientDescription, string userName, IReadOnlyList<ScopeViewModel> scopes, ConsentForm form, IReadOnlyList<string> errors)
+    internal static string Consent(string token, string clientName, string? clientDescription, string userName, IReadOnlyList<ScopeViewModel> scopes, ConsentForm form, bool allowPermanent, IReadOnlyList<string> errors)
     {
         var scopeHtml = new StringBuilder();
         foreach (var scope in scopes)
@@ -72,7 +86,9 @@ internal static class BrowserHtml
             scopeHtml.Append($"<div class=\"scope\"><span>✓</span><div><strong>{Encode(scope.DisplayName)}{required}</strong><span class=\"muted\">{Encode(scope.Description)}</span></div></div>");
         }
 
-        var remember = form.RememberConsent ? " checked" : string.Empty;
+        var remember = allowPermanent
+            ? """<label class="check"><input name="rememberConsent" type="checkbox" value="true" /> 在当前登录会话中记住此授权</label>"""
+            : string.Empty;
         return Layout("授权确认", $"""
             <main>
               <h1>授权确认</h1><p>请审查并确认授权。</p>
@@ -81,7 +97,7 @@ internal static class BrowserHtml
               <h2>该应用请求以下权限</h2>{scopeHtml}{Errors(errors)}
               <form method="post" action="/Account/Consent">
                 {Hidden("__RequestVerificationToken", token)}{form.HiddenFields()}
-                <label class="check"><input name="rememberConsent" type="checkbox" value="true"{remember} /> 记住我的选择，不再询问</label>
+                {remember}
                 <div class="actions"><button type="submit" name="action" value="allow">允许访问</button><button class="secondary" type="submit" name="action" value="deny">拒绝</button></div>
               </form>
             </main>

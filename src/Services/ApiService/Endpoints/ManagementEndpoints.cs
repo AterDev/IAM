@@ -10,8 +10,6 @@ using IAMMod.Models.RoleDtos;
 using IAMMod.Models.ScopeDtos;
 using IAMMod.Models.UserDtos;
 using Microsoft.AspNetCore.Mvc;
-using UserCenterMod.Managers;
-using UserCenterMod.Models;
 
 namespace ApiService.Endpoints;
 
@@ -252,32 +250,4 @@ public sealed class UsersEndpoints : RestEndpointBase
     private static async Task<ApiResult<bool>> Delete(Guid id, bool hardDelete, UserManager manager) => await manager.DeleteAsync(id, !hardDelete) ? TypedResults.NoContent() : Problem("Failed to delete user", StatusCodes.Status400BadRequest);
     private static async Task<ApiResult<bool>> ChangePassword(Guid id, [FromBody] string newPassword, UserManager manager) => string.IsNullOrWhiteSpace(newPassword) ? BadRequest("Password cannot be empty") : await manager.ChangePasswordAsync(id, newPassword) ? TypedResults.NoContent() : Problem("Failed to change password", StatusCodes.Status400BadRequest);
     private static async Task<ApiResult<bool>> AssignRoles(Guid id, List<Guid> roleIds, UserManager manager, HttpContext context) => await manager.AssignRolesAsync(id, roleIds, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()) ? TypedResults.NoContent() : Problem("Failed to assign roles to user", StatusCodes.Status400BadRequest);
-}
-
-public sealed class UserEntitlementDefinitionEndpoints : RestEndpointBase
-{
-    public static void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-        var group = MapGroup(endpoints, "/api/UserEntitlementDefinitions", "UserEntitlementDefinitions", WebConst.AdminUser);
-        group.MapPost("/filter", GetPage).WithName("UserEntitlementDefinitions_GetPage"); group.MapGet("/{id:guid}", GetDetail).WithName("UserEntitlementDefinitions_GetDetail"); group.MapPost("", Create).WithName("UserEntitlementDefinitions_Create"); group.MapPut("/{id:guid}", Update).WithName("UserEntitlementDefinitions_Update"); group.MapDelete("/{id:guid}", Delete).WithName("UserEntitlementDefinitions_Delete");
-    }
-    private static Task<PageList<UserEntitlementDefinitionItemDto>> GetPage(UserEntitlementDefinitionFilterDto filter, UserEntitlementDefinitionManager manager, CancellationToken ct) => manager.GetPageAsync(filter, ct);
-    private static async Task<ApiResult<UserEntitlementDefinitionItemDto>> GetDetail(Guid id, UserEntitlementDefinitionManager manager, CancellationToken ct) => (await manager.GetDetailAsync(id, ct)) is { } x ? x : NotFound("NotFound");
-    private static async Task<ApiResult<UserEntitlementDefinitionItemDto>> Create(UserEntitlementDefinitionUpsertDto dto, UserEntitlementDefinitionManager manager, CancellationToken ct) { var x = await manager.AddAsync(dto, ct); return TypedResults.Created($"/api/UserEntitlementDefinitions/{x.Id}", x); }
-    private static Task<UserEntitlementDefinitionItemDto> Update(Guid id, UserEntitlementDefinitionUpsertDto dto, UserEntitlementDefinitionManager manager, CancellationToken ct) => manager.UpdateAsync(id, dto, ct);
-    private static async Task<ApiResult<bool>> Delete(Guid id, UserEntitlementDefinitionManager manager, CancellationToken ct) { await manager.DeleteAsync(id, ct); return TypedResults.NoContent(); }
-}
-
-public sealed class UserEntitlementsEndpoints : RestEndpointBase
-{
-    public static void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-        var group = MapGroup(endpoints, "/api/UserEntitlements", "UserEntitlements", WebConst.AdminUser);
-        group.MapPost("/filter", GetPage).WithName("UserEntitlements_GetPage"); group.MapGet("/{id:guid}", GetDetail).WithName("UserEntitlements_GetDetail"); group.MapPost("/users/{userId:guid}", Create).WithName("UserEntitlements_Create"); group.MapPut("/{id:guid}", Update).WithName("UserEntitlements_Update"); group.MapDelete("/{id:guid}", Delete).WithName("UserEntitlements_Delete");
-    }
-    private static Task<PageList<UserEntitlementDetailDto>> GetPage(UserEntitlementFilterDto filter, UserEntitlementManager manager, CancellationToken ct) => manager.GetPageAsync(filter, ct);
-    private static async Task<ApiResult<UserEntitlementDetailDto>> GetDetail(Guid id, UserEntitlementManager manager, CancellationToken ct) => (await manager.GetDetailAsync(id, ct)) is { } x ? x : NotFound("NotFound");
-    private static async Task<ApiResult<UserEntitlementDetailDto>> Create(Guid userId, UserEntitlementAddDto dto, UserEntitlementManager manager, CancellationToken ct) { var x = await manager.AddAsync(userId, dto, ct); return TypedResults.Created($"/api/UserEntitlements/{x.Id}", x); }
-    private static Task<UserEntitlementDetailDto> Update(Guid id, UserEntitlementUpdateDto dto, UserEntitlementManager manager, CancellationToken ct) => manager.UpdateAsync(id, dto, ct);
-    private static async Task<ApiResult<bool>> Delete(Guid id, UserEntitlementManager manager, CancellationToken ct) { await manager.DeleteAsync(id, ct); return TypedResults.NoContent(); }
 }

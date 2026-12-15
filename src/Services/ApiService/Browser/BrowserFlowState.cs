@@ -11,7 +11,8 @@ internal sealed record PendingMfaState(
     string UserName,
     bool RememberMe,
     string? ReturnUrl,
-    DateTimeOffset ExpiresAt);
+    DateTimeOffset ExpiresAt,
+    bool IsDomainLogin = false);
 
 public sealed class BrowserFlowState(
     IDataProtectionProvider dataProtectionProvider,

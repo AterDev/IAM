@@ -25,7 +25,6 @@
 		<PackageReference Include="Perigon.AspNetCore.SourceGeneration" PrivateAssets="all" />
         <ProjectReference Include="..\..\Definition\ServiceDefaults\ServiceDefaults.csproj" />
         <ProjectReference Include="..\..\Modules\IAMMod\IAMMod.csproj" />
-        <ProjectReference Include="..\..\Modules\UserCenterMod\UserCenterMod.csproj" />
     </ItemGroup>
 	<ItemGroup>
 	</ItemGroup>

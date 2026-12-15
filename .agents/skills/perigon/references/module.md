@@ -1,6 +1,6 @@
 # IAM 业务模块边界
 
-当前后端业务按模块放在 `src/Modules/IAMMod` 与 `src/Modules/UserCenterMod`。模块内通常包含 Managers、Models、Services 和根目录的 InitModule.cs；模块项目由 ApiService 引用。
+当前后端业务按模块放在 `src/Modules/IAMMod`。模块内通常包含 Managers、Models、Services 和根目录的 InitModule.cs；模块项目由 ApiService 引用。
 
 - Endpoint group 位于 `src/Services/ApiService/Endpoints`，只处理 HTTP 路由、绑定、授权、验证和结果。
 - 业务流程与数据访问放在对应模块 Managers；模块专属 DTO 放在 Models/{Entity}Dtos，每个类型单独一个文件。

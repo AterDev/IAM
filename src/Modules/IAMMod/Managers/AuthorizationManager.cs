@@ -11,9 +11,11 @@ namespace IAMMod.Managers;
 public class AuthorizationManager(
     AppDbFactory dbContextFactory,
     IUserContext userContext,
-    ILogger<AuthorizationManager> logger
+    ILogger<AuthorizationManager> logger,
+    AuthorizationPolicyService policies
 ) : ManagerBase<DefaultDbContext, Authorization>(dbContextFactory, userContext, logger)
 {
+    private readonly AuthorizationPolicyService _policies = policies;
     public override Task<bool> HasPermissionAsync(Guid id) => Task.FromResult(_userContext.IsAdmin);
 
     /// <summary>Validate authorization request.</summary>
@@ -93,7 +95,7 @@ public class AuthorizationManager(
     /// <summary>Create an authorization code and its one-time token atomically.</summary>
     public async Task<string> CreateAuthorizationCodeAsync(
         string subjectId,
-        Guid clientId,
+        Client client,
         string redirectUri,
         string? scope,
         string? codeChallenge,
@@ -103,11 +105,13 @@ public class AuthorizationManager(
     {
         var code = OAuthService.GenerateAuthorizationCode();
         var now = DateTimeOffset.UtcNow;
-        var expiration = now.AddMinutes(10);
+
+        var policy = await _policies.ResolveAsync(client);
+        var expiration = now.AddMinutes(policy.AuthorizationCodeMinutes);
         var authorization = new Authorization
         {
             SubjectId = subjectId,
-            ClientId = clientId,
+            ClientId = client.Id,
             Type = AuthorizationTypes.Code,
             Status = AuthorizationStatuses.Valid,
             Scopes = scope,

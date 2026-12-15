@@ -31,6 +31,13 @@ public static class InitModule
         // 串行化首次初始化；任一环节失败时签名密钥一并回滚。
         await context.SqlCommand($"SELECT pg_advisory_xact_lock(hashtextextended({"iam-seed-v1"}, 0))")
             .ExecuteAsync(cancellationToken);
+        var defaultsId = AuthorizationPolicyService.DefaultsId;
+        if (!await context.AuthorizationPolicyDefaults.Where(x => x.Id == defaultsId).AnyAsync(cancellationToken))
+        {
+            await context.AuthorizationPolicyDefaults.InsertAsync(
+                new AuthorizationPolicyDefault { Id = defaultsId }, returning: false, cancellationToken: cancellationToken);
+        }
+
         var now = DateTimeOffset.UtcNow;
         var hasActiveKey = await context.SigningKeys
             .Where(k => k.IsActive && k.ActivationDate <= now && (k.ExpirationDate == null || k.ExpirationDate > now))

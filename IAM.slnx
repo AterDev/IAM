@@ -25,7 +25,6 @@
   </Folder>
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/IAMMod/IAMMod.csproj" />
-    <Project Path="src/Modules/UserCenterMod/UserCenterMod.csproj" />
   </Folder>
   <Folder Name="/src/Perigon/">
     <Project Path="src/Perigon/Perigon.AspNetCore.Toolkit/Perigon.AspNetCore.Toolkit.csproj" />

@@ -33,6 +33,11 @@ public static class ModuleExtensions
     [Description("注册 IAMMod 模块服务，包括密钥管理与 OAuth 核心逻辑")]
     public static IHostApplicationBuilder AddIAMMod(this IHostApplicationBuilder builder)
     {
+        var directory = new ActiveDirectoryOptions();
+        builder.Configuration.GetSection("Authentication:ActiveDirectory").Bind(directory);
+        builder.Services.AddSingleton(directory);
+        builder.Services.AddScoped<ActiveDirectoryService>();
+        builder.Services.AddScoped<AuthorizationPolicyService>();
         builder.Services.AddScoped<OAuthService>();
         builder.Services.AddHttpClient(nameof(BackChannelLogoutService), client => client.Timeout = TimeSpan.FromSeconds(5))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
@@ -80,6 +85,9 @@ public static class ModuleExtensions
         builder.Services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("AdLogin", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
             options.AddPolicy(WebConst.TokenEndpoint, context =>
             {
                 var remoteIpAddress = context.Connection.RemoteIpAddress;

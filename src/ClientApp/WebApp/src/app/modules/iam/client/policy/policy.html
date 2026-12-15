@@ -1,0 +1,149 @@
+<h2 mat-dialog-title>
+  {{ (isClientPolicy ? i18n.iam.client.authorizationPolicy : i18n.iam.client.authorizationPolicyDefaults) | translate }}
+</h2>
+
+<mat-dialog-content>
+  @if (isLoading()) {
+  <div class="d-flex align-items-center justify-content-center py-5">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+  } @else {
+  <p class="small secondary mb-3">
+    {{ (isClientPolicy ? i18n.iam.client.authorizationPolicyHint : i18n.iam.client.authorizationPolicyDefaultsHint) | translate }}
+  </p>
+  <form [formGroup]="policyForm" class="row g-2">
+    <div class="col-md-6">
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>{{ i18n.iam.client.consentDays | translate }}</mat-label>
+        <input matInput type="number" step="1" formControlName="consentDays" min="1" max="3650">
+        @if (isClientPolicy && defaults(); as global) {
+        <mat-hint>{{ i18n.iam.client.authorizationPolicyDefaults | translate }} · {{ global.consentDays }}</mat-hint>
+        }
+        @if (policyForm.get('consentDays')?.touched && policyForm.get('consentDays')?.invalid) {
+        <mat-error>{{ getErrorMessage('consentDays') }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <div class="col-md-6">
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>{{ i18n.iam.client.accessTokenMinutes | translate }}</mat-label>
+        <input matInput type="number" step="1" formControlName="accessTokenMinutes" min="1" max="1440">
+        @if (isClientPolicy && defaults(); as global) {
+        <mat-hint>{{ i18n.iam.client.authorizationPolicyDefaults | translate }} · {{ global.accessTokenMinutes }}</mat-hint>
+        }
+        @if (policyForm.get('accessTokenMinutes')?.touched && policyForm.get('accessTokenMinutes')?.invalid) {
+        <mat-error>{{ getErrorMessage('accessTokenMinutes') }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <div class="col-md-6">
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>{{ i18n.iam.client.refreshTokenDays | translate }}</mat-label>
+        <input matInput type="number" step="1" formControlName="refreshTokenDays" min="1" max="365">
+        @if (isClientPolicy && defaults(); as global) {
+        <mat-hint>{{ i18n.iam.client.authorizationPolicyDefaults | translate }} · {{ global.refreshTokenDays }}</mat-hint>
+        }
+        @if (policyForm.get('refreshTokenDays')?.touched && policyForm.get('refreshTokenDays')?.invalid) {
+        <mat-error>{{ getErrorMessage('refreshTokenDays') }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <div class="col-md-6">
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>{{ i18n.iam.client.authorizationCodeMinutes | translate }}</mat-label>
+        <input matInput type="number" step="1" formControlName="authorizationCodeMinutes" min="1" max="10">
+        @if (isClientPolicy && defaults(); as global) {
+        <mat-hint>{{ i18n.iam.client.authorizationPolicyDefaults | translate }} · {{ global.authorizationCodeMinutes }}</mat-hint>
+        }
+        @if (policyForm.get('authorizationCodeMinutes')?.touched && policyForm.get('authorizationCodeMinutes')?.invalid) {
+        <mat-error>{{ getErrorMessage('authorizationCodeMinutes') }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <div class="col-md-6">
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>{{ i18n.iam.client.sessionMinutes | translate }}</mat-label>
+        <input matInput type="number" step="1" formControlName="sessionMinutes" min="1" max="1440">
+        @if (isClientPolicy && defaults(); as global) {
+        <mat-hint>{{ i18n.iam.client.authorizationPolicyDefaults | translate }} · {{ global.sessionMinutes }}</mat-hint>
+        }
+        @if (policyForm.get('sessionMinutes')?.touched && policyForm.get('sessionMinutes')?.invalid) {
+        <mat-error>{{ getErrorMessage('sessionMinutes') }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <div class="col-md-6">
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>{{ i18n.iam.client.rememberMeDays | translate }}</mat-label>
+        <input matInput type="number" step="1" formControlName="rememberMeDays" min="1" max="365">
+        @if (isClientPolicy && defaults(); as global) {
+        <mat-hint>{{ i18n.iam.client.authorizationPolicyDefaults | translate }} · {{ global.rememberMeDays }}</mat-hint>
+        }
+        @if (policyForm.get('rememberMeDays')?.touched && policyForm.get('rememberMeDays')?.invalid) {
+        <mat-error>{{ getErrorMessage('rememberMeDays') }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <div class="col-md-6">
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>{{ i18n.iam.client.requireConsent | translate }}</mat-label>
+        <mat-select formControlName="requireConsent" [canSelectNullableOptions]="true">
+          @if (isClientPolicy) {
+          <mat-option [value]="null">{{ i18n.iam.client.inheritDefault | translate }}</mat-option>
+          }
+          <mat-option [value]="true">{{ i18n.iam.client.enabled | translate }}</mat-option>
+          <mat-option [value]="false">{{ i18n.iam.client.disabled | translate }}</mat-option>
+        </mat-select>
+        @if (isClientPolicy && defaults(); as global) {
+        <mat-hint>{{ i18n.iam.client.authorizationPolicyDefaults | translate }} · {{ (global.requireConsent ? i18n.iam.client.enabled : i18n.iam.client.disabled) | translate }}</mat-hint>
+        }
+        @if (policyForm.get('requireConsent')?.touched && policyForm.get('requireConsent')?.invalid) {
+        <mat-error>{{ getErrorMessage('requireConsent') }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <div class="col-md-6">
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>{{ i18n.iam.client.allowPermanentConsent | translate }}</mat-label>
+        <mat-select formControlName="allowPermanentConsent" [canSelectNullableOptions]="true">
+          @if (isClientPolicy) {
+          <mat-option [value]="null">{{ i18n.iam.client.inheritDefault | translate }}</mat-option>
+          }
+          <mat-option [value]="true">{{ i18n.iam.client.enabled | translate }}</mat-option>
+          <mat-option [value]="false">{{ i18n.iam.client.disabled | translate }}</mat-option>
+        </mat-select>
+        @if (isClientPolicy && defaults(); as global) {
+        <mat-hint>{{ i18n.iam.client.authorizationPolicyDefaults | translate }} · {{ (global.allowPermanentConsent ? i18n.iam.client.enabled : i18n.iam.client.disabled) | translate }}</mat-hint>
+        }
+        @if (policyForm.get('allowPermanentConsent')?.touched && policyForm.get('allowPermanentConsent')?.invalid) {
+        <mat-error>{{ getErrorMessage('allowPermanentConsent') }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+  </form>
+
+  @if (effectivePolicy()) {
+  <div class="border-top pt-2 mt-2 small secondary">
+    <div class="fw-500 mb-1">{{ i18n.iam.client.policyEffective | translate }}</div>
+    <div class="row g-1">
+      <div class="col-md-6">{{ i18n.iam.client.consentDays | translate }}: {{ effectivePolicy()!.consentDays }}</div>
+      <div class="col-md-6">{{ i18n.iam.client.accessTokenMinutes | translate }}: {{ effectivePolicy()!.accessTokenMinutes }}</div>
+      <div class="col-md-6">{{ i18n.iam.client.refreshTokenDays | translate }}: {{ effectivePolicy()!.refreshTokenDays }}</div>
+      <div class="col-md-6">{{ i18n.iam.client.authorizationCodeMinutes | translate }}: {{ effectivePolicy()!.authorizationCodeMinutes }}</div>
+      <div class="col-md-6">{{ i18n.iam.client.sessionMinutes | translate }}: {{ effectivePolicy()!.sessionMinutes }}</div>
+      <div class="col-md-6">{{ i18n.iam.client.rememberMeDays | translate }}: {{ effectivePolicy()!.rememberMeDays }}</div>
+      <div class="col-md-6">{{ i18n.iam.client.requireConsent | translate }}: {{ (effectivePolicy()!.requireConsent ? i18n.iam.client.enabled : i18n.iam.client.disabled) | translate }}</div>
+      <div class="col-md-6">{{ i18n.iam.client.allowPermanentConsent | translate }}: {{ (effectivePolicy()!.allowPermanentConsent ? i18n.iam.client.enabled : i18n.iam.client.disabled) | translate }}</div>
+    </div>
+  </div>
+  }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="gap-2">
+  <button mat-button (click)="onCancel()" [disabled]="isSubmitting()">{{ i18n.iam.common.cancel | translate }}</button>
+  <button mat-raised-button (click)="onSubmit()" [disabled]="isLoading() || loadFailed() || isSubmitting() || policyForm?.invalid">
+    @if (isSubmitting()) { <mat-spinner diameter="20"></mat-spinner> }
+    @if (!isSubmitting()) { <span>{{ i18n.iam.common.save | translate }}</span> }
+  </button>
+</mat-dialog-actions>

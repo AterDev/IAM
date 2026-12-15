@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, ChangeDetectionStrategy, signal, DestroyRef } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, signal, DestroyRef, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -45,6 +45,7 @@ export class Authorize implements OnInit {
   username = signal('');
   rememberConsent = signal(false);
   interaction = signal<AuthorizeInteractionContext | null>(null);
+  allowPermanentConsent = computed(() => this.interaction()?.allowPermanentConsent ?? true);
 
   // OAuth parameters from query string
   private authParams = signal<Record<string, string>>({});
@@ -89,6 +90,9 @@ export class Authorize implements OnInit {
           this.clientDescription.set(interaction.clientDescription || '');
           this.scopes.set(interaction.requestedScopes);
           this.username.set(interaction.userName || this.username());
+          if (!interaction.allowPermanentConsent) {
+            this.rememberConsent.set(false);
+          }
         },
         error: (error: HttpErrorResponse) => {
           this.isLoading.set(false);
@@ -117,7 +121,7 @@ export class Authorize implements OnInit {
   }
 
   toggleRememberConsent(checked: boolean): void {
-    this.rememberConsent.set(checked);
+    this.rememberConsent.set(this.allowPermanentConsent() && checked);
   }
 
   private submitDecision(approve: boolean): void {
@@ -140,7 +144,7 @@ export class Authorize implements OnInit {
       codeChallengeMethod: interaction.codeChallengeMethod,
       responseMode: interaction.responseMode,
       approve,
-      rememberConsent: this.rememberConsent()
+      rememberConsent: this.allowPermanentConsent() && this.rememberConsent()
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

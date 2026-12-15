@@ -1,6 +1,5 @@
 global using Entity;
 global using Entity.IAMMod;
-global using Entity.UserCenterMod;
 global using Perigon.PostgreSQL;
 global using Perigon.PostgreSQL.Options;
 global using Perigon.PostgreSQL.Metadata;

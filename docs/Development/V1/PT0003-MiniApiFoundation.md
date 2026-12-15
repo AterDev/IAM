@@ -22,6 +22,13 @@
 
 - 2026-12-01：同步 MiniApi OpenAPI 类型名和 operationId 规则，更新 S3 与 MiniExcel 版本并为 31 个业务资源键增加模块前缀。dotnet build IAM.slnx 通过。前端模块与运行时验证独立记录。
 
-- IAM 与 UserCenter 页面拆分到独立懒加载模块，保留现有 URL。共享组件位于 modules/share。pnpm build、双语键集合检查和后端格式检查通过。未执行数据库集成或 Native AOT 发布。
+- 管理后台页面拆分到独立懒加载模块，保留现有 URL。共享组件位于 modules/share。pnpm build、双语键集合检查和后端格式检查通过。未执行数据库集成或 Native AOT 发布。
 
 - 前端模块翻译边界、菜单键及中英文键一致性检查通过。
+
+## 2026-12-15 模块收敛
+
+- [x] SC-001 移除附属项目、实体、DTO、端点、序列化和缓存注册，以及管理端菜单、权限种子、服务和翻译。当前单一 Init 基线只创建保留的业务表。
+- 旧的增量升级和归档逻辑已随迁移重建移除。旧库不能直接套用当前 Init。
+- ApiService 的 dotnet build 和 linux-x64 Native AOT 发布、启动通过，HybridCache 仍有裁剪和 AOT 告警。原生产物 OpenAPI 88 条路径，无旧契约，旧路径 GET 404、POST 405，行为与未知路径一致。IAM 用户筛选仍要求身份认证。
+- WebApp 的 node scripts/check-module-i18n.js、pnpm build 和 Jest 9 套 25 项通过。

@@ -74,4 +74,5 @@ public class AuthorizeInteractionContextDto
     /// Whether a matching valid consent already exists.
     /// </summary>
     public bool HasValidConsent { get; set; }
+    public bool AllowPermanentConsent { get; set; }
 }

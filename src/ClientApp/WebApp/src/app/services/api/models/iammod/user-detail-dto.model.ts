@@ -6,6 +6,10 @@ export interface UserDetailDto {
   id: string;
   /** userName */
   userName: string;
+  /** displayName */
+  displayName?: string | null;
+  /** description */
+  description?: string | null;
   /** email */
   email?: string | null;
   /** emailConfirmed */
