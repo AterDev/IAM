@@ -24,10 +24,10 @@ public sealed class AuditTrailEndpoints : RestEndpointBase
 
     private static Task<PageList<AuditLogItemDto>> GetPage(AuditLogFilterDto filter, AuditLogManager manager) => manager.GetPageAsync(filter);
 
-    private static async Task<ApiResult<AuditLogDetailDto>> GetDetail(Guid id, AuditLogManager manager)
+    private static async Task<ApiResult<AuditLogDetailDto>> GetDetail(Guid id, AuditLogManager manager, Localizer localizer)
     {
         var result = await manager.GetDetailAsync(id);
-        return result is null ? NotFound("Audit log not found") : result;
+        return result is null ? NotFound(localizer.Get(Localizer.IAM_ApiAuditLogNotFound)) : result;
     }
 }
 
@@ -59,24 +59,24 @@ public sealed class AuthorizationEndpoints : RestEndpointBase
         }).ToList();
     }
 
-    private static async Task<ApiResult<ApiMessageDto>> Revoke(Guid id, HttpContext context, ConsentManager manager)
+    private static async Task<ApiResult<ApiMessageDto>> Revoke(Guid id, HttpContext context, ConsentManager manager, Localizer localizer)
     {
-        if (id == Guid.Empty) return BadRequest("Invalid authorization ID");
+        if (id == Guid.Empty) return BadRequest(localizer.Get(Localizer.IAM_ApiInvalidAuthorizationId));
         var userId = UserId(context);
         if (string.IsNullOrWhiteSpace(userId)) return TypedResults.Unauthorized();
         return await manager.RevokeAuthorizationAsync(userId, id)
-            ? new ApiMessageDto("Authorization revoked successfully")
-            : NotFound("Authorization not found or already revoked");
+            ? new ApiMessageDto(Localizer.Message(Localizer.ApiAuthorizationRevoked))
+            : NotFound(localizer.Get(Localizer.IAM_ApiAuthorizationNotFoundOrRevoked));
     }
 
-    private static async Task<ApiResult<ApiMessageDto>> RevokeClient(Guid clientId, HttpContext context, ConsentManager manager)
+    private static async Task<ApiResult<ApiMessageDto>> RevokeClient(Guid clientId, HttpContext context, ConsentManager manager, Localizer localizer)
     {
-        if (clientId == Guid.Empty) return BadRequest("Invalid client ID");
+        if (clientId == Guid.Empty) return BadRequest(localizer.Get(Localizer.IAM_ApiInvalidClientId));
         var userId = UserId(context);
         if (string.IsNullOrWhiteSpace(userId)) return TypedResults.Unauthorized();
         return await manager.RevokeConsentAsync(userId, clientId)
-            ? new ApiMessageDto("All authorizations for this client revoked successfully")
-            : NotFound("No authorizations found for this client");
+            ? new ApiMessageDto(Localizer.Message(Localizer.ApiClientGrantsRevoked))
+            : NotFound(localizer.Get(Localizer.IAM_ApiNoClientAuthorizations));
     }
 
     private static string? UserId(HttpContext context) => context.User.FindFirst("sub")?.Value
@@ -100,12 +100,22 @@ public sealed class OrganizationsEndpoints : RestEndpointBase
 
     private static Task<PageList<OrganizationItemDto>> GetPage(OrganizationFilterDto filter, OrganizationManager manager) => manager.GetPageAsync(filter);
     private static Task<List<OrganizationTreeDto>> GetTree(Guid? parentId, OrganizationManager manager) => manager.GetTreeAsync(parentId);
-    private static async Task<ApiResult<OrganizationDetailDto>> GetDetail(Guid id, OrganizationManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("Organization not found");
-    private static async Task<ApiResult<OrganizationDetailDto>> Create(OrganizationAddDto dto, OrganizationManager manager) => (await manager.AddAsync(dto)) is { } x ? TypedResults.Created($"/api/Organizations/{x.Id}", x) : Problem("Failed to create organization", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<OrganizationDetailDto>> Update(Guid id, OrganizationUpdateDto dto, OrganizationManager manager) => (await manager.UpdateAsync(id, dto)) is { } x ? x : Problem("Failed to update organization", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> Delete(Guid id, bool hardDelete, OrganizationManager manager) => await manager.DeleteAsync(id, !hardDelete) ? TypedResults.NoContent() : Problem("Failed to delete organization", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> AddUsers(Guid id, List<Guid> userIds, OrganizationManager manager) => await manager.AddUsersAsync(id, userIds) ? TypedResults.NoContent() : Problem("Failed to add users to organization", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> RemoveUsers(Guid id, List<Guid> userIds, OrganizationManager manager) => await manager.RemoveUsersAsync(id, userIds) ? TypedResults.NoContent() : Problem("Failed to remove users from organization", StatusCodes.Status400BadRequest);
+    private static async Task<ApiResult<OrganizationDetailDto>> GetDetail(Guid id, OrganizationManager manager, Localizer localizer) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound(localizer.Get(Localizer.OrganizationNotFound));
+    private static async Task<ApiResult<OrganizationDetailDto>> Create(OrganizationAddDto dto, OrganizationManager manager, Localizer localizer) => (await manager.AddAsync(dto)) is { } x
+        ? TypedResults.Created($"/api/Organizations/{x.Id}", x)
+        : Problem(localizer.Get(Localizer.IAM_ApiSavedDetailsUnavailable, localizer.Get(Localizer.IAM_ApiOrganizationName)));
+    private static async Task<ApiResult<OrganizationDetailDto>> Update(Guid id, OrganizationUpdateDto dto, OrganizationManager manager, Localizer localizer) => (await manager.UpdateAsync(id, dto)) is { } x
+        ? x
+        : NotFound(localizer.Get(Localizer.IAM_ApiUpdateEntityNotFound, localizer.Get(Localizer.IAM_ApiOrganizationName)));
+    private static async Task<ApiResult<bool>> Delete(Guid id, bool hardDelete, OrganizationManager manager, Localizer localizer) => await manager.DeleteAsync(id, !hardDelete)
+        ? TypedResults.NoContent()
+        : NotFound(localizer.Get(Localizer.IAM_ApiEntityAlreadyDeleted, localizer.Get(Localizer.IAM_ApiOrganizationName)));
+    private static async Task<ApiResult<bool>> AddUsers(Guid id, List<Guid> userIds, OrganizationManager manager, Localizer localizer) => await manager.AddUsersAsync(id, userIds)
+        ? TypedResults.NoContent()
+        : BadRequest(localizer.Get(Localizer.IAM_ApiOrganizationMembersAlreadyAssigned));
+    private static async Task<ApiResult<bool>> RemoveUsers(Guid id, List<Guid> userIds, OrganizationManager manager, Localizer localizer) => await manager.RemoveUsersAsync(id, userIds)
+        ? TypedResults.NoContent()
+        : BadRequest(localizer.Get(Localizer.IAM_ApiOrganizationMembersNotAssigned));
 }
 
 public sealed class PermissionsEndpoints : RestEndpointBase
@@ -126,10 +136,16 @@ public sealed class PermissionsEndpoints : RestEndpointBase
     private static Task<PageList<PermissionItemDto>> GetPage(PermissionFilterDto filter, PermissionManager manager) => manager.GetPageAsync(filter);
     private static Task<List<PermissionTreeNodeDto>> GetTree(PermissionFilterDto filter, PermissionManager manager) => manager.GetTreeAsync(filter);
     private static async Task<ApiResult<List<UserPermissionDto>>> GetMine(PermissionManager manager, IUserContext user) => user.UserId == Guid.Empty ? TypedResults.Unauthorized() : await manager.GetCurrentUserPermissionsAsync(user.UserId);
-    private static async Task<ApiResult<PermissionDetailDto>> GetDetail(Guid id, PermissionManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("Permission not found");
-    private static async Task<ApiResult<PermissionDetailDto>> Create(PermissionUpsertDto dto, PermissionManager manager) => (await manager.AddAsync(dto)) is { } x ? TypedResults.Created($"/api/Permissions/{x.Id}", x) : Problem("Failed to create permission", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<PermissionDetailDto>> Update(Guid id, PermissionUpsertDto dto, PermissionManager manager) => (await manager.UpdateAsync(id, dto)) is { } x ? x : Problem("Failed to update permission", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> Delete(Guid id, PermissionManager manager) => await manager.DeleteAsync(id) ? TypedResults.NoContent() : Problem("Failed to delete permission", StatusCodes.Status400BadRequest);
+    private static async Task<ApiResult<PermissionDetailDto>> GetDetail(Guid id, PermissionManager manager, Localizer localizer) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound(localizer.Get(Localizer.PermissionNotFound));
+    private static async Task<ApiResult<PermissionDetailDto>> Create(PermissionUpsertDto dto, PermissionManager manager, Localizer localizer) => (await manager.AddAsync(dto)) is { } x
+        ? TypedResults.Created($"/api/Permissions/{x.Id}", x)
+        : Problem(localizer.Get(Localizer.IAM_ApiSavedDetailsUnavailable, localizer.Get(Localizer.IAM_ApiPermissionName)));
+    private static async Task<ApiResult<PermissionDetailDto>> Update(Guid id, PermissionUpsertDto dto, PermissionManager manager, Localizer localizer) => (await manager.UpdateAsync(id, dto)) is { } x
+        ? x
+        : NotFound(localizer.Get(Localizer.IAM_ApiUpdateEntityNotFound, localizer.Get(Localizer.IAM_ApiPermissionName)));
+    private static async Task<ApiResult<bool>> Delete(Guid id, PermissionManager manager, Localizer localizer) => await manager.DeleteAsync(id)
+        ? TypedResults.NoContent()
+        : NotFound(localizer.Get(Localizer.IAM_ApiEntityAlreadyDeleted, localizer.Get(Localizer.IAM_ApiPermissionName)));
 }
 
 public sealed class ResourcesEndpoints : RestEndpointBase
@@ -147,10 +163,16 @@ public sealed class ResourcesEndpoints : RestEndpointBase
 
     private static Task<List<ResourceItemDto>> GetAll(ResourceManager manager) => manager.GetAllAsync();
     private static Task<PageList<ResourceItemDto>> GetPage(ResourceFilterDto filter, ResourceManager manager) => manager.GetPageAsync(filter);
-    private static async Task<ApiResult<ResourceDetailDto>> GetDetail(Guid id, ResourceManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("Resource not found");
-    private static async Task<ApiResult<ResourceDetailDto>> Create(ResourceAddDto dto, ResourceManager manager) => (await manager.AddAsync(dto)) is { } x ? TypedResults.Created($"/api/Resources/{x.Id}", x) : Problem("Failed to create resource", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<ResourceDetailDto>> Update(Guid id, ResourceUpdateDto dto, ResourceManager manager) => (await manager.UpdateAsync(id, dto)) is { } x ? x : Problem("Failed to update resource", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> Delete(Guid id, ResourceManager manager) => await manager.DeleteAsync(id) ? TypedResults.NoContent() : Problem("Failed to delete resource", StatusCodes.Status400BadRequest);
+    private static async Task<ApiResult<ResourceDetailDto>> GetDetail(Guid id, ResourceManager manager, Localizer localizer) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound(localizer.Get(Localizer.ResourceNotFound));
+    private static async Task<ApiResult<ResourceDetailDto>> Create(ResourceAddDto dto, ResourceManager manager, Localizer localizer) => (await manager.AddAsync(dto)) is { } x
+        ? TypedResults.Created($"/api/Resources/{x.Id}", x)
+        : Problem(localizer.Get(Localizer.IAM_ApiSavedDetailsUnavailable, localizer.Get(Localizer.IAM_ApiResourceName)));
+    private static async Task<ApiResult<ResourceDetailDto>> Update(Guid id, ResourceUpdateDto dto, ResourceManager manager, Localizer localizer) => (await manager.UpdateAsync(id, dto)) is { } x
+        ? x
+        : NotFound(localizer.Get(Localizer.IAM_ApiUpdateEntityNotFound, localizer.Get(Localizer.IAM_ApiResourceName)));
+    private static async Task<ApiResult<bool>> Delete(Guid id, ResourceManager manager, Localizer localizer) => await manager.DeleteAsync(id)
+        ? TypedResults.NoContent()
+        : NotFound(localizer.Get(Localizer.IAM_ApiEntityAlreadyDeleted, localizer.Get(Localizer.IAM_ApiResourceName)));
 }
 
 public sealed class RolesEndpoints : RestEndpointBase
@@ -172,12 +194,20 @@ public sealed class RolesEndpoints : RestEndpointBase
 
     private static Task<PageList<RoleItemDto>> GetPage(RoleFilterDto filter, RoleManager manager) => manager.GetPageAsync(filter);
     private static Task<List<RoleItemDto>> GetAll(RoleManager manager) => manager.GetAllAsync();
-    private static async Task<ApiResult<RoleDetailDto>> GetDetail(Guid id, RoleManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("Role not found");
-    private static async Task<ApiResult<RoleDetailDto>> GetByName(string name, RoleManager manager) => (await manager.GetByNameAsync(name)) is { } x ? x : NotFound("Role not found");
-    private static async Task<ApiResult<RoleDetailDto>> Create(RoleAddDto dto, RoleManager manager) => (await manager.AddAsync(dto)) is { } x ? TypedResults.Created($"/api/Roles/{x.Id}", x) : Problem("Failed to create role", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<RoleDetailDto>> Update(Guid id, RoleUpdateDto dto, RoleManager manager) => (await manager.UpdateAsync(id, dto)) is { } x ? x : Problem("Failed to update role", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> Delete(Guid id, bool hardDelete, RoleManager manager) => await manager.DeleteAsync(id, !hardDelete) ? TypedResults.NoContent() : Problem("Failed to delete role", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> GrantPermissions(Guid id, RoleGrantPermissionDto dto, PermissionManager manager, HttpContext context) => await manager.GrantRolePermissionsAsync(id, dto, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()) ? TypedResults.Ok() : Problem("Failed to grant permissions to role", StatusCodes.Status400BadRequest);
+    private static async Task<ApiResult<RoleDetailDto>> GetDetail(Guid id, RoleManager manager, Localizer localizer) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound(localizer.Get(Localizer.RoleNotFound));
+    private static async Task<ApiResult<RoleDetailDto>> GetByName(string name, RoleManager manager, Localizer localizer) => (await manager.GetByNameAsync(name)) is { } x ? x : NotFound(localizer.Get(Localizer.RoleNotFound));
+    private static async Task<ApiResult<RoleDetailDto>> Create(RoleAddDto dto, RoleManager manager, Localizer localizer) => (await manager.AddAsync(dto)) is { } x
+        ? TypedResults.Created($"/api/Roles/{x.Id}", x)
+        : Problem(localizer.Get(Localizer.IAM_ApiSavedDetailsUnavailable, localizer.Get(Localizer.IAM_ApiRoleName)));
+    private static async Task<ApiResult<RoleDetailDto>> Update(Guid id, RoleUpdateDto dto, RoleManager manager, Localizer localizer) => (await manager.UpdateAsync(id, dto)) is { } x
+        ? x
+        : NotFound(localizer.Get(Localizer.IAM_ApiUpdateEntityNotFound, localizer.Get(Localizer.IAM_ApiRoleName)));
+    private static async Task<ApiResult<bool>> Delete(Guid id, bool hardDelete, RoleManager manager, Localizer localizer) => await manager.DeleteAsync(id, !hardDelete)
+        ? TypedResults.NoContent()
+        : NotFound(localizer.Get(Localizer.IAM_ApiEntityAlreadyDeleted, localizer.Get(Localizer.IAM_ApiRoleName)));
+    private static async Task<ApiResult<bool>> GrantPermissions(Guid id, RoleGrantPermissionDto dto, PermissionManager manager, HttpContext context, Localizer localizer) => await manager.GrantRolePermissionsAsync(id, dto, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString())
+        ? TypedResults.Ok()
+        : BadRequest(localizer.Get(Localizer.IAM_ApiRolePermissionsNotChanged));
     private static Task<List<string>> GetPermissions(Guid id, PermissionManager manager) => manager.GetRolePermissionCodesAsync(id);
     private static Task<List<PermissionTreeNodeDto>> GetPermissionTree(Guid id, PermissionFilterDto filter, PermissionManager manager) => manager.GetRolePermissionTreeAsync(id, filter);
 }
@@ -194,10 +224,16 @@ public sealed class ScopesEndpoints : RestEndpointBase
         group.MapDelete("/{id:guid}", Delete).WithName("Scopes_DeleteScope");
     }
     private static Task<PageList<ScopeItemDto>> GetPage(ScopeFilterDto filter, ScopeManager manager) => manager.GetPageAsync(filter);
-    private static async Task<ApiResult<ScopeDetailDto>> GetDetail(Guid id, ScopeManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("Scope not found");
-    private static async Task<ApiResult<ScopeDetailDto>> Create(ScopeAddDto dto, ScopeManager manager) => (await manager.AddAsync(dto)) is { } x ? TypedResults.Created($"/api/Scopes/{x.Id}", x) : Problem("Failed to create scope", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<ScopeDetailDto>> Update(Guid id, ScopeUpdateDto dto, ScopeManager manager) => (await manager.UpdateAsync(id, dto)) is { } x ? x : Problem("Failed to update scope", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> Delete(Guid id, ScopeManager manager) => await manager.DeleteAsync(id) ? TypedResults.NoContent() : Problem("Failed to delete scope", StatusCodes.Status400BadRequest);
+    private static async Task<ApiResult<ScopeDetailDto>> GetDetail(Guid id, ScopeManager manager, Localizer localizer) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound(localizer.Get(Localizer.ScopeNotFound));
+    private static async Task<ApiResult<ScopeDetailDto>> Create(ScopeAddDto dto, ScopeManager manager, Localizer localizer) => (await manager.AddAsync(dto)) is { } x
+        ? TypedResults.Created($"/api/Scopes/{x.Id}", x)
+        : Problem(localizer.Get(Localizer.IAM_ApiSavedDetailsUnavailable, localizer.Get(Localizer.IAM_ApiScopeName)));
+    private static async Task<ApiResult<ScopeDetailDto>> Update(Guid id, ScopeUpdateDto dto, ScopeManager manager, Localizer localizer) => (await manager.UpdateAsync(id, dto)) is { } x
+        ? x
+        : NotFound(localizer.Get(Localizer.IAM_ApiUpdateEntityNotFound, localizer.Get(Localizer.IAM_ApiScopeName)));
+    private static async Task<ApiResult<bool>> Delete(Guid id, ScopeManager manager, Localizer localizer) => await manager.DeleteAsync(id)
+        ? TypedResults.NoContent()
+        : NotFound(localizer.Get(Localizer.IAM_ApiEntityAlreadyDeleted, localizer.Get(Localizer.IAM_ApiScopeName)));
 }
 
 public sealed class SecurityEndpoints : RestEndpointBase
@@ -213,17 +249,17 @@ public sealed class SecurityEndpoints : RestEndpointBase
         group.MapGet("/logs/{id:guid}", GetLog).WithName("Security_GetAuditLogDetail");
     }
     private static Task<PageList<LoginSessionItemDto>> GetSessions(LoginSessionFilterDto filter, SessionManager manager) => manager.GetPageAsync(filter);
-    private static async Task<ApiResult<LoginSessionDetailDto>> GetSession(Guid id, SessionManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("Login session not found");
-    private static async Task<ApiResult<ApiMessageDto>> Revoke(Guid id, SessionManager manager, IUserContext user, HttpContext context) => await manager.RevokeSessionAsync(id, user.UserId.ToString(), context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()) ? new ApiMessageDto("Session revoked successfully") : NotFound("Login session not found or already revoked");
+    private static async Task<ApiResult<LoginSessionDetailDto>> GetSession(Guid id, SessionManager manager, Localizer localizer) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound(localizer.Get(Localizer.SessionNotFound));
+    private static async Task<ApiResult<ApiMessageDto>> Revoke(Guid id, SessionManager manager, IUserContext user, HttpContext context, Localizer localizer) => await manager.RevokeSessionAsync(id, user.UserId.ToString(), context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()) ? new ApiMessageDto(Localizer.Message(Localizer.ApiSessionRevoked)) : NotFound(localizer.Get(Localizer.IAM_ApiEntityAlreadyDeleted, localizer.Get(Localizer.IAM_ApiSessionName)));
     private static async Task<ApiResult<ApiMessageDto>> RevokeAll(bool exceptCurrent, SessionManager manager, IUserContext user, HttpContext context)
     {
         if (user.UserId == Guid.Empty) return TypedResults.Unauthorized();
         var currentSessionId = exceptCurrent ? context.User.FindFirst("sid")?.Value : null;
         var count = await manager.RevokeAllUserSessionsAsync(user.UserId, currentSessionId, user.UserId.ToString(), context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString());
-        return new ApiMessageDto($"Revoked {count} session(s)") { Count = count };
+        return new ApiMessageDto(Localizer.Message(Localizer.ApiSessionsRevoked, count)) { Count = count };
     }
     private static Task<PageList<AuditLogItemDto>> GetLogs([FromBody] AuditLogFilterDto filter, AuditLogManager manager) => manager.GetPageAsync(filter);
-    private static async Task<ApiResult<AuditLogDetailDto>> GetLog(Guid id, AuditLogManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("Audit log not found");
+    private static async Task<ApiResult<AuditLogDetailDto>> GetLog(Guid id, AuditLogManager manager, Localizer localizer) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound(localizer.Get(Localizer.IAM_ApiAuditLogNotFound));
 }
 
 public sealed class UsersEndpoints : RestEndpointBase
@@ -242,12 +278,26 @@ public sealed class UsersEndpoints : RestEndpointBase
         group.MapPost("/{id:guid}/roles", AssignRoles).WithName("Users_AssignRoles");
     }
     private static Task<PageList<UserItemDto>> GetPage(UserFilterDto filter, UserManager manager) => manager.GetPageAsync(filter);
-    private static async Task<ApiResult<UserDetailDto>> GetDetail(Guid id, UserManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("User not found");
-    private static async Task<ApiResult<UserDetailDto>> GetByName(string username, UserManager manager) => (await manager.GetByUserNameAsync(username)) is { } x ? x : NotFound("User not found");
-    private static async Task<ApiResult<UserDetailDto>> Create(UserAddDto dto, UserManager manager) => (await manager.AddAsync(dto)) is { } x ? TypedResults.Created($"/api/Users/{x.Id}", x) : Problem("Failed to create user", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<UserDetailDto>> Update(Guid id, UserUpdateDto dto, UserManager manager) => (await manager.UpdateAsync(id, dto)) is { } x ? x : Problem("Failed to update user", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> UpdateStatus(Guid id, [FromBody] DateTimeOffset? lockoutEnd, UserManager manager) => await manager.SetLockoutAsync(id, lockoutEnd) ? TypedResults.NoContent() : Problem("Failed to update user status", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> Delete(Guid id, bool hardDelete, UserManager manager) => await manager.DeleteAsync(id, !hardDelete) ? TypedResults.NoContent() : Problem("Failed to delete user", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> ChangePassword(Guid id, [FromBody] string newPassword, UserManager manager) => string.IsNullOrWhiteSpace(newPassword) ? BadRequest("Password cannot be empty") : await manager.ChangePasswordAsync(id, newPassword) ? TypedResults.NoContent() : Problem("Failed to change password", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> AssignRoles(Guid id, List<Guid> roleIds, UserManager manager, HttpContext context) => await manager.AssignRolesAsync(id, roleIds, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()) ? TypedResults.NoContent() : Problem("Failed to assign roles to user", StatusCodes.Status400BadRequest);
+    private static async Task<ApiResult<UserDetailDto>> GetDetail(Guid id, UserManager manager, Localizer localizer) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound(localizer.Get(Localizer.IAM_UserNotFound));
+    private static async Task<ApiResult<UserDetailDto>> GetByName(string username, UserManager manager, Localizer localizer) => (await manager.GetByUserNameAsync(username)) is { } x ? x : NotFound(localizer.Get(Localizer.IAM_UserNotFound));
+    private static async Task<ApiResult<UserDetailDto>> Create(UserAddDto dto, UserManager manager, Localizer localizer) => (await manager.AddAsync(dto)) is { } x
+        ? TypedResults.Created($"/api/Users/{x.Id}", x)
+        : Problem(localizer.Get(Localizer.IAM_ApiSavedDetailsUnavailable, localizer.Get(Localizer.IAM_ApiUserName)));
+    private static async Task<ApiResult<UserDetailDto>> Update(Guid id, UserUpdateDto dto, UserManager manager, Localizer localizer) => (await manager.UpdateAsync(id, dto)) is { } x
+        ? x
+        : NotFound(localizer.Get(Localizer.IAM_ApiUpdateEntityNotFound, localizer.Get(Localizer.IAM_ApiUserName)));
+    private static async Task<ApiResult<bool>> UpdateStatus(Guid id, [FromBody] DateTimeOffset? lockoutEnd, UserManager manager, Localizer localizer) => await manager.SetLockoutAsync(id, lockoutEnd)
+        ? TypedResults.NoContent()
+        : NotFound(localizer.Get(Localizer.IAM_ApiUpdateEntityNotFound, localizer.Get(Localizer.IAM_ApiUserName)));
+    private static async Task<ApiResult<bool>> Delete(Guid id, bool hardDelete, UserManager manager, Localizer localizer) => await manager.DeleteAsync(id, !hardDelete)
+        ? TypedResults.NoContent()
+        : NotFound(localizer.Get(Localizer.IAM_ApiEntityAlreadyDeleted, localizer.Get(Localizer.IAM_ApiUserName)));
+    private static async Task<ApiResult<bool>> ChangePassword(Guid id, [FromBody] string newPassword, UserManager manager, Localizer localizer) => string.IsNullOrWhiteSpace(newPassword)
+        ? BadRequest(localizer.Get(Localizer.IAM_ApiPasswordRequired))
+        : await manager.ChangePasswordAsync(id, newPassword)
+            ? TypedResults.NoContent()
+            : BadRequest(localizer.Get(Localizer.IAM_ApiPasswordNotChanged));
+    private static async Task<ApiResult<bool>> AssignRoles(Guid id, List<Guid> roleIds, UserManager manager, HttpContext context, Localizer localizer) => await manager.AssignRolesAsync(id, roleIds, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString())
+        ? TypedResults.NoContent()
+        : BadRequest(localizer.Get(Localizer.IAM_ApiRolesAlreadyUpToDate));
 }

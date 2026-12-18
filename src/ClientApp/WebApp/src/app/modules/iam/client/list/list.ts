@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal, computed, TemplateRef } from '@angular/core';
 import { CommonModules, BaseMatModules, CommonFormModules } from 'src/app/modules/share/shared-modules';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -16,6 +16,12 @@ import { ClientItemDto } from 'src/app/services/api/models/iammod/client-item-dt
 import { PageList } from 'src/app/services/api/models/perigon/page-list.model';
 import { EnumTextPipe } from 'src/app/pipe/api/enum-text.pipe';
 import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { OidcConfigurationDto } from 'src/app/services/api/models/iammod/oidc-configuration-dto.model';
+import { formatClientConfiguration } from './client-configuration';
 import { AuthorizationPolicyComponent } from '../policy/policy';
 
 
@@ -38,6 +44,10 @@ import { AuthorizationPolicyComponent } from '../policy/policy';
 })
 export class ClientListComponent implements OnInit {
   readonly i18n = I18N_KEYS;
+  readonly copyingId = signal<string | null>(null);
+  private readonly clipboard = inject(Clipboard);
+  private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
 
   displayedColumns: string[] = ['select', 'clientId', 'displayName', 'type', 'applicationType', 'createdTime', 'actions'];
   dataSource = signal<ClientItemDto[]>([]);
@@ -138,6 +148,41 @@ export class ClientListComponent implements OnInit {
       selected.add(id);
     }
     this.selectedIds.set(selected);
+  }
+
+  copyConfiguration(id: string, manualCopy: TemplateRef<unknown>): void {
+    if (this.copyingId() !== null) return;
+
+    this.copyingId.set(id);
+    const discoveryUrl = new URL('/.well-known/openid-configuration', window.location.origin).href;
+    forkJoin({
+      client: this.api.clients.getDetail(id),
+      policy: this.api.authorizationPolicies.getPolicy(id).pipe(catchError(() => of(null))),
+      discovery: this.http.get<OidcConfigurationDto>(discoveryUrl).pipe(catchError(() => of(null))),
+    }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.copyingId.set(null))
+    ).subscribe({
+      next: ({ client, policy, discovery }) => {
+        const text = formatClientConfiguration(client, policy?.effective, discovery, discoveryUrl);
+        if (!this.clipboard.copy(text)) {
+          this.dialog.open(manualCopy, { data: text, width: '640px', maxWidth: '95vw' });
+          return;
+        }
+        const keys = this.i18n.iam.client;
+        const message = policy?.effective && discovery?.issuer ? keys.configurationCopied : keys.configurationPartial;
+        this.snackBar.open(
+          this.translate.instant(message, { clientId: client.clientId }),
+          this.translate.instant(this.i18n.iam.common.close),
+          { duration: 4000 }
+        );
+      },
+      error: () => this.snackBar.open(
+        this.translate.instant(this.i18n.iam.error.loadClientFailed),
+        this.translate.instant(this.i18n.iam.common.close),
+        { duration: 4000 }
+      )
+    });
   }
 
   viewDetail(id: string): void {

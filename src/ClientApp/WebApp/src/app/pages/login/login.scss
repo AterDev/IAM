@@ -1,264 +1,102 @@
 .login-container {
   min-height: 100dvh;
-  width: 100%;
+  padding: 2rem 1.25rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  text-align: center;
   background:
-    radial-gradient(circle at top, color-mix(in srgb, var(--app-icon-color-primary) 18%, transparent), transparent 32%),
-    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--app-icon-color-accent) 12%, transparent), transparent 28%),
-    linear-gradient(180deg, var(--app-surface-subtle) 0%, var(--app-page-shell-background) 100%);
-  position: relative;
-  overflow: hidden;
-  padding: 2rem;
-  box-sizing: border-box;
-}
-
-.login-container::before,
-.login-container::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+    radial-gradient(ellipse 62% 28% at 50% 108%, #217cb9 0%, transparent 100%),
+    radial-gradient(ellipse at 50% 58%, #123465, transparent 66%),
+    linear-gradient(145deg, #07182f, #071127 66%, #0e2044);
+  color: #f5faff;
 }
 
 .login-container::before {
-  background:
-    linear-gradient(color-mix(in srgb, var(--app-icon-color-primary) 10%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--app-icon-color-primary) 10%, transparent) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
-  opacity: 0.35;
-}
-
-.login-container::after {
-  background-image:
-    radial-gradient(1px 1px at 8% 18%, rgba(255, 255, 255, 0.55), transparent),
-    radial-gradient(2px 2px at 18% 82%, rgba(255, 255, 255, 0.35), transparent),
-    radial-gradient(1.5px 1.5px at 28% 54%, rgba(255, 255, 255, 0.5), transparent),
-    radial-gradient(1px 1px at 38% 32%, rgba(255, 255, 255, 0.42), transparent),
-    radial-gradient(2.5px 2.5px at 48% 70%, rgba(255, 255, 255, 0.55), transparent),
-    radial-gradient(1px 1px at 58% 44%, rgba(255, 255, 255, 0.40), transparent),
-    radial-gradient(2px 2px at 68% 26%, rgba(255, 255, 255, 0.6), transparent),
-    radial-gradient(1px 1px at 78% 68%, rgba(230, 240, 255, 0.45), transparent),
-    radial-gradient(2px 2px at 88% 38%, rgba(255, 255, 255, 0.55), transparent),
-    radial-gradient(1px 1px at 92% 76%, rgba(255, 255, 255, 0.38), transparent),
-    radial-gradient(1.5px 1.5px at 22% 40%, rgba(255, 255, 255, 0.40), transparent),
-    radial-gradient(2px 2px at 54% 84%, rgba(255, 255, 255, 0.42), transparent),
-    radial-gradient(1px 1px at 12% 52%, rgba(255, 255, 255, 0.32), transparent),
-    radial-gradient(1.5px 1.5px at 32% 12%, rgba(255, 255, 255, 0.36), transparent),
-    radial-gradient(2px 2px at 62% 12%, rgba(255, 255, 255, 0.50), transparent),
-    radial-gradient(1px 1px at 72% 82%, rgba(255, 255, 255, 0.34), transparent),
-    radial-gradient(2px 2px at 52% 24%, rgba(255, 255, 255, 0.48), transparent),
-    radial-gradient(1.5px 1.5px at 15% 25%, rgba(255, 220, 120, 0.55), transparent),
-    /* yellow */
-    radial-gradient(2px 2px at 35% 80%, rgba(120, 180, 255, 0.45), transparent),
-    /* blue */
-    radial-gradient(2px 2px at 80% 30%, rgba(255, 220, 120, 0.38), transparent),
-    /* yellow */
-    radial-gradient(1px 1px at 70% 55%, rgba(120, 180, 255, 0.32), transparent),
-    radial-gradient(1.5px 1.5px at 55% 75%, rgba(255, 220, 120, 0.36), transparent),
-    radial-gradient(2px 2px at 85% 60%, rgba(120, 180, 255, 0.38), transparent);
-  animation: starTwinkle 18s linear infinite, starDrift 60s linear infinite;
-  opacity: 0.75;
-  z-index: 0;
-}
-
-@keyframes starTwinkle {
-  0%,
-  100% {
-    opacity: 0.85;
-  }
-
-  50% {
-    opacity: 0.35;
-  }
-}
-
-@keyframes starDrift {
-  0% {
-    background-position: 0px 0px;
-  }
-
-  100% {
-    background-position: 20px 30px;
-  }
-}
-
-.login-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.login-orb {
-  position: absolute;
-  border-radius: 999px;
-  filter: blur(12px);
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.login-orb--primary {
-  top: 12%;
-  left: 10%;
-  width: 18rem;
-  height: 18rem;
-  background: radial-gradient(circle, color-mix(in srgb, var(--app-icon-color-accent) 28%, transparent) 0%, transparent 70%);
-}
-
-.login-orb--secondary {
-  right: 8%;
-  bottom: 10%;
-  width: 24rem;
-  height: 24rem;
-  background: radial-gradient(circle, color-mix(in srgb, var(--app-icon-color-primary) 24%, transparent) 0%, transparent 72%);
-}
-
-.login-shell {
-  position: relative;
-  z-index: 1;
-  width: min(460px, 100%);
-}
-
-.brand-mark {
-  display: inline-grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.6rem;
-  margin-bottom: 1.25rem;
-}
-
-.brand-mark span {
-  width: 0.9rem;
-  height: 3.6rem;
-  border-radius: 999px;
-  background: linear-gradient(180deg, var(--app-icon-color-accent) 0%, color-mix(in srgb, var(--app-icon-color-primary) 20%, transparent) 100%);
-  box-shadow: 0 0 18px var(--app-icon-shadow-color);
-}
-
-.brand-mark span:nth-child(2) {
-  transform: translateY(0.8rem);
-}
-
-.brand-mark span:nth-child(3) {
-  transform: translateY(1.5rem);
-}
-
-.login-kicker {
-  margin: 0 0 1rem;
-  font-size: 0.82rem;
-  letter-spacing: 0.24rem;
-  text-transform: uppercase;
-  color: var(--app-text-secondary);
-}
-
-.login-headline {
-  margin: 0;
-  font-size: clamp(2.2rem, 4.6vw, 3.8rem);
-  line-height: 1.08;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  color: var(--app-text-primary);
-}
-
-.login-brand {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  margin-bottom: 1.75rem;
-}
-
-.login-card {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, var(--app-surface-muted) 0%, var(--app-surface-subtle) 100%);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  box-shadow: var(--app-shadow-subtle);
-  border-radius: 28px;
-  border: 1px solid var(--app-border-subtle);
-}
-
-.login-card::before {
   content: '';
   position: absolute;
+  z-index: -2;
   inset: 0;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--app-icon-accent, var(--app-icon-color-accent)) 12%, transparent), transparent 30%, transparent 70%, color-mix(in srgb, var(--app-icon-color-primary) 12%, transparent));
+  background:
+    linear-gradient(#86bdff14 1px, transparent 1px),
+    linear-gradient(90deg, #86bdff14 1px, transparent 1px);
+  background-size: 4rem 4rem;
+  background-position: center;
+  mask-image: radial-gradient(ellipse, transparent 15%, #000 95%);
+}
+
+.orbit {
+  position: absolute;
+  z-index: -1;
+  width: max(115vw, 64rem);
+  aspect-ratio: 2.8;
+  border-radius: 50%;
+  border: 1px solid #69cdff50;
+  box-shadow: 0 0 50px #2575ef25, inset 0 0 40px #2575ef1c;
+  transform: rotate(-14deg);
   pointer-events: none;
-}
 
-.mat-mdc-card-content {
-  position: relative;
-  z-index: 1;
-  padding: 2.75rem !important;
-}
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    border: 1px solid #79bcff29;
+    border-radius: inherit;
+    inset: -8% -2%;
+    transform: rotate(6deg);
+  }
 
-.error-message {
-  margin-bottom: 1.25rem;
-  padding: 0.9rem 1rem;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--app-icon-color-error) 26%, transparent);
-  background: var(--app-surface-danger);
-  color: var(--app-icon-color-error);
-  line-height: 1.6;
-  text-align: center;
-}
-
-.login-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-.login-actions button {
-  min-height: 3.5rem;
-  border-radius: 16px;
-}
-
-.login-actions button[mat-flat-button] {
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.login-actions button[mat-flat-button]:hover {
-  box-shadow: var(--app-shadow-subtle);
-}
-
-.login-actions button[mat-button] {
-  color: var(--app-text-secondary);
-  font-weight: 600;
-}
-
-@media (max-width: 960px) {
-  .login-headline {
-    font-size: 3rem;
+  &::after {
+    inset: -17% -4%;
+    transform: rotate(-4deg);
   }
 }
 
-@media (max-width: 640px) {
-  .login-container {
-    padding: 1rem;
+h1 {
+  max-width: 100%;
+  margin: 0 0 clamp(2rem, 5vh, 4rem);
+  font-size: clamp(2rem, 5.2vw, 5rem);
+  font-weight: 650;
+  line-height: 1.32;
+  letter-spacing: 0.015em;
+  text-wrap: balance;
+}
+
+.login-container button {
+  min-width: 12rem;
+  height: 3.5rem;
+  padding: 0 2rem;
+  border-radius: 0.875rem;
+  background: linear-gradient(115deg, #bceeff, #eefaff);
+  color: #0c2955;
+  font-size: 1.05rem;
+  font-weight: 650;
+  box-shadow: 0 8px 36px #169dff35;
+
+  span {
+    margin-left: 1.25rem;
+    font-size: 1.35rem;
+    vertical-align: -0.04em;
   }
 
-  .login-headline {
-    font-size: 2.35rem;
+  &:focus-visible { outline: 3px solid #6fdbff; outline-offset: 5px; }
+  &:disabled { opacity: 0.65; }
+}
+
+[role='alert'] {
+  color: #ffd4cc;
+  margin: 1.25rem 0 0;
+}
+
+@media (max-width: 540px) {
+  h1 {
+    max-width: 8.5em;
+    font-size: 10vw;
   }
 
-  .mat-mdc-card-content {
-    padding: 1.5rem !important;
-  }
-
-  .login-orb--secondary {
-    width: 18rem;
-    height: 18rem;
-  }
-
-  .login-container::before,
-  .login-container::after {
-    animation: none !important;
-  }
+  .orbit { transform: rotate(-28deg); }
 }

@@ -158,7 +158,7 @@ public static class WebExtensions
         services.AddRequestLocalization(options =>
         {
             // 添加更多语言支持
-            var supportedCultures = new[] { "zh-CN", "en-US" };
+            var supportedCultures = new[] { "zh-CN", "en-US", "zh", "en" };
             options
                 .SetDefaultCulture(supportedCultures[0])
                 .AddSupportedCultures(supportedCultures)

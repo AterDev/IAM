@@ -103,6 +103,16 @@
         <th mat-header-cell *matHeaderCellDef>{{ i18n.iam.common.actions | translate }}</th>
         <td mat-cell *matCellDef="let client" class="text-end">
           <div class="d-flex gap-1 flex-wrap">
+            <button mat-icon-button type="button" (click)="copyConfiguration(client.id, manualCopy)"
+              [disabled]="copyingId() !== null"
+              [attr.aria-label]="(i18n.iam.client.copyConfiguration | translate) + ' ' + client.clientId"
+              [matTooltip]="i18n.iam.client.copyConfiguration | translate">
+              @if (copyingId() === client.id) {
+                <mat-spinner diameter="20"></mat-spinner>
+              } @else {
+                <mat-icon>content_copy</mat-icon>
+              }
+            </button>
             <button mat-icon-button (click)="openClientAuthorizationPolicyDialog(client.id)" type="button"
               [matTooltip]="i18n.iam.client.authorizationPolicy | translate">
               <mat-icon>tune</mat-icon>
@@ -144,3 +154,15 @@
     (page)="onPageChange($event)" showFirstLastButtons>
   </mat-paginator>
 </div>
+
+<ng-template #manualCopy let-text>
+  <h2 mat-dialog-title>{{ i18n.iam.client.copyConfiguration | translate }}</h2>
+  <mat-dialog-content>
+    <p>{{ i18n.iam.client.copyManually | translate }}</p>
+    <textarea #config readonly class="w-100 font-monospace" rows="14" [value]="text"
+      [attr.aria-label]="i18n.iam.client.copyConfiguration | translate" (focus)="config.select()"></textarea>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close>{{ i18n.iam.common.close | translate }}</button>
+  </mat-dialog-actions>
+</ng-template>

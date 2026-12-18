@@ -13,6 +13,7 @@ using IAMMod.Models.LoginSessionDtos;
 using IAMMod.Models.PermissionDtos;
 using IAMMod.Models.UserDtos;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.IdentityModel.Tokens;
 using Perigon.AspNetCore.Services;
 using Share.Exceptions;
@@ -36,7 +37,7 @@ public sealed class AccountEndpoints : RestEndpointBase
         authenticated.MapPost("/mfa/recovery-codes/regenerate", RegenerateRecoveryCodes).WithName("Account_RegenerateRecoveryCodes");
     }
 
-    private static async Task<ApiResult<UserDetailDto>> Register(RegisterRequestDto dto, UserManager manager, HttpContext context, ILogger<AccountEndpoints> logger)
+    private static async Task<ApiResult<UserDetailDto>> Register(RegisterRequestDto dto, UserManager manager, HttpContext context, ILogger<AccountEndpoints> logger, Localizer localizer)
     {
         try
         {
@@ -50,45 +51,49 @@ public sealed class AccountEndpoints : RestEndpointBase
                 PhoneNumberConfirmed = false,
                 LockoutEnabled = true,
             }, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString());
-            return result is null ? Problem(Localizer.IAM_BadRequest) : TypedResults.Created($"/api/Account/register/{result.Id}", result);
+            return result is null
+                ? Problem(localizer.Get(Localizer.IAM_ApiRegistrationDetailsUnavailable))
+                : TypedResults.Created($"/api/Account/register/{result.Id}", result);
         }
-        catch (BusinessException ex) when (ex.StatusCodes == StatusCodes.Status400BadRequest) { return Conflict(ex.LanguageKey); }
-        catch (Exception ex) { logger.LogError(ex, "Error handling self-service registration"); return Problem(Localizer.IAM_BadRequest); }
+        catch (BusinessException ex) { return BusinessError(ex, localizer); }
+        catch (Exception ex) { logger.LogError(ex, "Error handling self-service registration"); return Problem(localizer.Get(Localizer.IAM_ApiRegistrationServerFailure)); }
     }
 
-    private static async Task<ApiResult<ApiMessageDto>> ForgotPassword(ForgotPasswordRequestDto dto, UserManager manager, HttpContext context, ILogger<AccountEndpoints> logger)
+    private static async Task<ApiResult<ApiMessageDto>> ForgotPassword(ForgotPasswordRequestDto dto, UserManager manager, HttpContext context, ILogger<AccountEndpoints> logger, Localizer localizer)
     {
-        try { await manager.RequestPasswordResetAsync(dto.Email, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()); return new ApiMessageDto("Password reset request accepted"); }
-        catch (Exception ex) { logger.LogError(ex, "Error handling forgot password request"); return Problem(Localizer.IAM_BadRequest); }
+        try { await manager.RequestPasswordResetAsync(dto.Email, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()); return new ApiMessageDto(Localizer.Message(Localizer.ApiResetAccepted)); }
+        catch (BusinessException ex) { return BusinessError(ex, localizer); }
+        catch (Exception ex) { logger.LogError(ex, "Error handling forgot password request"); return Problem(localizer.Get(Localizer.IAM_ApiPasswordResetRequestFailure)); }
     }
 
-    private static async Task<ApiResult<ApiMessageDto>> ResetPassword(ResetPasswordRequestDto dto, UserManager manager, HttpContext context, ILogger<AccountEndpoints> logger)
+    private static async Task<ApiResult<ApiMessageDto>> ResetPassword(ResetPasswordRequestDto dto, UserManager manager, HttpContext context, ILogger<AccountEndpoints> logger, Localizer localizer)
     {
-        try { await manager.ResetPasswordAsync(dto.Email, dto.Code, dto.NewPassword, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()); return new ApiMessageDto("Password reset completed"); }
-        catch (BusinessException ex) when (ex.StatusCodes == StatusCodes.Status404NotFound) { return NotFound(ex.LanguageKey); }
-        catch (BusinessException ex) { return BadRequest(ex.LanguageKey); }
-        catch (Exception ex) { logger.LogError(ex, "Error resetting password"); return Problem(Localizer.IAM_BadRequest); }
+        try { await manager.ResetPasswordAsync(dto.Email, dto.Code, dto.NewPassword, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()); return new ApiMessageDto(Localizer.Message(Localizer.ApiResetCompleted)); }
+        catch (BusinessException ex) { return BusinessError(ex, localizer); }
+        catch (Exception ex) { logger.LogError(ex, "Error resetting password"); return Problem(localizer.Get(Localizer.IAM_ApiPasswordResetServerFailure)); }
     }
 
-    private static async Task<ApiResult<ApiMessageDto>> ChangePassword(ChangePasswordRequestDto dto, UserManager manager, HttpContext context, ILogger<AccountEndpoints> logger, IUserContext user)
+    private static async Task<ApiResult<ApiMessageDto>> ChangePassword(ChangePasswordRequestDto dto, UserManager manager, HttpContext context, ILogger<AccountEndpoints> logger, IUserContext user, Localizer localizer)
     {
         if (user.UserId == Guid.Empty)
         {
             return TypedResults.Unauthorized();
         }
 
-        try { await manager.ChangeOwnPasswordAsync(user.UserId, dto.CurrentPassword, dto.NewPassword, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()); return new ApiMessageDto("Password changed"); }
-        catch (BusinessException ex) { logger.LogWarning(ex, "Password change rejected"); return BadRequest(ex.LanguageKey); }
+        try { await manager.ChangeOwnPasswordAsync(user.UserId, dto.CurrentPassword, dto.NewPassword, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()); return new ApiMessageDto(Localizer.Message(Localizer.ApiPasswordChanged)); }
+        catch (BusinessException ex) { logger.LogWarning(ex, "Password change rejected"); return BusinessError(ex, localizer); }
     }
 
     private static async Task<ApiResult<MfaStatusDto>> GetMfaStatus(MfaManager manager, IUserContext user) => user.UserId == Guid.Empty ? TypedResults.Unauthorized() : await manager.GetStatusAsync(user.UserId);
     private static async Task<ApiResult<MfaSetupResponseDto>> BeginMfaSetup(MfaManager manager, IUserContext user, IConfiguration configuration, HttpContext context) => user.UserId == Guid.Empty ? TypedResults.Unauthorized() : await manager.BeginSetupAsync(user.UserId, ResolveIssuer(configuration, context));
-    private static async Task<ApiResult<MfaRecoveryCodesResponseDto>> EnableMfa(EnableMfaRequestDto dto, MfaManager manager, IUserContext user, ILogger<AccountEndpoints> logger)
-    { if (user.UserId == Guid.Empty) { return TypedResults.Unauthorized(); } try { return await manager.EnableAsync(user.UserId, dto.Code); } catch (BusinessException ex) { logger.LogWarning(ex, "MFA enable rejected"); return BadRequest(ex.LanguageKey); } }
-    private static async Task<ApiResult<ApiMessageDto>> DisableMfa(DisableMfaRequestDto dto, MfaManager manager, IUserContext user, ILogger<AccountEndpoints> logger)
-    { if (user.UserId == Guid.Empty) { return TypedResults.Unauthorized(); } try { await manager.DisableAsync(user.UserId, dto.Code); return new ApiMessageDto("MFA disabled"); } catch (BusinessException ex) { logger.LogWarning(ex, "MFA disable rejected"); return BadRequest(ex.LanguageKey); } }
-    private static async Task<ApiResult<MfaRecoveryCodesResponseDto>> RegenerateRecoveryCodes(RegenerateRecoveryCodesRequestDto dto, MfaManager manager, IUserContext user, ILogger<AccountEndpoints> logger)
-    { if (user.UserId == Guid.Empty) { return TypedResults.Unauthorized(); } try { return await manager.RegenerateRecoveryCodesAsync(user.UserId, dto.Code); } catch (BusinessException ex) { logger.LogWarning(ex, "MFA recovery code regeneration rejected"); return BadRequest(ex.LanguageKey); } }
+    private static async Task<ApiResult<MfaRecoveryCodesResponseDto>> EnableMfa(EnableMfaRequestDto dto, MfaManager manager, IUserContext user, ILogger<AccountEndpoints> logger, Localizer localizer)
+    { if (user.UserId == Guid.Empty) { return TypedResults.Unauthorized(); } try { return await manager.EnableAsync(user.UserId, dto.Code); } catch (BusinessException ex) { logger.LogWarning(ex, "MFA enable rejected"); return BusinessError(ex, localizer); } }
+    private static async Task<ApiResult<ApiMessageDto>> DisableMfa(DisableMfaRequestDto dto, MfaManager manager, IUserContext user, ILogger<AccountEndpoints> logger, Localizer localizer)
+    { if (user.UserId == Guid.Empty) { return TypedResults.Unauthorized(); } try { await manager.DisableAsync(user.UserId, dto.Code); return new ApiMessageDto(Localizer.Message(Localizer.ApiMfaDisabled)); } catch (BusinessException ex) { logger.LogWarning(ex, "MFA disable rejected"); return BusinessError(ex, localizer); } }
+    private static async Task<ApiResult<MfaRecoveryCodesResponseDto>> RegenerateRecoveryCodes(RegenerateRecoveryCodesRequestDto dto, MfaManager manager, IUserContext user, ILogger<AccountEndpoints> logger, Localizer localizer)
+    { if (user.UserId == Guid.Empty) { return TypedResults.Unauthorized(); } try { return await manager.RegenerateRecoveryCodesAsync(user.UserId, dto.Code); } catch (BusinessException ex) { logger.LogWarning(ex, "MFA recovery code regeneration rejected"); return BusinessError(ex, localizer); } }
+    private static ProblemHttpResult BusinessError(BusinessException exception, Localizer localizer) =>
+        Problem(detail: localizer.Get(exception.LanguageKey), statusCode: exception.StatusCodes);
     private static string ResolveIssuer(IConfiguration configuration, HttpContext context) => configuration["Authentication:DisplayName"]?.Trim() ?? configuration["Otel:Service:Name"]?.Trim() ?? (Uri.TryCreate(configuration["Authentication:Issuer"] ?? configuration["Authentication:Jwt:ValidIssuer"], UriKind.Absolute, out var uri) ? uri.Host : context.Request.Host.Host);
 }
 
@@ -103,30 +108,30 @@ public sealed class AdminAuthEndpoints : RestEndpointBase
         auth.MapPost("/logout", Logout).WithName("AdminAuth_Logout");
     }
 
-    private static async Task<ApiResult<AdminLoginResponseDto>> Login(AdminLoginDto dto, UserManager users, RoleManager roles, DefaultDbContext db, SigningKeyManager keys, JwtService jwt, SessionManager sessions, HttpContext context, ILogger<AdminAuthEndpoints> logger)
+    private static async Task<ApiResult<AdminLoginResponseDto>> Login(AdminLoginDto dto, UserManager users, RoleManager roles, DefaultDbContext db, SigningKeyManager keys, JwtService jwt, SessionManager sessions, HttpContext context, ILogger<AdminAuthEndpoints> logger, Localizer localizer)
     {
         var ip = context.Connection.RemoteIpAddress?.ToString(); var agent = context.Request.Headers.UserAgent.ToString();
         var detail = await users.ValidateCredentialsAsync(dto.Email, dto.Password, ip, agent);
         if (detail is null)
         {
-            return Problem(Localizer.IAM_InvalidUserOrPassword);
+            return Problem(localizer.Get(Localizer.IAM_InvalidUserOrPassword));
         }
 
         var user = await users.FindAsync(detail.Id); if (user is null)
         {
-            return Problem(Localizer.IAM_NotFoundUser);
+            return Problem(localizer.Get(Localizer.IAM_NotFoundUser));
         }
 
         var roleNames = await roles.GetRoleNamesByIdsAsync(await db.UserRoles.Where(x => x.UserId == user.Id).Select(x => x.RoleId).ToScalarListAsync());
         var expires = jwt.ExpiredSecond; var sid = Guid.CreateVersion7().ToString(); var expiry = DateTimeOffset.UtcNow.AddSeconds(expires);
         await sessions.AddAsync(new LoginSessionAddDto { UserId = user.Id, SessionId = sid, IpAddress = ip, UserAgent = agent, DeviceInfo = agent, ExpirationTime = expiry }, ip, agent);
         jwt.Claims = [new Claim(ClaimTypes.Name, user.UserName), new Claim(ClaimTypes.Email, user.Email ?? string.Empty), new Claim(JwtRegisteredClaimNames.Sid, sid)];
-        var signingKey = await keys.GetActiveSigningKeyAsync(); if (signingKey is null) { logger.LogError("No active signing key found for JWT generation."); return Problem("no active signing key found for JWT generation."); }
+        var signingKey = await keys.GetActiveSigningKeyAsync(); if (signingKey is null) { logger.LogError("No active signing key found for JWT generation."); return Problem(localizer.Get(Localizer.IAM_ApiNoActiveSigningKey)); }
         using var rsa = RSAHelper.ImportPrivateKey(signingKey.PrivateKey); var credentials = new SigningCredentials(new RsaSecurityKey(rsa) { KeyId = signingKey.KeyId }, SecurityAlgorithms.RsaSha256) { CryptoProviderFactory = new CryptoProviderFactory { CacheSignatureProviders = false } };
         return new AdminLoginResponseDto { AccessToken = jwt.GetToken(credentials, user.Id.ToString(), [.. roleNames]), TokenType = "Bearer", ExpiresIn = expires, SessionId = sid, User = new AdminUserInfo { Id = user.Id, UserName = user.UserName, Email = user.Email, Roles = roleNames } };
     }
 
-    private static async Task<ApiResult<AdminUserInfo>> GetCurrentUser(UserManager users, RoleManager roles, DefaultDbContext db, IUserContext current)
+    private static async Task<ApiResult<AdminUserInfo>> GetCurrentUser(UserManager users, RoleManager roles, DefaultDbContext db, IUserContext current, Localizer localizer)
     {
         if (current.UserId == Guid.Empty)
         {
@@ -135,7 +140,7 @@ public sealed class AdminAuthEndpoints : RestEndpointBase
 
         var user = await users.FindAsync(current.UserId); if (user is null)
         {
-            return NotFound("User not found");
+            return NotFound(localizer.Get(Localizer.IAM_UserNotFound));
         }
 
         var names = await roles.GetRoleNamesByIdsAsync(await db.UserRoles.Where(x => x.UserId == user.Id).Select(x => x.RoleId).ToScalarListAsync());
@@ -164,7 +169,7 @@ public sealed class AdminAuthEndpoints : RestEndpointBase
         await tokens.RevokeAuthorizationChainAsync(user.UserId, sid, ip, agent);
         await backChannel.NotifyAsync(user.UserId, sid);
 
-        await context.SignOutAsync(); return new ApiMessageDto("Logged out successfully");
+        await context.SignOutAsync(); return new ApiMessageDto(Localizer.Message(Localizer.ApiLogoutSuccess));
     }
 }
 
@@ -192,7 +197,7 @@ public sealed class ClientsEndpoints : RestEndpointBase
         group.MapPost("/{id:guid}/menu-permissions:sync", SyncMenuPermissions).WithName("Clients_SyncMenuPermissions").RequireAuthorization(WebConst.AdminUser);
     }
     private static Task<PageList<ClientItemDto>> GetPage(ClientFilterDto filter, ClientManager manager) => manager.GetPageAsync(filter);
-    private static async Task<ApiResult<ClientDetailDto>> GetDetail(Guid id, ClientManager manager) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound("Client not found");
+    private static async Task<ApiResult<ClientDetailDto>> GetDetail(Guid id, ClientManager manager, Localizer localizer) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound(localizer.Get(Localizer.IAM_ClientNotFound));
     private static async Task<IResult> Create(ClientAddDto dto, ClientManager manager)
     {
         var secret = await manager.AddAsync(dto);
@@ -202,14 +207,26 @@ public sealed class ClientsEndpoints : RestEndpointBase
     private static Task<List<ClientDetailDto>> GetMine(ClientManager manager) => manager.GetMyClientsAsync();
     private static Task<List<ClientDetailDto>> GetPending(ClientManager manager) => manager.GetPendingRegistrationsAsync();
     private static async Task<ApiResult<ClientRegistrationResultDto>> Approve(Guid id, ClientApprovalDto? dto, ClientManager manager) => await manager.ApproveAsync(id, dto?.SecretExpirationDays ?? 180);
-    private static async Task<ApiResult<ClientDetailDto>> Update(Guid id, ClientUpdateDto dto, ClientManager manager) => (await manager.UpdateAsync(id, dto)) is { } x ? x : Problem("Failed to update client", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<bool>> Delete(Guid id, ClientManager manager) => await manager.DeleteAsync(id) ? TypedResults.NoContent() : Problem("Failed to delete client", StatusCodes.Status400BadRequest);
-    private static async Task<ApiResult<ClientSecretDto>> Rotate(Guid id, ClientManager manager) => (await manager.RotateSecretAsync(id)) is { } x ? new ClientSecretDto { Secret = x } : Problem("Failed to rotate secret", StatusCodes.Status400BadRequest);
+    private static async Task<ApiResult<ClientDetailDto>> Update(Guid id, ClientUpdateDto dto, ClientManager manager, Localizer localizer) => (await manager.UpdateAsync(id, dto)) is { } x
+        ? x
+        : NotFound(localizer.Get(Localizer.IAM_ApiUpdateEntityNotFound, localizer.Get(Localizer.IAM_ApiClientName)));
+    private static async Task<ApiResult<bool>> Delete(Guid id, ClientManager manager, Localizer localizer) => await manager.DeleteAsync(id)
+        ? TypedResults.NoContent()
+        : NotFound(localizer.Get(Localizer.IAM_ApiEntityAlreadyDeleted, localizer.Get(Localizer.IAM_ApiClientName)));
+    private static async Task<ApiResult<ClientSecretDto>> Rotate(Guid id, ClientManager manager, Localizer localizer) => (await manager.RotateSecretAsync(id)) is { } x
+        ? new ClientSecretDto { Secret = x }
+        : Problem(localizer.Get(Localizer.IAM_ApiClientSecretUnavailable));
     private static Task<List<ClientSecretHistoryDto>> GetSecrets(Guid id, ClientManager manager) => manager.GetSecretsAsync(id);
-    private static async Task<ApiResult<bool>> AssignScopes(Guid id, ClientScopeAssignDto dto, ClientManager manager) => await manager.AssignScopesAsync(id, dto.ScopeIds) ? TypedResults.NoContent() : Problem("Failed to assign scopes to client", StatusCodes.Status400BadRequest);
+    private static async Task<ApiResult<bool>> AssignScopes(Guid id, ClientScopeAssignDto dto, ClientManager manager, Localizer localizer) => await manager.AssignScopesAsync(id, dto.ScopeIds)
+        ? TypedResults.NoContent()
+        : BadRequest(localizer.Get(Localizer.IAM_ApiClientScopesNotChanged));
     private static Task<List<AuthorizationItemDto>> GetAuthorizations(Guid id, ClientManager manager) => manager.GetAuthorizationsAsync(id);
-    private static async Task<ApiResult<bool>> AssignPermissions(Guid id, List<string> codes, PermissionManager manager) => await manager.AssignClientPermissionsAsync(id, codes) ? TypedResults.NoContent() : Problem("Failed to assign client permissions", StatusCodes.Status400BadRequest);
+    private static async Task<ApiResult<bool>> AssignPermissions(Guid id, List<string> codes, PermissionManager manager, Localizer localizer) => await manager.AssignClientPermissionsAsync(id, codes)
+        ? TypedResults.NoContent()
+        : BadRequest(localizer.Get(Localizer.IAM_ApiClientPermissionsNotChanged));
     private static Task<List<string>> GetPermissions(Guid id, PermissionManager manager) => manager.GetClientPermissionCodesAsync(id);
     private static Task<List<PermissionTreeNodeDto>> GetPermissionTree(Guid id, PermissionFilterDto filter, PermissionManager manager) => manager.GetClientPermissionTreeAsync(id, filter);
-    private static async Task<ApiResult<bool>> SyncMenuPermissions(Guid id, ClientPermissionSyncDto dto, PermissionManager manager, HttpContext context) => await manager.SyncClientMenuPermissionsAsync(id, dto, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString()) ? TypedResults.NoContent() : Problem("Failed to synchronize client menu permissions", StatusCodes.Status400BadRequest);
+    private static async Task<ApiResult<bool>> SyncMenuPermissions(Guid id, ClientPermissionSyncDto dto, PermissionManager manager, HttpContext context, Localizer localizer) => await manager.SyncClientMenuPermissionsAsync(id, dto, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString())
+        ? TypedResults.NoContent()
+        : BadRequest(localizer.Get(Localizer.IAM_ApiClientMenuPermissionsNotSynced));
 }

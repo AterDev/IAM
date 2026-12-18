@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Entity.IAMMod;
 using EntityFramework.AppDbFactory;
 using IAMMod.Serialization;
@@ -12,14 +13,23 @@ public class AuthorizationManager(
     AppDbFactory dbContextFactory,
     IUserContext userContext,
     ILogger<AuthorizationManager> logger,
+    IConfiguration configuration,
+    Localizer localizer,
     AuthorizationPolicyService policies
 ) : ManagerBase<DefaultDbContext, Authorization>(dbContextFactory, userContext, logger)
 {
     private readonly AuthorizationPolicyService _policies = policies;
     public override Task<bool> HasPermissionAsync(Guid id) => Task.FromResult(_userContext.IsAdmin);
 
+    public bool IsRegisteredRedirectUri(Client client, string? value) =>
+        AdminWebClientDefaults.IsWebUri(value)
+        && (client.RedirectUriValues.Contains(value, StringComparer.Ordinal)
+            || (client.ClientIdentifier == AdminWebClientDefaults.ClientId
+                && client.RedirectUriValues.Contains(AdminWebClientDefaults.RedirectUri, StringComparer.Ordinal)
+                && AdminWebClientDefaults.MatchesOrigin(configuration, value, AdminWebClientDefaults.RedirectUri)));
+
     /// <summary>Validate authorization request.</summary>
-    public async Task<(bool isValid, string? error, Client? client)> ValidateAuthorizationRequestAsync(
+    public async Task<(bool isValid, string? error, Client? client, string? detail)> ValidateAuthorizationRequestAsync(
         AuthorizeRequestDto request)
     {
         var client = await _dbContext.Clients
@@ -27,7 +37,7 @@ public class AuthorizationManager(
             .FirstOrDefaultAsync();
         if (client == null)
         {
-            return (false, ErrorCodes.InvalidClient, null);
+            return (false, ErrorCodes.InvalidClient, null, localizer.Get(Localizer.IAM_ClientNotFound));
         }
 
         var clientScopes = await _dbContext.ClientScopes
@@ -47,29 +57,29 @@ public class AuthorizationManager(
         }
         client.ClientScopes = clientScopes;
 
-        if (!client.RedirectUris.Contains(request.RedirectUri))
+        if (!IsRegisteredRedirectUri(client, request.RedirectUri))
         {
-            return (false, ErrorCodes.InvalidRequest, client);
+            return (false, ErrorCodes.InvalidRequest, client, localizer.Get(Localizer.IAM_RedirectNotRegistered));
         }
         if (!string.Equals(request.ResponseType, OpenIdConnectResponseType.Code, StringComparison.Ordinal))
         {
-            return (false, ErrorCodes.UnsupportedResponseType, client);
+            return (false, ErrorCodes.UnsupportedResponseType, client, localizer.Get(Localizer.IAM_ResponseTypeCode));
         }
         if (!string.IsNullOrEmpty(request.ResponseMode)
             && !string.Equals(request.ResponseMode, ResponseModes.Query, StringComparison.Ordinal))
         {
-            return (false, ErrorCodes.InvalidRequest, client);
+            return (false, ErrorCodes.InvalidRequest, client, localizer.Get(Localizer.IAM_ResponseModeQuery));
         }
 
         if (client.RequirePkce)
         {
             if (string.IsNullOrEmpty(request.CodeChallenge))
             {
-                return (false, ErrorCodes.InvalidRequest, client);
+                return (false, ErrorCodes.InvalidRequest, client, localizer.Get(Localizer.IAM_PkceChallengeRequired));
             }
             if (request.CodeChallengeMethod != CodeChallengeMethods.S256)
             {
-                return (false, ErrorCodes.InvalidRequest, client);
+                return (false, ErrorCodes.InvalidRequest, client, localizer.Get(Localizer.IAM_PkceMethodRequired));
             }
         }
 
@@ -84,12 +94,12 @@ public class AuthorizationManager(
             {
                 if (!clientScopeNames.Contains(scope))
                 {
-                    return (false, ErrorCodes.InvalidScope, client);
+                    return (false, ErrorCodes.InvalidScope, client, localizer.Get(ErrorCodes.InvalidScope));
                 }
             }
         }
 
-        return (true, null, client);
+        return (true, null, client, null);
     }
 
     /// <summary>Create an authorization code and its one-time token atomically.</summary>

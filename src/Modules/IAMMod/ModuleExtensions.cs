@@ -148,7 +148,7 @@ public static class ModuleExtensions
                 options.ExpireTimeSpan = TimeSpan.FromDays(1);
                 options.SlidingExpiration = true;
                 options.Cookie.HttpOnly = true;
-                options.Cookie.SecurePolicy = builder.Environment.IsProduction()
+                options.Cookie.SecurePolicy = builder.Environment.IsProduction() && UsesHttps(builder.Configuration)
                     ? CookieSecurePolicy.Always
                     : CookieSecurePolicy.SameAsRequest;
                 options.Cookie.SameSite = SameSiteMode.Lax;
@@ -247,8 +247,8 @@ public static class ModuleExtensions
                         }
 
                         context.HandleResponse();
-                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                        return Task.CompletedTask;
+                        return GlobalExceptionMiddleware.WriteErrorAsync(context.HttpContext,
+                            StatusCodes.Status401Unauthorized, Localizer.Message(Localizer.SessionRevokedMessage));
                     }
                 };
             })
@@ -263,21 +263,28 @@ public static class ModuleExtensions
 
         if (app.Environment.IsProduction())
         {
-            app.UseHsts();
-            app.UseHttpsRedirection();
+            app.UseWhen(_ => UsesHttps(app.Configuration), branch =>
+            {
+                branch.UseHsts();
+                branch.UseHttpsRedirection();
+            });
         }
 
         app.UseCors(AppConst.Default);
-        app.UseRateLimiter();
         app.UseStaticFiles();
         app.UseRequestLocalization();
         app.UseMiddleware<GlobalExceptionMiddleware>();
+        app.UseStatusCodePages(page => GlobalExceptionMiddleware.WriteEmptyErrorAsync(page.HttpContext));
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapDefaultEndpoints();
         app.MapFallbackToFile("index.html");
         return app;
     }
+
+    private static bool UsesHttps(IConfiguration configuration) =>
+        configuration["Authentication:Issuer"]?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true;
 
     private static bool TryGetUserId(System.Security.Claims.ClaimsPrincipal? principal, out Guid userId)
     {

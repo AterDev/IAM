@@ -1,18 +1,13 @@
-import { Component, inject, OnInit, AfterViewInit, ChangeDetectionStrategy } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { CommonModule } from '@angular/common';
 import { AuthService } from 'src/app/services/auth.service';
 import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
-import { initStarfield } from './starfield';
 
 @Component({
   selector: 'app-login',
   imports: [
-    CommonModule,
-    MatCardModule,
     MatButtonModule,
     TranslateModule
   ],
@@ -20,23 +15,17 @@ import { initStarfield } from './starfield';
   styleUrls: ['./login.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class Login implements OnInit, AfterViewInit {
+export class Login implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private translate = inject(TranslateService);
+  private changeDetector = inject(ChangeDetectorRef);
 
   i18nKeys = I18N_KEYS;
   isLoading = false;
   errorMessage = '';
   private returnUrl = '/user/list';
-
-  ngAfterViewInit(): void {
-    const canvas = document.getElementById('starfield') as HTMLCanvasElement | null;
-    if (canvas) {
-      initStarfield(canvas);
-    }
-  }
 
   ngOnInit(): void {
     this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl')
@@ -53,15 +42,11 @@ export class Login implements OnInit, AfterViewInit {
     this.isLoading = true;
     this.errorMessage = '';
 
-    try {
-      this.authService.startLogin(this.returnUrl);
-    } catch (error) {
+    void this.authService.startLogin(this.returnUrl).catch((error: unknown) => {
       this.errorMessage = this.translate.instant(this.i18nKeys.login.unifiedError);
+      this.isLoading = false;
+      this.changeDetector.markForCheck();
       console.error('Login error:', error);
-    }
-  }
-
-  goToForgotPassword(): void {
-    this.router.navigate(['/forgot-password']);
+    });
   }
 }

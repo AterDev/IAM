@@ -268,7 +268,7 @@ public class UserManager(
     {
         if (string.IsNullOrWhiteSpace(dto.Email))
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_EmailRequired, StatusCodes.Status400BadRequest);
         }
 
         var userName = dto.UserName.Trim();
@@ -365,7 +365,7 @@ public class UserManager(
             {
                 Status = "invalid_external_identity",
                 Provider = provider,
-                Message = "Missing provider identity.",
+                Message = Localizer.Message(Localizer.IAM_ExternalIdentityRequired),
             };
         }
 
@@ -394,7 +394,7 @@ public class UserManager(
                     UserId = existingLogin.UserId,
                     UserName = existingLoginUser.UserName,
                     Email = existingLoginUser.Email,
-                    Message = "The local account is locked.",
+                    Message = Localizer.Message(Localizer.UserLocked),
                 };
             }
 
@@ -428,7 +428,7 @@ public class UserManager(
                         UserId = emailOwner.Id,
                         UserName = emailOwner.UserName,
                         Email = emailOwner.Email,
-                        Message = "An account with the same email already exists.",
+                        Message = Localizer.Message(Localizer.EmailExists),
                     };
                 }
 
@@ -482,7 +482,7 @@ public class UserManager(
                     UserId = existingUser.Id,
                     UserName = existingUser.UserName,
                     Email = existingUser.Email,
-                    Message = "An account with the same email already exists.",
+                    Message = Localizer.Message(Localizer.EmailExists),
                 };
             }
         }
@@ -492,7 +492,7 @@ public class UserManager(
             {
                 Status = "invalid_external_identity",
                 Provider = normalizedProvider,
-                Message = "Missing email address.",
+                Message = Localizer.Message(Localizer.IAM_EmailRequired),
             };
         }
 
@@ -571,7 +571,7 @@ public class UserManager(
         {
             if (string.IsNullOrWhiteSpace(dto.Email))
             {
-                throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+                throw new BusinessException(Localizer.IAM_EmailRequired, StatusCodes.Status400BadRequest);
             }
 
             var updatedEmail = dto.Email.Trim();
@@ -858,23 +858,28 @@ public class UserManager(
 
         if (entity?.Value == null)
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_PasswordResetTokenNotFound, StatusCodes.Status400BadRequest);
         }
 
         var payload = IamJson.DeserializePasswordReset(entity.Value);
         if (payload == null)
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_PasswordResetTokenInvalid, StatusCodes.Status400BadRequest);
         }
 
-        if (payload.ConsumedAt.HasValue || payload.ExpiresAt <= DateTimeOffset.UtcNow)
+        if (payload.ConsumedAt.HasValue)
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_PasswordResetTokenAlreadyUsed, StatusCodes.Status400BadRequest);
+        }
+
+        if (payload.ExpiresAt <= DateTimeOffset.UtcNow)
+        {
+            throw new BusinessException(Localizer.IAM_PasswordResetTokenExpired, StatusCodes.Status400BadRequest);
         }
 
         if (!string.Equals(payload.SecurityStamp, user.SecurityStamp, StringComparison.Ordinal))
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_PasswordResetTokenInvalidated, StatusCodes.Status400BadRequest);
         }
 
         var validCode = HashCrypto.Validate(code.ToUpperInvariant(), payload.Salt, payload.Hash);
@@ -888,7 +893,7 @@ public class UserManager(
                 ipAddress: ipAddress,
                 userAgent: userAgent
             );
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_PasswordResetCodeInvalid, StatusCodes.Status400BadRequest);
         }
 
         await ChangePasswordAsync(user.Id, newPassword);

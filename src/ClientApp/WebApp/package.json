@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "pnpm i18n:keys && ng serve --port 4200",
+    "start": "pnpm i18n:keys && node scripts/start.js",
     "build": "pnpm i18n:keys && ng build",
     "watch": "ng build --watch --configuration development",
     "i18n:keys": "node scripts/i18n-keys.js",
@@ -34,6 +34,7 @@
     "@fontsource/material-symbols-outlined": "^5.3.9",
     "@ngx-translate/core": "^17.0.0",
     "@ngx-translate/http-loader": "^17.0.0",
+    "@noble/hashes": "^2.5.0",
     "bootstrap": "5.3.8",
     "qrcode": "^1.5.4",
     "rxjs": "~7.8.2",

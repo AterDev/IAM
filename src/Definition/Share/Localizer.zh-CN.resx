@@ -187,7 +187,7 @@
     <value>权限组更新失败</value>
   </data>
   <data name="VerifyCodeAlreadySent" xml:space="preserve">
-    <value>VerifyCode already sent</value>
+    <value>验证码已发送，请稍后再试。</value>
     <comment>验证码已发送</comment>
   </data>
   <data name="UserNotExists" xml:space="preserve">
@@ -218,7 +218,7 @@
     <value>登录失败</value>
   </data>
   <data name="AlreadyUpdated" xml:space="preserve">
-    <value>Data changed, please refresh and retry!</value>
+    <value>数据已发生变化，请刷新后重试。</value>
     <comment>数据已发生变化，请刷新后重试</comment>
   </data>
   <data name="NoPermission" xml:space="preserve">
@@ -288,7 +288,7 @@
     <value>设备码已过期</value>
   </data>
   <data name="IAM_AlreadyUpdated" xml:space="preserve">
-    <value>Data changed, please refresh and retry!</value>
+    <value>数据已发生变化，请刷新后重试。</value>
     <comment>数据已发生变化，请刷新后重试</comment>
   </data>
   <data name="IAM_BadRequest" xml:space="preserve">
@@ -374,5 +374,500 @@
   </data>
   <data name="IAM_UserNotFound" xml:space="preserve">
     <value>用户不存在</value>
+  </data>
+  <data name="ActiveDirectoryAttributeTooLong" xml:space="preserve">
+    <value>域账号资料超出长度限制，请联系管理员核对。</value>
+  </data>
+  <data name="ActiveDirectoryEmailRequired" xml:space="preserve">
+    <value>域账号缺少邮箱，请联系管理员补充。</value>
+  </data>
+  <data name="ActiveDirectoryIdentityUnavailable" xml:space="preserve">
+    <value>无法获取域账号标识，请联系管理员。</value>
+  </data>
+  <data name="ActiveDirectoryPasswordManagedExternally" xml:space="preserve">
+    <value>请通过域账号管理系统修改密码。</value>
+  </data>
+  <data name="ActiveDirectoryUnavailable" xml:space="preserve">
+    <value>域服务暂时不可用，请稍后重试。</value>
+  </data>
+  <data name="ActiveDirectoryUserNameExists" xml:space="preserve">
+    <value>域用户名与已有账号冲突，请联系管理员。</value>
+  </data>
+  <data name="CircularReference" xml:space="preserve">
+    <value>不能将自身或下级设为上级，请重新选择。</value>
+  </data>
+  <data name="ClientMenuSyncDoesNotSupportBusinessPermission" xml:space="preserve">
+    <value>菜单同步不支持业务权限，请移除业务权限项。</value>
+  </data>
+  <data name="EmailExists" xml:space="preserve">
+    <value>该邮箱已被使用，请更换邮箱。</value>
+  </data>
+  <data name="Forbidden" xml:space="preserve">
+    <value>当前账号无权执行此操作，请联系管理员。</value>
+  </data>
+  <data name="InvalidActiveDirectoryIdentity" xml:space="preserve">
+    <value>域账号标识无效，请联系管理员核对。</value>
+  </data>
+  <data name="OrganizationHasChildren" xml:space="preserve">
+    <value>请先移动或删除下级组织，再删除此组织。</value>
+  </data>
+  <data name="OrganizationHasUsers" xml:space="preserve">
+    <value>请先转移组织内的用户，再删除此组织。</value>
+  </data>
+  <data name="OrganizationNameExists" xml:space="preserve">
+    <value>组织名称已被使用，请更换名称。</value>
+  </data>
+  <data name="OrganizationNotFound" xml:space="preserve">
+    <value>未找到该组织，请刷新组织列表。</value>
+  </data>
+  <data name="ParentOrganizationNotFound" xml:space="preserve">
+    <value>上级组织不存在，请重新选择。</value>
+  </data>
+  <data name="PermissionCodeExists" xml:space="preserve">
+    <value>权限编码已被使用，请更换编码。</value>
+  </data>
+  <data name="PermissionNotFound" xml:space="preserve">
+    <value>权限不存在，请刷新权限列表。</value>
+  </data>
+  <data name="PermissionParentInvalid" xml:space="preserve">
+    <value>上级权限无效，请重新选择。</value>
+  </data>
+  <data name="PermissionParentNotFound" xml:space="preserve">
+    <value>上级权限不存在，请重新选择。</value>
+  </data>
+  <data name="ResourceNameExists" xml:space="preserve">
+    <value>资源名称已被使用，请更换名称。</value>
+  </data>
+  <data name="ResourceNotFound" xml:space="preserve">
+    <value>资源不存在，请刷新资源列表。</value>
+  </data>
+  <data name="RoleHasUsers" xml:space="preserve">
+    <value>请先解除用户与角色的关联，再删除角色。</value>
+  </data>
+  <data name="RoleNameExists" xml:space="preserve">
+    <value>角色名称已被使用，请更换名称。</value>
+  </data>
+  <data name="ScopeNameExists" xml:space="preserve">
+    <value>授权范围名称已被使用，请更换名称。</value>
+  </data>
+  <data name="ScopeNotFound" xml:space="preserve">
+    <value>授权范围不存在，请重新选择。</value>
+  </data>
+  <data name="SessionNotFound" xml:space="preserve">
+    <value>会话不存在或已结束，请刷新会话列表。</value>
+  </data>
+  <data name="UserLocked" xml:space="preserve">
+    <value>账号已锁定，请稍后重试或联系管理员。</value>
+  </data>
+  <data name="HttpInvalidRequest" xml:space="preserve">
+    <value>请求参数缺失或格式错误，请核对必填项、字段类型和请求格式。</value>
+  </data>
+  <data name="HttpUnauthorized" xml:space="preserve">
+    <value>请先登录或更新访问令牌后重试。</value>
+  </data>
+  <data name="HttpNotFound" xml:space="preserve">
+    <value>未找到请求的地址或资源，请核对路径和资源标识。</value>
+  </data>
+  <data name="HttpMethod" xml:space="preserve">
+    <value>该地址不支持当前请求方法，请核对 HTTP 方法。</value>
+  </data>
+  <data name="HttpTooLarge" xml:space="preserve">
+    <value>请求内容过大，请减小数据量后重试。</value>
+  </data>
+  <data name="HttpMedia" xml:space="preserve">
+    <value>不支持当前请求格式，请核对 Content-Type 和请求内容。</value>
+  </data>
+  <data name="HttpRateLimit" xml:space="preserve">
+    <value>请求过于频繁，请稍后重试。</value>
+  </data>
+  <data name="HttpFailure" xml:space="preserve">
+    <value>服务处理请求时发生异常，请稍后重试。若持续失败，请向管理员提供追踪标识。</value>
+  </data>
+  <data name="HttpConflict" xml:space="preserve">
+    <value>提交的数据与现有记录冲突，请检查重复项并刷新后重试。</value>
+  </data>
+  <data name="HttpReference" xml:space="preserve">
+    <value>关联记录不存在或仍被引用，请检查关联关系。</value>
+  </data>
+  <data name="IAM_AdminClientUrisCannotBeChanged" xml:space="preserve">
+    <value>管理台内置客户端的回调地址不可修改。</value>
+  </data>
+  <data name="IAM_BackChannelLogoutUriMustMatchRedirectOrigin" xml:space="preserve">
+    <value>后通道登出地址须与已登记的回调地址同源，请检查协议、主机和端口。</value>
+  </data>
+  <data name="IAM_ClientAccessDenied" xml:space="preserve">
+    <value>当前账号无权管理此客户端。</value>
+  </data>
+  <data name="IAM_ClientIdentifierExists" xml:space="preserve">
+    <value>客户端标识已被使用，请更换标识。</value>
+  </data>
+  <data name="IAM_ClientRegistrationRequiresUser" xml:space="preserve">
+    <value>请先登录再注册客户端。</value>
+  </data>
+  <data name="IAM_EmailRequired" xml:space="preserve">
+    <value>请输入邮箱地址。</value>
+  </data>
+  <data name="IAM_InvalidBackChannelLogoutUri" xml:space="preserve">
+    <value>后通道登出地址必须是完整的 HTTPS 地址，不能包含用户凭据或片段。</value>
+  </data>
+  <data name="IAM_InvalidClientRedirectUri" xml:space="preserve">
+    <value>回调地址无效，请填写完整的 Web 地址。</value>
+  </data>
+  <data name="IAM_InvalidClientTypeConfiguration" xml:space="preserve">
+    <value>单页和原生应用须使用公共客户端。公共客户端须启用 PKCE，且不能配置后通道通知地址。</value>
+  </data>
+  <data name="IAM_MfaCodeInvalid" xml:space="preserve">
+    <value>动态验证码无效，请输入验证器当前显示的验证码。</value>
+  </data>
+  <data name="IAM_MfaSetupExpired" xml:space="preserve">
+    <value>多因素认证设置已失效，请重新开始绑定。</value>
+  </data>
+  <data name="IAM_OAuthMissingClientId" xml:space="preserve">
+    <value>请提供客户端标识 client_id。</value>
+  </data>
+  <data name="IAM_PasswordResetCodeInvalid" xml:space="preserve">
+    <value>密码重置验证码无效，请核对后重试。</value>
+  </data>
+  <data name="IAM_PasswordResetTokenAlreadyUsed" xml:space="preserve">
+    <value>密码重置链接已使用，请重新申请。</value>
+  </data>
+  <data name="IAM_PasswordResetTokenExpired" xml:space="preserve">
+    <value>密码重置链接已过期，请重新申请。</value>
+  </data>
+  <data name="IAM_PasswordResetTokenInvalid" xml:space="preserve">
+    <value>密码重置凭据无效，请使用最新的重置链接。</value>
+  </data>
+  <data name="IAM_PasswordResetTokenInvalidated" xml:space="preserve">
+    <value>密码重置链接已作废，请使用最新的链接。</value>
+  </data>
+  <data name="IAM_PasswordResetTokenNotFound" xml:space="preserve">
+    <value>未找到密码重置记录，请重新申请。</value>
+  </data>
+  <data name="IAM_PublicClientCannotRotateSecret" xml:space="preserve">
+    <value>公共客户端不使用密钥，无法轮换密钥。</value>
+  </data>
+  <data name="AuthorizationPolicyDefaultsMissing" xml:space="preserve">
+    <value>默认授权策略尚未配置，请联系管理员完成初始化。</value>
+  </data>
+  <data name="TokenGenerationFailed" xml:space="preserve">
+    <value>暂时无法签发令牌，请稍后重试。</value>
+  </data>
+  <data name="invalid_scope" xml:space="preserve">
+    <value>请求的授权范围未授予此客户端，请检查 scope 参数。</value>
+  </data>
+  <data name="IAM_OAuthMissingAuthorizationCode" xml:space="preserve">
+    <value>缺少授权码，请提供 code 参数。</value>
+  </data>
+  <data name="IAM_RedirectNotRegistered" xml:space="preserve">
+    <value>请使用此客户端已登记的完整回调地址 redirect_uri。</value>
+  </data>
+  <data name="IAM_ResponseTypeCode" xml:space="preserve">
+    <value>仅支持授权码流程，请设置 response_type=code。</value>
+  </data>
+  <data name="IAM_ResponseModeQuery" xml:space="preserve">
+    <value>请使用 response_mode=query 或省略此参数。</value>
+  </data>
+  <data name="IAM_PkceChallengeRequired" xml:space="preserve">
+    <value>此客户端已启用 PKCE，请提供 code_challenge。</value>
+  </data>
+  <data name="IAM_PkceMethodRequired" xml:space="preserve">
+    <value>请使用 S256 生成 PKCE 挑战值，并设置 code_challenge_method=S256。</value>
+  </data>
+  <data name="IAM_SigningKeyUnavailable" xml:space="preserve">
+    <value>暂无可用的令牌签名密钥，请联系管理员检查密钥配置。</value>
+  </data>
+  <data name="IAM_GrantTypeRequired" xml:space="preserve">
+    <value>请提供授权类型 grant_type。</value>
+  </data>
+  <data name="PolicyInvalidSettings" xml:space="preserve">
+    <value>授权策略无效，请检查有效期范围，并填写全部默认策略项。</value>
+  </data>
+  <data name="PolicyTargetMissing" xml:space="preserve">
+    <value>未找到要更新的授权策略或客户端，请刷新后重试。</value>
+  </data>
+  <data name="ExternalProviderMissing" xml:space="preserve">
+    <value>尚未配置此登录方式，请选择其他登录方式。</value>
+  </data>
+  <data name="ExternalLoginFailed" xml:space="preserve">
+    <value>第三方登录未成功，请重新登录。</value>
+  </data>
+  <data name="ExternalIdentityInvalid" xml:space="preserve">
+    <value>第三方账号缺少有效的身份标识，请联系管理员。</value>
+  </data>
+  <data name="SessionRevokedMessage" xml:space="preserve">
+    <value>当前会话已被撤销，请重新登录。</value>
+  </data>
+  <data name="TitleUnauthorized" xml:space="preserve">
+    <value>需要登录</value>
+  </data>
+  <data name="TitleForbidden" xml:space="preserve">
+    <value>无权访问</value>
+  </data>
+  <data name="TitleNotFound" xml:space="preserve">
+    <value>未找到资源</value>
+  </data>
+  <data name="TitleConflict" xml:space="preserve">
+    <value>数据冲突</value>
+  </data>
+  <data name="TitleServerFailure" xml:space="preserve">
+    <value>服务异常</value>
+  </data>
+  <data name="TitleInvalidRequest" xml:space="preserve">
+    <value>请求无效</value>
+  </data>
+  <data name="BrowserDomainLoginInvalid" xml:space="preserve">
+    <value>域登录未启用或登录方式无效，请返回登录页重新选择。</value>
+  </data>
+  <data name="BrowserAntiforgeryInvalid" xml:space="preserve">
+    <value>请求验证失败，请刷新页面后重试。</value>
+  </data>
+  <data name="BrowserLoginProviderInvalid" xml:space="preserve">
+    <value>登录方式无效，请重新打开登录页。</value>
+  </data>
+  <data name="BrowserLoginUsernameRequired" xml:space="preserve">
+    <value>请输入用户名或邮箱</value>
+  </data>
+  <data name="BrowserLoginEmailInvalid" xml:space="preserve">
+    <value>请输入有效的邮箱地址</value>
+  </data>
+  <data name="BrowserLoginPasswordRequired" xml:space="preserve">
+    <value>请输入密码</value>
+  </data>
+  <data name="BrowserAccountLocked" xml:space="preserve">
+    <value>账号已被锁定，请稍后再试</value>
+  </data>
+  <data name="BrowserActiveDirectoryUnavailable" xml:space="preserve">
+    <value>域服务暂时不可用，请联系管理员。</value>
+  </data>
+  <data name="BrowserDomainLoginFailed" xml:space="preserve">
+    <value>域账号未能登录，请联系管理员。</value>
+  </data>
+  <data name="BrowserLoginFailed" xml:space="preserve">
+    <value>登录过程中发生错误，请稍后重试</value>
+  </data>
+  <data name="BrowserMfaCodeRequired" xml:space="preserve">
+    <value>请输入验证码或恢复码</value>
+  </data>
+  <data name="BrowserMfaCodeInvalid" xml:space="preserve">
+    <value>验证码或恢复码无效</value>
+  </data>
+  <data name="BrowserMfaExpired" xml:space="preserve">
+    <value>登录验证已完成或已失效，请重新登录。</value>
+  </data>
+  <data name="BrowserMfaFailed" xml:space="preserve">
+    <value>验证过程中发生错误，请稍后重试</value>
+  </data>
+  <data name="BrowserAuthorizationRequestInvalid" xml:space="preserve">
+    <value>客户端或回调地址无效。</value>
+  </data>
+  <data name="BrowserConsentFailed" xml:space="preserve">
+    <value>授权过程中发生错误，请稍后重试。</value>
+  </data>
+  <data name="BrowserLogoutFailed" xml:space="preserve">
+    <value>登出过程中发生错误，请稍后重试。</value>
+  </data>
+  <data name="BrowserRequestCannotComplete" xml:space="preserve">
+    <value>请求无法完成</value>
+  </data>
+  <data name="BrowserReturnHome" xml:space="preserve">
+    <value>返回首页</value>
+  </data>
+  <data name="IAM_ApiAuditLogNotFound" xml:space="preserve">
+    <value>未找到审计日志。</value>
+  </data>
+  <data name="IAM_ApiInvalidAuthorizationId" xml:space="preserve">
+    <value>授权记录标识无效。</value>
+  </data>
+  <data name="IAM_ApiAuthorizationNotFoundOrRevoked" xml:space="preserve">
+    <value>未找到授权记录，或该授权已被撤销。</value>
+  </data>
+  <data name="IAM_ApiInvalidClientId" xml:space="preserve">
+    <value>客户端标识无效。</value>
+  </data>
+  <data name="IAM_ApiNoClientAuthorizations" xml:space="preserve">
+    <value>该客户端没有可撤销的授权记录。</value>
+  </data>
+  <data name="IAM_ApiSavedDetailsUnavailable" xml:space="preserve">
+    <value>{0}已保存，但无法加载其详细信息。请稍后重试或联系管理员。</value>
+  </data>
+  <data name="IAM_ApiUpdateEntityNotFound" xml:space="preserve">
+    <value>{0}已不存在，无法完成更新。</value>
+  </data>
+  <data name="IAM_ApiEntityAlreadyDeleted" xml:space="preserve">
+    <value>未找到{0}，或该{0}已被删除。</value>
+  </data>
+  <data name="IAM_ApiOrganizationMembersAlreadyAssigned" xml:space="preserve">
+    <value>未添加用户，因为所选用户已经是该组织的成员。</value>
+  </data>
+  <data name="IAM_ApiOrganizationMembersNotAssigned" xml:space="preserve">
+    <value>未移除用户，因为所选用户都不属于该组织。</value>
+  </data>
+  <data name="IAM_ApiRolePermissionsNotChanged" xml:space="preserve">
+    <value>角色权限未发生变化，请确认所选权限有效。</value>
+  </data>
+  <data name="IAM_ApiPasswordRequired" xml:space="preserve">
+    <value>新密码不能为空。</value>
+  </data>
+  <data name="IAM_ApiPasswordNotChanged" xml:space="preserve">
+    <value>密码未修改，请确认用户存在且符合密码策略。</value>
+  </data>
+  <data name="IAM_ApiRolesAlreadyUpToDate" xml:space="preserve">
+    <value>用户角色已经是最新状态，未发生变化。</value>
+  </data>
+  <data name="IAM_ApiRegistrationDetailsUnavailable" xml:space="preserve">
+    <value>账户已保存，但无法加载用户详细信息。</value>
+  </data>
+  <data name="IAM_ApiRegistrationServerFailure" xml:space="preserve">
+    <value>账户创建失败，服务器发生意外错误。</value>
+  </data>
+  <data name="IAM_ApiPasswordResetRequestFailure" xml:space="preserve">
+    <value>密码重置请求无法处理，请稍后重试。</value>
+  </data>
+  <data name="IAM_ApiPasswordResetServerFailure" xml:space="preserve">
+    <value>密码重置失败，服务器发生意外错误。</value>
+  </data>
+  <data name="IAM_ApiNoActiveSigningKey" xml:space="preserve">
+    <value>令牌签发暂不可用，因为未配置有效的签名密钥。</value>
+  </data>
+  <data name="IAM_ApiClientSecretUnavailable" xml:space="preserve">
+    <value>无法生成客户端密钥，因为无法加载客户端状态。</value>
+  </data>
+  <data name="IAM_ApiClientScopesNotChanged" xml:space="preserve">
+    <value>客户端作用域未发生变化，请确认所选作用域有效。</value>
+  </data>
+  <data name="IAM_ApiClientPermissionsNotChanged" xml:space="preserve">
+    <value>客户端权限未发生变化，请确认所选权限编码有效。</value>
+  </data>
+  <data name="IAM_ApiClientMenuPermissionsNotSynced" xml:space="preserve">
+    <value>客户端菜单权限未同步，请确认权限树有效。</value>
+  </data>
+  <data name="IAM_OAuthAuthorizationRequestFailed" xml:space="preserve">
+    <value>授权请求处理失败，请稍后重试。</value>
+  </data>
+  <data name="IAM_OAuthFormContentTypeRequired" xml:space="preserve">
+    <value>请求必须使用 application/x-www-form-urlencoded 格式。</value>
+  </data>
+  <data name="IAM_OAuthFormDataInvalid" xml:space="preserve">
+    <value>请求表单格式或字段长度无效，请检查后重试。</value>
+  </data>
+  <data name="IAM_OAuthTokenRequestFailed" xml:space="preserve">
+    <value>授权服务器无法签发令牌，请稍后重试。</value>
+  </data>
+  <data name="IAM_OAuthDeviceAuthorizationInvalid" xml:space="preserve">
+    <value>设备授权请求无效，或客户端未注册。</value>
+  </data>
+  <data name="IAM_OAuthDeviceAuthorizationFailed" xml:space="preserve">
+    <value>设备授权请求处理失败，请稍后重试。</value>
+  </data>
+  <data name="IAM_OAuthClientAuthenticationFailed" xml:space="preserve">
+    <value>客户端认证失败，请检查客户端凭据。</value>
+  </data>
+  <data name="IAM_OAuthTokenIntrospectionFailed" xml:space="preserve">
+    <value>令牌检查失败，请稍后重试。</value>
+  </data>
+  <data name="IAM_OAuthTokenRevocationFailed" xml:space="preserve">
+    <value>令牌撤销失败，请稍后重试。</value>
+  </data>
+  <data name="IAM_OAuthLogoutFailed" xml:space="preserve">
+    <value>登出请求处理失败，请稍后重试。</value>
+  </data>
+  <data name="IAM_OAuthInvalidAccessToken" xml:space="preserve">
+    <value>访问令牌无效或缺少有效 subject。</value>
+  </data>
+  <data name="IAM_OAuthUserInfoFailed" xml:space="preserve">
+    <value>无法获取用户信息，请稍后重试。</value>
+  </data>
+  <data name="IAM_OAuthInteractionLoadFailed" xml:space="preserve">
+    <value>无法加载授权交互信息，请稍后重试。</value>
+  </data>
+  <data name="IAM_OAuthInteractionDecisionFailed" xml:space="preserve">
+    <value>无法提交授权决定，请稍后重试。</value>
+  </data>
+  <data name="IAM_OAuthDeviceUserCodeRequired" xml:space="preserve">
+    <value>请提供设备用户码。</value>
+  </data>
+  <data name="IAM_OAuthDeviceInteractionLoadFailed" xml:space="preserve">
+    <value>无法加载设备授权交互信息，请稍后重试。</value>
+  </data>
+  <data name="IAM_OAuthDeviceDecisionFailed" xml:space="preserve">
+    <value>无法处理设备授权决定，请稍后重试。</value>
+  </data>
+  <data name="IAM_DiscoveryConfigurationUnavailable" xml:space="preserve">
+    <value>无法生成 OpenID 配置，请检查身份提供方配置。</value>
+  </data>
+  <data name="IAM_DiscoverySigningKeysUnavailable" xml:space="preserve">
+    <value>无法生成签名密钥集，请检查是否存在有效的公开签名密钥。</value>
+  </data>
+  <data name="IAM_ExternalIdentityRequired" xml:space="preserve">
+    <value>缺少外部身份标识。</value>
+  </data>
+  <data name="IAM_OAuthDeviceAuthorizationApproved" xml:space="preserve">
+    <value>设备授权已批准。</value>
+  </data>
+  <data name="IAM_OAuthDeviceAuthorizationDenied" xml:space="preserve">
+    <value>设备授权已拒绝。</value>
+  </data>
+  <data name="IAM_ApiClientName" xml:space="preserve">
+    <value>客户端</value>
+  </data>
+  <data name="IAM_ApiOrganizationName" xml:space="preserve">
+    <value>组织</value>
+  </data>
+  <data name="IAM_ApiPermissionName" xml:space="preserve">
+    <value>权限</value>
+  </data>
+  <data name="IAM_ApiResourceName" xml:space="preserve">
+    <value>资源</value>
+  </data>
+  <data name="IAM_ApiRoleName" xml:space="preserve">
+    <value>角色</value>
+  </data>
+  <data name="IAM_ApiScopeName" xml:space="preserve">
+    <value>作用域</value>
+  </data>
+  <data name="IAM_ApiSessionName" xml:space="preserve">
+    <value>登录会话</value>
+  </data>
+  <data name="IAM_ApiUserName" xml:space="preserve">
+    <value>用户</value>
+  </data>
+  <data name="ApiResetAccepted" xml:space="preserve">
+    <value>已受理密码重置请求。</value>
+  </data>
+  <data name="ApiResetCompleted" xml:space="preserve">
+    <value>密码已重置。</value>
+  </data>
+  <data name="ApiPasswordChanged" xml:space="preserve">
+    <value>密码已修改。</value>
+  </data>
+  <data name="ApiMfaDisabled" xml:space="preserve">
+    <value>已停用多因素认证。</value>
+  </data>
+  <data name="ApiLogoutSuccess" xml:space="preserve">
+    <value>已成功登出。</value>
+  </data>
+  <data name="ApiAuthorizationRevoked" xml:space="preserve">
+    <value>已撤销授权。</value>
+  </data>
+  <data name="ApiClientGrantsRevoked" xml:space="preserve">
+    <value>已撤销此客户端的全部授权。</value>
+  </data>
+  <data name="ApiSessionRevoked" xml:space="preserve">
+    <value>已撤销会话。</value>
+  </data>
+  <data name="ApiSessionsRevoked" xml:space="preserve">
+    <value>已撤销 {0} 个会话。</value>
+  </data>
+  <data name="ApiClientSubmitted" xml:space="preserve">
+    <value>客户端注册申请已提交审核。</value>
+  </data>
+  <data name="ApiClientAlreadyApproved" xml:space="preserve">
+    <value>该客户端已经通过审核。</value>
+  </data>
+  <data name="ApiPublicApproved" xml:space="preserve">
+    <value>已批准公共客户端，未签发客户端密钥。</value>
+  </data>
+  <data name="ApiClientApproved" xml:space="preserve">
+    <value>客户端已通过审核，已签发密钥。</value>
   </data>
 </root>

@@ -25,6 +25,9 @@
     <PackageReference Include="Microsoft.IdentityModel.Tokens" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Keep both message catalogs in Share so Native AOT can read them without loading satellite assemblies. -->
+    <EmbeddedResource Update="Localizer.zh-CN.resx" WithCulture="false" LogicalName="Share.MessagesZh.resources" />
+    <EmbeddedResource Update="Localizer.en-US.resx" WithCulture="false" LogicalName="Share.MessagesEn.resources" />
     <AdditionalFiles Include="**\*.resx" />
   </ItemGroup>
 </Project>

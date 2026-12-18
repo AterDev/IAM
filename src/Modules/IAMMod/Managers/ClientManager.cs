@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using IAMMod.Models.AuthorizationDtos;
 using IAMMod.Models.ClientDtos;
 using IAMMod.Models.ResourceDtos;
@@ -17,6 +18,7 @@ public class ClientManager(
     AppDbFactory dbContextFactory,
     IUserContext userContext,
     ILogger<ClientManager> logger,
+    IConfiguration configuration,
     AuditLogManager auditLogManager
 ) : ManagerBase<DefaultDbContext, Client>(dbContextFactory, userContext, logger)
 {
@@ -166,10 +168,11 @@ public class ClientManager(
     {
         if (await _dbSet.Where(q => q.ClientIdentifier == dto.ClientId).AnyAsync())
         {
-            throw new BusinessException(Localizer.IAM_EntityNotFound, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_ClientIdentifierExists, StatusCodes.Status400BadRequest);
         }
 
         ValidateClientType(dto.Type ?? ClientType.Confidential, dto.ApplicationType, dto.RequirePkce, dto.BackChannelLogoutUri);
+        ValidateNewClientUris(dto.ClientId, dto.RedirectUris, dto.PostLogoutRedirectUris);
         var backChannelLogoutUri = ValidateBackChannelLogoutUri(dto.BackChannelLogoutUri, dto.RedirectUris);
 
         var entity = new Client
@@ -226,12 +229,12 @@ public class ClientManager(
     {
         if (_userContext.UserId == Guid.Empty)
         {
-            throw new BusinessException("Forbidden", StatusCodes.Status403Forbidden);
+            throw new BusinessException(Localizer.IAM_ClientRegistrationRequiresUser, StatusCodes.Status403Forbidden);
         }
 
         if (await _dbSet.Where(q => q.ClientIdentifier == dto.ClientId).AnyAsync())
         {
-            throw new BusinessException(Localizer.IAM_EntityNotFound, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_ClientIdentifierExists, StatusCodes.Status400BadRequest);
         }
 
         var entity = new Client
@@ -246,6 +249,7 @@ public class ClientManager(
             RedirectUris = dto.RedirectUris,
             PostLogoutRedirectUris = dto.PostLogoutRedirectUris,
         };
+        ValidateNewClientUris(dto.ClientId, dto.RedirectUris, dto.PostLogoutRedirectUris);
         ValidateClientType(entity.Type, entity.ApplicationType, entity.RequirePkce, null);
         entity.RegistrationStatus = ClientRegistrationStatus.Pending;
         entity.DeveloperUserId = _userContext.UserId;
@@ -283,7 +287,7 @@ public class ClientManager(
                 Id = entity.Id,
                 ClientId = entity.ClientId,
                 RegistrationStatus = entity.RegistrationStatus,
-                Message = "Client registration submitted for review.",
+                Message = Localizer.Message(Localizer.ApiClientSubmitted),
             };
         });
     }
@@ -306,7 +310,7 @@ public class ClientManager(
                 Id = entity.Id,
                 ClientId = entity.ClientId,
                 RegistrationStatus = entity.RegistrationStatus,
-                Message = "Client has already been approved.",
+                Message = Localizer.Message(Localizer.ApiClientAlreadyApproved),
             };
         }
 
@@ -358,8 +362,8 @@ public class ClientManager(
             RegistrationStatus = entity.RegistrationStatus,
             Secret = issuedSecret,
             Message = entity.Type == ClientType.Public
-                ? "Public client approved. No client secret was issued."
-                : "Client approved and secret issued.",
+                ? Localizer.Message(Localizer.ApiPublicApproved)
+                : Localizer.Message(Localizer.ApiClientApproved),
         };
     }
 
@@ -472,10 +476,12 @@ public class ClientManager(
             }
             if (dto.RedirectUris != null)
             {
+                ValidateRedirectUris(entity.ClientIdentifier, dto.RedirectUris, AdminWebClientDefaults.RedirectUri);
                 entity.RedirectUris = dto.RedirectUris;
             }
             if (dto.PostLogoutRedirectUris != null)
             {
+                ValidateRedirectUris(entity.ClientIdentifier, dto.PostLogoutRedirectUris, AdminWebClientDefaults.PostLogoutRedirectUri);
                 entity.PostLogoutRedirectUris = dto.PostLogoutRedirectUris;
             }
             if (dto.BackChannelLogoutUri != null)
@@ -604,7 +610,7 @@ public class ClientManager(
     {
         if (!await HasPermissionAsync(id))
         {
-            throw new BusinessException("Forbidden", StatusCodes.Status403Forbidden);
+            throw new BusinessException(Localizer.IAM_ClientAccessDenied, StatusCodes.Status403Forbidden);
         }
 
         var entity = await FindAsync(id);
@@ -615,7 +621,7 @@ public class ClientManager(
 
         if (entity.Type == ClientType.Public)
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_PublicClientCannotRotateSecret, StatusCodes.Status400BadRequest);
         }
 
         await _dbContext.ClientSecrets
@@ -652,7 +658,7 @@ public class ClientManager(
     {
         if (!await HasPermissionAsync(id))
         {
-            throw new BusinessException("Forbidden", StatusCodes.Status403Forbidden);
+            throw new BusinessException(Localizer.IAM_ClientAccessDenied, StatusCodes.Status403Forbidden);
         }
 
         var secrets = await _dbContext.ClientSecrets
@@ -815,7 +821,7 @@ public class ClientManager(
         if ((application is ApplicationType.Spa or ApplicationType.Native && type != ClientType.Public)
             || (type == ClientType.Public && (!requirePkce || !string.IsNullOrWhiteSpace(notification))))
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_InvalidClientTypeConfiguration, StatusCodes.Status400BadRequest);
         }
     }
 
@@ -832,7 +838,7 @@ public class ClientManager(
             || !string.IsNullOrEmpty(callback.Fragment)
             || callback.HostNameType == UriHostNameType.Unknown)
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_InvalidBackChannelLogoutUri, StatusCodes.Status400BadRequest);
         }
 
         var hasTrustedOrigin = redirectUris.Any(item =>
@@ -842,9 +848,54 @@ public class ClientManager(
             && redirect.Port == callback.Port);
         if (!hasTrustedOrigin)
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_BackChannelLogoutUriMustMatchRedirectOrigin, StatusCodes.Status400BadRequest);
         }
 
         return callback.AbsoluteUri;
+    }
+
+    private static void ValidateNewClientUris(string clientId, IEnumerable<string> login, IEnumerable<string> logout)
+    {
+        if (clientId == AdminWebClientDefaults.ClientId)
+        {
+            throw new BusinessException(Localizer.IAM_AdminClientUrisCannotBeChanged, StatusCodes.Status400BadRequest);
+        }
+        ValidateRedirectUris(clientId, login, AdminWebClientDefaults.RedirectUri);
+        ValidateRedirectUris(clientId, logout, AdminWebClientDefaults.PostLogoutRedirectUri);
+    }
+
+    private static void ValidateRedirectUris(string clientId, IEnumerable<string> values, string allowedPath)
+    {
+        foreach (var value in values)
+        {
+            if (!AdminWebClientDefaults.IsWebUri(value)
+                && !(clientId == AdminWebClientDefaults.ClientId && value == allowedPath))
+            {
+                throw new BusinessException(Localizer.IAM_InvalidClientRedirectUri, StatusCodes.Status400BadRequest);
+            }
+        }
+    }
+
+    public async Task<bool> IsPostLogoutRedirectAllowedAsync(string? clientId, string value, CancellationToken ct)
+    {
+        if (!AdminWebClientDefaults.IsWebUri(value))
+        {
+            return false;
+        }
+
+        if ((string.IsNullOrWhiteSpace(clientId) || clientId == AdminWebClientDefaults.ClientId)
+            && AdminWebClientDefaults.MatchesOrigin(configuration, value, AdminWebClientDefaults.PostLogoutRedirectUri))
+        {
+            var admin = await FindEntityAsync(item => item.ClientIdentifier == AdminWebClientDefaults.ClientId, ct);
+            if (admin != null && admin.PostLogoutRedirectUriValues.Contains(AdminWebClientDefaults.PostLogoutRedirectUri))
+            {
+                return true;
+            }
+        }
+
+        var registered = string.IsNullOrWhiteSpace(clientId)
+            ? await FindEntityAsync(item => item.PostLogoutRedirectUriValues.Contains(value), ct)
+            : await FindEntityAsync(item => item.ClientIdentifier == clientId && item.PostLogoutRedirectUriValues.Contains(value), ct);
+        return registered != null && registered.PostLogoutRedirectUriValues.Contains(value, StringComparer.Ordinal);
     }
 }

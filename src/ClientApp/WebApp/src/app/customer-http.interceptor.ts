@@ -3,8 +3,9 @@ import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor, HttpErrorResponse
 
 import { catchError, switchMap } from 'rxjs/operators';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { from, Observable, throwError } from 'rxjs';
+import { from, Observable, of, throwError } from 'rxjs';
 import { Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from './services/auth.service';
 
 @Injectable()
@@ -12,14 +13,24 @@ export class CustomerHttpInterceptor implements HttpInterceptor {
   private snb = inject(MatSnackBar);
   private router = inject(Router);
   private auth = inject(AuthService);
+  private readonly translate = inject(TranslateService);
+
+  private get english(): boolean {
+    return this.translate.getCurrentLang()?.toLowerCase().split('-')[0] === 'en';
+  }
+
   private readonly refreshAttemptHeader = 'X-Refresh-Attempt';
   
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+    if (!request.headers.has('Accept-Language')) {
+      request = request.clone({ setHeaders: { 'Accept-Language': this.english ? 'en-US' : 'zh-CN' } });
+    }
     return next.handle(request)
       .pipe(
         catchError((error: HttpErrorResponse) => {
           if (this.shouldRefreshToken(request, error)) {
             return from(this.auth.refreshAccessToken()).pipe(
+              catchError(() => of(null)),
               switchMap((accessToken) => {
                 if (!accessToken) {
                   return this.handleError(error);
@@ -35,8 +46,7 @@ export class CustomerHttpInterceptor implements HttpInterceptor {
                 return next.handle(retriedRequest).pipe(
                   catchError((retryError: HttpErrorResponse) => this.handleError(retryError))
                 );
-              }),
-              catchError(() => this.handleError(error))
+              })
             );
           }
 
@@ -84,49 +94,48 @@ export class CustomerHttpInterceptor implements HttpInterceptor {
     return this.showError(error);
   }
   showError(error: HttpErrorResponse) {
-    const errors = {
-      detail: 'Server Error',
-      status: 500,
-    };
-
-    switch (error.status) {
-      case 401:
-        errors.detail = error.error?.detail === 'session_revoked'
-          ? '401: Session revoked'
-          : '401: Unauthorized request';
-        this.auth.handleUnauthorized();
-        this.router.navigate(['/login'], {
-          queryParams: {
-            returnUrl: this.router.url
-          }
-        });
-        break;
-      case 403:
-        errors.detail = error.error?.detail || error.error?.title || '403: 没有访问权限';
-        break;
-      case 404:
-      case 409:
-        errors.detail = error.error.detail;
-        break;
-      default:
-
-        if (!error.error) {
-          if (error.message) {
-            errors.detail = error.message;
-          }
-          errors.status = error.status;
-        } else {
-          if (error.error.detail) {
-            errors.detail = error.error.detail;
-          }
-          if (error.error.title) {
-            errors.detail = error.error.title + ':' + errors.detail;
-          }
-        }
-        break;
+    const { status, error: body } = error;
+    const message = [body?.detail, body?.Detail, body?.error_description, body?.errorDescription,
+      body?.message, body?.title].find((value): value is string => typeof value === 'string' && !!value.trim());
+    let detail = message || this.fallbackMessage(status);
+    if (status === 401) {
+      if (message === 'session_revoked') {
+        detail = this.english ? 'Your session has been revoked. Sign in again.' : '当前会话已被撤销，请重新登录。';
+      }
+      this.auth.handleUnauthorized();
+      this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
     }
-    errors.status = error.status;
-    this.snb.open(errors.detail, '了解', { duration: 10000 });
-    return throwError(() => errors);
+    const traceId = body?.traceId ?? body?.TraceId;
+    if (status >= 500 && typeof traceId === 'string') {
+      detail += (this.english ? ' Trace ID ' : ' 追踪标识 ') + traceId;
+    }
+    this.snb.open(detail, this.english ? 'OK' : '了解', { duration: 10000 });
+    return throwError(() => ({ detail, status }));
+  }
+
+  private fallbackMessage(status: number): string {
+    // These fallbacks must also work when the translation files fail to load.
+    if (this.english) {
+      switch (status) {
+        case 0: return 'Unable to connect. Check your network connection.';
+        case 400: return 'Check the submitted values and try again.';
+        case 401: return 'Please sign in again.';
+        case 403: return 'Your account cannot perform this action.';
+        case 404: return 'Resource not found. Refresh and try again.';
+        case 409: return 'Data conflict. Refresh and check for duplicates.';
+        case 429: return 'Too many requests. Try again later.';
+        default: return 'Request failed (HTTP ' + status + '). Try again later.';
+      }
+    }
+    switch (status) {
+      case 0: return '无法连接服务器，请检查网络连接。';
+      case 400: return '请求参数有误，请检查填写内容。';
+      case 401: return '登录状态无效，请重新登录。';
+      case 403: return '当前账号无权执行此操作。';
+      case 404: return '未找到请求的资源，请刷新后重试。';
+      case 409: return '数据发生冲突，请刷新并检查重复项。';
+      case 429: return '请求过于频繁，请稍后重试。';
+      default: return '请求失败（HTTP ' + status + '），请稍后重试。';
+    }
   }
 }

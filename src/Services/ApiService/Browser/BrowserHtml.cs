@@ -121,9 +121,14 @@ internal static class BrowserHtml
 
     internal static string Success(string message) => Layout("操作完成", $"<main><h1>操作完成</h1><p>{Encode(message)}</p><a class=\"button\" href=\"/\">返回首页</a></main>");
 
-    internal static string Error(string message) => Layout("请求无法完成", $"<main><h1>请求无法完成</h1><p class=\"error\">{Encode(message)}</p><a href=\"/\">返回首页</a></main>");
+    internal static string Error(string message)
+    {
+        var title = Share.Localizer.Message(Share.Localizer.BrowserRequestCannotComplete);
+        var home = Share.Localizer.Message(Share.Localizer.BrowserReturnHome);
+        return Layout(title, $"<main><h1>{Encode(title)}</h1><p class=\"error\">{Encode(message)}</p><a href=\"/\">{Encode(home)}</a></main>");
+    }
 
-    private static string Layout(string title, string content) => $"<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{Encode(title)} - IAM</title><style>{Style}</style></head><body>{content}</body></html>";
+    private static string Layout(string title, string content) => $"<!doctype html><html lang=\"{System.Globalization.CultureInfo.CurrentUICulture.Name}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{Encode(title)} - IAM</title><style>{Style}</style></head><body>{content}</body></html>";
 
     private static string Errors(IReadOnlyList<string> errors)
     {

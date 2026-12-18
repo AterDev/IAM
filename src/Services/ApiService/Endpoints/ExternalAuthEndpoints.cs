@@ -48,6 +48,7 @@ public sealed class ExternalAuthEndpoints : RestEndpointBase
             return TypedResults.Redirect(BuildFrontendReturnUrl(context, returnUrl, new Dictionary<string, string?>
             {
                 ["status"] = "provider_not_configured",
+                ["message"] = Localizer.Message(Localizer.ExternalProviderMissing),
                 ["provider"] = scheme,
             }));
         }
@@ -77,6 +78,7 @@ public sealed class ExternalAuthEndpoints : RestEndpointBase
             return TypedResults.Redirect(BuildFrontendReturnUrl(context, returnUrl, new Dictionary<string, string?>
             {
                 ["status"] = "failed",
+                ["message"] = Localizer.Message(Localizer.ExternalLoginFailed),
                 ["provider"] = type,
             }));
         }
@@ -93,6 +95,7 @@ public sealed class ExternalAuthEndpoints : RestEndpointBase
             return TypedResults.Redirect(BuildFrontendReturnUrl(context, returnUrl, new Dictionary<string, string?>
             {
                 ["status"] = "invalid_external_identity",
+                ["message"] = Localizer.Message(Localizer.ExternalIdentityInvalid),
                 ["provider"] = type,
             }));
         }
@@ -111,6 +114,7 @@ public sealed class ExternalAuthEndpoints : RestEndpointBase
             return TypedResults.Redirect(BuildFrontendReturnUrl(context, returnUrl, new Dictionary<string, string?>
             {
                 ["status"] = resolution.Status,
+                ["message"] = resolution.Message ?? Localizer.Message(Localizer.ExternalLoginFailed),
                 ["provider"] = type,
             }));
         }

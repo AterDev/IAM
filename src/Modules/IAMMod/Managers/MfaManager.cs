@@ -90,7 +90,7 @@ public class MfaManager(
 
         if (pendingSecret == null)
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_MfaSetupExpired, StatusCodes.Status400BadRequest);
         }
 
         if (!_mfaTotpService.ValidateCode(pendingSecret.Secret, code))
@@ -101,7 +101,7 @@ public class MfaManager(
                 subjectId: userId.ToString(),
                 payload: new JsonObject { ["reason"] = "InvalidCode" }.ToJsonString()
             );
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_MfaCodeInvalid, StatusCodes.Status400BadRequest);
         }
 
         var activeSecret = pendingSecret with { CreatedAt = DateTimeOffset.UtcNow };
@@ -135,7 +135,7 @@ public class MfaManager(
         var verified = await VerifyUserCodeAsync(userId, code, allowRecoveryCode: true);
         if (!verified)
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_MfaCodeInvalid, StatusCodes.Status400BadRequest);
         }
 
         await RemoveUserTokenAsync(userId, ActiveSecretTokenName);
@@ -161,7 +161,7 @@ public class MfaManager(
         var verified = await VerifyUserCodeAsync(userId, code, allowRecoveryCode: false);
         if (!verified)
         {
-            throw new BusinessException(Localizer.IAM_BadRequest, StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.IAM_MfaCodeInvalid, StatusCodes.Status400BadRequest);
         }
 
         var recoveryCodes = CreateRecoveryCodes();

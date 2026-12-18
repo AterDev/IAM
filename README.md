@@ -93,6 +93,45 @@ AppHost 在本地开发时注入两个示例配置，IAM 在空库首次初始�
 
 Angular 示例在 `src/Services/FrontSampleService` 中运行 `pnpm install --frozen-lockfile`、`pnpm build`，由 AppHost 与 ApiSampleService 一起启动。
 
+## 管理台同源部署与内网 HTTP
+
+管理台页面、`/connect`、`/Account`、`/.well-known` 和 `/api` 由同一个浏览器入口提供。先构建前端，再发布后端。仓库的 `scripts/PublishIAMImage.ps1` 已包含同步步骤。手动发布时，在仓库根目录运行以下命令。
+
+```powershell
+Push-Location src/ClientApp/WebApp
+pnpm install --frozen-lockfile
+pnpm build
+Pop-Location
+New-Item -ItemType Directory -Force src/Services/ApiService/wwwroot | Out-Null
+Copy-Item src/ClientApp/WebApp/dist/browser/* src/Services/ApiService/wwwroot/ -Recurse -Force
+```
+
+发布前确认 `src/Services/ApiService/wwwroot/index.html` 存在，避免多嵌套一层 `browser`。再按目标环境发布 ApiService 并更新镜像。
+
+### K3s NodePort 示例
+
+假设浏览器访问 `http://172.16.234.60:9999`，容器监听 8080。保留现有 Service 和数据库配置，给 Deployment 的容器设置以下环境变量。
+
+```yaml
+env:
+  - name: ASPNETCORE_URLS
+    value: "http://+:8080"
+  - name: Authentication__Issuer
+    value: "http://172.16.234.60:9999"
+```
+
+Issuer 使用浏览器访问的完整站点地址，不带 `/auth/callback`。HTTP 入口在 Production 下也不会强制跳转到 HTTPS。非安全上下文中前端仍使用 PKCE S256，但 HTTP 无法加密密码和令牌，只宜用于受控内网。
+
+直接运行且未设置 Issuer 时，服务在 Kestrel 绑定后获取实际协议、主机和端口。通配监听优先选有网关的活动网卡的 IPv4 地址。容器无法从内部监听地址推断 NodePort，多网卡、反向代理或端口映射环境应显式设置 Issuer。
+
+首次创建 `AdminWebClient` 时只登记登录路径 `/auth/callback` 和注销路径 `/`。管理台通过 IAM 自身的 OIDC 服务登录，授权和换码使用相同的完整回调地址。服务端按可信入口精确核对地址，第三方应用仍须登记完整地址。升级不迁移已有应用，重启不覆盖管理员修改。若旧库只登记了其他地址，请在切换入口前手动调整登记值。
+
+### 本地开发
+
+AppHost 自动分配管理台端口，Angular 开发服务器代理认证与 API 请求。AppHost 将管理台入口注入 `Authentication__AdminOrigin`，保留示例客户端使用的 API 签发地址。普通同源部署无需配置 AdminOrigin。
+
+单独运行时，将后端 `Authentication__Issuer` 设为浏览器访问的 Angular 入口。前端设置 `IAM_API_PROXY_TARGET` 为后端实际监听地址，可通过 `PORT` 指定开发端口，在 `src/ClientApp/WebApp` 运行 `pnpm start`。代理仅用于本地开发。
+
 ## 容器部署（外部 PostgreSQL / 缓存）
 
 此模式下：
@@ -139,7 +178,7 @@ docker run -d --name iam-redis \
 ```
 
 使用同一 PostgreSQL 连接串和 `Authentication__Issuer` 启动 API 镜像；`ApiService` 会在数据库可用后自动执行迁移与初始化，无需单独运行迁移服务。
-下面的 Issuer 是占位地址，部署时应替换为浏览器和客户端实际访问的 HTTPS 地址，并配置相应的 TLS 入口。
+下面的 Issuer 是占位地址，部署时请替换为浏览器实际访问的站点地址。内网 HTTP 部署见上方 K3s 示例。
 
 ```bash
 docker run -d --name iam-app \
@@ -268,7 +307,7 @@ aspire publish
 ### 说明
 
 - 发布时 Aspire 会生成 Compose 文件、环境变量模板和对应镜像构建步骤
-- 发布模式必须在运行 AppHost 的环境中设置 `Authentication__Issuer` 为 IAM 的最终 HTTPS 对外地址，AppHost 会将同一值用于令牌签发和验证。PowerShell 示例：
+- 发布模式必须在运行 AppHost 的环境中设置 `Authentication__Issuer` 为 IAM 的最终对外地址，AppHost 会将同一值用于令牌签发和验证。PowerShell 示例：
 
   ```powershell
   $env:Authentication__Issuer = 'https://iam.example.com'
@@ -278,11 +317,7 @@ aspire publish
   本地 `aspire run` 使用 ApiService 的 HTTPS endpoint 自动配置 Issuer，无需设置此环境变量。
 - 如果你后续需要自定义生成的 Compose 服务名、dashboard 或 compose 文件内容，可在 `AppHost` 中继续配置 `DockerComposeEnvironment`
 
-Compose 默认暴露的是 HTTP `8080` 端口，因此编排里显式关闭了应用内部的 `UseHttpsRedirection` 和 `HSTS`。如果你在线上使用 Nginx、Traefik 或云负载均衡终止 TLS，建议：
-
-- 对外暴露 HTTPS 域名
-- 在实际运行发布后的 ApiService 时，Issuer 已由 Aspire 发布配置写入 `Authentication__Issuer` 和 `Authentication__Jwt__ValidIssuer`。若绕开 Aspire 单独运行容器，则必须自行提供这两个同值环境变量；本地 Aspire Run 模式无需手动指定
-- 根据实际部署决定是否重新开启 `Deployment__UseHttpsRedirection=true`
+Compose 默认使用 HTTP 8080 端口。单独运行容器时请配置 `Authentication__Issuer`。使用 Nginx 或 Traefik 终止 TLS 时，将 Issuer 设置为外部 HTTPS 地址，并确保受信任的代理正确转发请求协议。
 
 ## 初始化数据
 

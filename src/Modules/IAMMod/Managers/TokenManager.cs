@@ -35,23 +35,21 @@ public class TokenManager(
         return await ValidateClientAsync(clientId, clientSecret);
     }
 
-    /// <summary>
-    /// Process token request with provided signing key
-    /// </summary>
-    public async Task<TokenResponseDto> ProcessTokenRequestAsync(
-        TokenRequestDto request,
-        SigningKey signingKey
-    )
+    public async Task<TokenResponseDto> ProcessTokenRequestAsync(TokenRequestDto request, SigningKeyManager keys)
     {
-        return request.GrantType switch
+        Func<TokenRequestDto, SigningKey, Task<TokenResponseDto>> process = request.GrantType switch
         {
-            OpenIdConnectGrantTypes.AuthorizationCode => await ProcessAuthorizationCodeGrantAsync(request, signingKey),
-            OpenIdConnectGrantTypes.RefreshToken => await ProcessRefreshTokenGrantAsync(request, signingKey),
-            OpenIdConnectGrantTypes.ClientCredentials => await ProcessClientCredentialsGrantAsync(request, signingKey),
-            OpenIdConnectGrantTypes.Password => await ProcessPasswordGrantAsync(request, signingKey),
-            GrantTypes.DeviceCode => await ProcessDeviceCodeGrantAsync(request, signingKey),
-            _ => throw new BusinessException(Localizer.IAM_OAuthUnsupportedGrantType),
+            OpenIdConnectGrantTypes.AuthorizationCode => ProcessAuthorizationCodeGrantAsync,
+            OpenIdConnectGrantTypes.RefreshToken => ProcessRefreshTokenGrantAsync,
+            OpenIdConnectGrantTypes.ClientCredentials => ProcessClientCredentialsGrantAsync,
+            OpenIdConnectGrantTypes.Password => ProcessPasswordGrantAsync,
+            GrantTypes.DeviceCode => ProcessDeviceCodeGrantAsync,
+            _ => throw new BusinessException(Localizer.IAM_OAuthUnsupportedGrantType, StatusCodes.Status400BadRequest),
         };
+
+        var signingKey = await keys.GetActiveSigningKeyAsync()
+            ?? throw new BusinessException(Localizer.IAM_SigningKeyUnavailable, StatusCodes.Status500InternalServerError);
+        return await process(request, signingKey);
     }
 
     /// <summary>
@@ -62,9 +60,14 @@ public class TokenManager(
         SigningKey signingKey
     )
     {
-        if (string.IsNullOrEmpty(request.Code) || string.IsNullOrEmpty(request.ClientId))
+        if (string.IsNullOrWhiteSpace(request.Code))
         {
-            throw new BusinessException(Localizer.IAM_OAuthMissingParameters);
+            throw new BusinessException(Localizer.IAM_OAuthMissingAuthorizationCode, StatusCodes.Status400BadRequest);
+        }
+
+        if (string.IsNullOrWhiteSpace(request.ClientId))
+        {
+            throw new BusinessException(Localizer.IAM_OAuthMissingClientId, StatusCodes.Status400BadRequest);
         }
 
         // Validate client
@@ -82,26 +85,26 @@ public class TokenManager(
 
         if (token == null || token.Authorization == null)
         {
-            throw new BusinessException(Localizer.IAM_OAuthInvalidAuthorizationCode);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidAuthorizationCode, StatusCodes.Status400BadRequest);
         }
 
         // Check expiration
         if (token.ExpirationDate < DateTimeOffset.UtcNow)
         {
-            throw new BusinessException(Localizer.IAM_OAuthAuthorizationCodeExpired);
+            throw new BusinessException(Localizer.IAM_OAuthAuthorizationCodeExpired, StatusCodes.Status400BadRequest);
         }
 
         // Validate client
         if (token.Authorization.Client.ClientId != request.ClientId)
         {
-            throw new BusinessException(Localizer.IAM_OAuthClientMismatch);
+            throw new BusinessException(Localizer.IAM_OAuthClientMismatch, StatusCodes.Status400BadRequest);
         }
 
         // Validate redirect URI
         var properties = IamJson.DeserializeDictionary(token.Authorization.Properties ?? "{}");
         if (properties?.GetValueOrDefault(OpenIdConnectParameterNames.RedirectUri) != request.RedirectUri)
         {
-            throw new BusinessException(Localizer.IAM_OAuthInvalidRedirectUri);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidRedirectUri, StatusCodes.Status400BadRequest);
         }
 
         // Validate PKCE if present
@@ -114,7 +117,7 @@ public class TokenManager(
         {
             if (string.IsNullOrEmpty(request.CodeVerifier))
             {
-                throw new BusinessException(Localizer.IAM_OAuthMissingCodeVerifier);
+                throw new BusinessException(Localizer.IAM_OAuthMissingCodeVerifier, StatusCodes.Status400BadRequest);
             }
 
             var isValidPkce = OAuthService.ValidatePkce(
@@ -124,7 +127,7 @@ public class TokenManager(
             );
             if (!isValidPkce)
             {
-                throw new BusinessException(Localizer.IAM_OAuthInvalidCodeVerifier);
+                throw new BusinessException(Localizer.IAM_OAuthInvalidCodeVerifier, StatusCodes.Status400BadRequest);
             }
         }
 
@@ -143,7 +146,7 @@ public class TokenManager(
         var user = await GetUserWithRolesAsync(authorization.SubjectId);
         if (user == null)
         {
-            throw new BusinessException(Localizer.IAM_UserNotFound);
+            throw new BusinessException(Localizer.IAM_UserNotFound, StatusCodes.Status400BadRequest);
         }
 
         // Generate tokens
@@ -169,7 +172,7 @@ public class TokenManager(
     {
         if (string.IsNullOrEmpty(request.RefreshToken))
         {
-            throw new BusinessException(Localizer.IAM_OAuthMissingRefreshToken);
+            throw new BusinessException(Localizer.IAM_OAuthMissingRefreshToken, StatusCodes.Status400BadRequest);
         }
 
         // Find refresh token
@@ -179,7 +182,7 @@ public class TokenManager(
 
         if (tokenEntity == null || tokenEntity.Authorization == null)
         {
-            throw new BusinessException(Localizer.IAM_OAuthInvalidRefreshToken);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidRefreshToken, StatusCodes.Status400BadRequest);
         }
 
         if (tokenEntity.Status != TokenStatuses.Valid)
@@ -189,13 +192,13 @@ public class TokenManager(
                 await HandleRefreshTokenReuseAsync(tokenEntity);
             }
 
-            throw new BusinessException(Localizer.IAM_OAuthInvalidRefreshToken);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidRefreshToken, StatusCodes.Status400BadRequest);
         }
 
         // Check expiration
         if (tokenEntity.ExpirationDate < DateTimeOffset.UtcNow)
         {
-            throw new BusinessException(Localizer.IAM_OAuthRefreshTokenExpired);
+            throw new BusinessException(Localizer.IAM_OAuthRefreshTokenExpired, StatusCodes.Status400BadRequest);
         }
 
         // Validate client
@@ -207,14 +210,14 @@ public class TokenManager(
 
         if (client.Id != tokenEntity.Authorization.ClientId)
         {
-            throw new BusinessException(Localizer.IAM_OAuthClientMismatch);
+            throw new BusinessException(Localizer.IAM_OAuthClientMismatch, StatusCodes.Status400BadRequest);
         }
 
         // Get user
         var user = await GetUserWithRolesAsync(tokenEntity.SubjectId);
         if (user == null)
         {
-            throw new BusinessException(Localizer.IAM_UserNotFound);
+            throw new BusinessException(Localizer.IAM_UserNotFound, StatusCodes.Status400BadRequest);
         }
 
         // Generate new tokens
@@ -237,11 +240,11 @@ public class TokenManager(
     {
         if (string.IsNullOrEmpty(clientId))
         {
-            throw new BusinessException(Localizer.IAM_BadRequest);
+            throw new BusinessException(Localizer.IAM_OAuthMissingClientId, StatusCodes.Status400BadRequest);
         }
 
         var client = await ValidateClientAsync(clientId, clientSecret);
-        return client ?? throw new BusinessException(Localizer.IAM_OAuthInvalidClient);
+        return client ?? throw new BusinessException(Localizer.IAM_OAuthInvalidClient, StatusCodes.Status400BadRequest);
     }
 
     private async Task<Guid> CreateAuthorizationAsync(
@@ -337,13 +340,13 @@ public class TokenManager(
         );
 
         if (client.Type != ClientType.Confidential || client.RedirectUriValues.Length != 0)
-            throw new BusinessException(Localizer.IAM_OAuthInvalidClient);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidClient, StatusCodes.Status400BadRequest);
 
         var policy = await _policies.ResolveAsync(client);
 
         var requested = (request.Scope ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (requested.Any(name => !client.ClientScopes.Any(link => link.Scope?.Name == name)))
-            throw new BusinessException(ErrorCodes.InvalidScope);
+            throw new BusinessException(ErrorCodes.InvalidScope, StatusCodes.Status400BadRequest);
 
         var authorizationId = await CreateAuthorizationAsync(
             client,
@@ -401,7 +404,7 @@ public class TokenManager(
     {
         if (string.IsNullOrEmpty(request.Username) || string.IsNullOrEmpty(request.Password))
         {
-            throw new BusinessException(Localizer.IAM_OAuthMissingUsernameOrPassword);
+            throw new BusinessException(Localizer.IAM_OAuthMissingUsernameOrPassword, StatusCodes.Status400BadRequest);
         }
 
         // Validate client
@@ -435,12 +438,12 @@ public class TokenManager(
     {
         if (string.IsNullOrWhiteSpace(request.DeviceCode))
         {
-            throw new BusinessException(Localizer.IAM_OAuthMissingDeviceCode);
+            throw new BusinessException(Localizer.IAM_OAuthMissingDeviceCode, StatusCodes.Status400BadRequest);
         }
 
         if (string.IsNullOrWhiteSpace(request.ClientId))
         {
-            throw new BusinessException(Localizer.IAM_OAuthMissingParameters);
+            throw new BusinessException(Localizer.IAM_OAuthMissingClientId, StatusCodes.Status400BadRequest);
         }
 
         var client = await GetValidatedClientAsync(
@@ -473,12 +476,12 @@ public class TokenManager(
 
         if (tokenEntity == null || tokenEntity.Authorization == null)
         {
-            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode, StatusCodes.Status400BadRequest);
         }
 
         if (tokenEntity.Authorization.ClientId != client.Id)
         {
-            throw new BusinessException(Localizer.IAM_OAuthClientMismatch);
+            throw new BusinessException(Localizer.IAM_OAuthClientMismatch, StatusCodes.Status400BadRequest);
         }
 
         var now = DateTimeOffset.UtcNow;
@@ -489,37 +492,37 @@ public class TokenManager(
             || !tokenEntity.Authorization.ExpirationDate.HasValue
             || tokenEntity.Authorization.ExpirationDate <= now)
         {
-            throw new BusinessException(Localizer.IAM_OAuthDeviceCodeExpired);
+            throw new BusinessException(Localizer.IAM_OAuthDeviceCodeExpired, StatusCodes.Status400BadRequest);
         }
 
         // Check if pending
         if (tokenEntity.Status == TokenStatuses.Pending)
         {
-            throw new BusinessException(Localizer.IAM_OAuthAuthorizationPending);
+            throw new BusinessException(Localizer.IAM_OAuthAuthorizationPending, StatusCodes.Status400BadRequest);
         }
 
         // Check if denied
         if (tokenEntity.Status == TokenStatuses.Denied)
         {
-            throw new BusinessException(Localizer.IAM_OAuthAccessDenied);
+            throw new BusinessException(Localizer.IAM_OAuthAccessDenied, StatusCodes.Status400BadRequest);
         }
 
         if (tokenEntity.Status != TokenStatuses.Valid
             || tokenEntity.Authorization.Status != AuthorizationStatuses.Authorized)
         {
-            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode, StatusCodes.Status400BadRequest);
         }
 
         if (!string.Equals(tokenEntity.SubjectId, tokenEntity.Authorization.SubjectId, StringComparison.Ordinal))
         {
-            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode, StatusCodes.Status400BadRequest);
         }
 
         // Get user
         var user = await GetUserWithRolesAsync(tokenEntity.SubjectId);
         if (user == null)
         {
-            throw new BusinessException(Localizer.IAM_UserNotFound);
+            throw new BusinessException(Localizer.IAM_UserNotFound, StatusCodes.Status400BadRequest);
         }
 
         if (user.LockoutEnd.HasValue && user.LockoutEnd > now)
@@ -530,7 +533,7 @@ public class TokenManager(
         // Redeem atomically on relational stores so concurrent polls cannot both issue tokens.
         if (!await TryRedeemDeviceCodeAsync(tokenEntity, now))
         {
-            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode);
+            throw new BusinessException(Localizer.IAM_OAuthInvalidDeviceCode, StatusCodes.Status400BadRequest);
         }
 
         // Generate tokens

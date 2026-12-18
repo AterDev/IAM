@@ -65,7 +65,7 @@ public static class InitModule
 
         await context.SigningKeys.InsertAsync(signingKey, returning: false, cancellationToken: cancellationToken);
         logger.LogInformation("Initial signing key generated: {KeyId}", signingKey.KeyId);
-        await SeedOAuthDataAsync(context, configuration, hostEnvironment, cancellationToken);
+        await SeedOAuthDataAsync(context, cancellationToken);
         if (hostEnvironment.IsDevelopment())
         {
             await SeedSampleClientsAsync(context, configuration, cancellationToken);
@@ -305,8 +305,6 @@ public static class InitModule
 
     private static async Task SeedOAuthDataAsync(
         DefaultDbContext context,
-        IConfiguration configuration,
-        IHostEnvironment hostEnvironment,
         CancellationToken cancellationToken)
     {
         var defaultScopes = new List<(string Name, string DisplayName, string Description, bool Required)>
@@ -338,26 +336,23 @@ public static class InitModule
         var emailScope = await context.ApiScopes.FirstAsync(s => s.Name == "email", cancellationToken);
         var offlineAccessScope = await context.ApiScopes.FirstAsync(s => s.Name == "offline_access", cancellationToken);
 
-        var adminWebClientId = "AdminWebClient";
-        var adminWebClientRedirectUris = GetAdminWebClientRedirectUris(configuration, hostEnvironment);
-        var adminWebClientPostLogoutRedirectUris = GetAdminWebClientPostLogoutRedirectUris(configuration, hostEnvironment);
         var adminWebClientExists = await context.Clients.AnyAsync(
-            c => c.ClientIdentifier == adminWebClientId,
+            c => c.ClientIdentifier == PermissionSeedCatalog.AdminWebClientCode,
             cancellationToken);
 
         if (!adminWebClientExists)
         {
             var adminWebClient = new Client
             {
-                ClientId = adminWebClientId,
+                ClientId = PermissionSeedCatalog.AdminWebClientCode,
                 DisplayName = "管理后台客户端",
                 Description = "IAM 管理后台专用单页应用客户端，支持OIDC授权码流程+PKCE",
                 Type = ClientType.Public,
                 ApplicationType = ApplicationType.Spa,
                 RequirePkce = true,
                 ConsentType = ConsentType.Implicit,
-                RedirectUris = [.. adminWebClientRedirectUris],
-                PostLogoutRedirectUris = [.. adminWebClientPostLogoutRedirectUris],
+                RedirectUris = [AdminWebClientDefaults.RedirectUri],
+                PostLogoutRedirectUris = [AdminWebClientDefaults.PostLogoutRedirectUri],
             };
 
             await context.Clients.InsertAsync(adminWebClient, returning: false, cancellationToken: cancellationToken);
@@ -370,64 +365,6 @@ public static class InitModule
                 new ClientScope { ClientId = adminWebClient.Id, ScopeId = offlineAccessScope.Id }
             };
             await context.ClientScopes.BulkInsertAsync(adminWebClientScopes, cancellationToken: cancellationToken);
-        }
-        else
-        {
-            var adminWebClient = await context.Clients.FirstAsync(
-                c => c.ClientIdentifier == adminWebClientId,
-                cancellationToken);
-            var updated = false;
-
-            foreach (var redirectUri in adminWebClientRedirectUris)
-            {
-                if (!adminWebClient.RedirectUris.Contains(redirectUri, StringComparer.OrdinalIgnoreCase))
-                {
-                    adminWebClient.RedirectUriValues = [.. adminWebClient.RedirectUriValues, redirectUri];
-                    updated = true;
-                }
-            }
-
-            foreach (var redirectUri in adminWebClientPostLogoutRedirectUris)
-            {
-                if (!adminWebClient.PostLogoutRedirectUris.Contains(redirectUri, StringComparer.OrdinalIgnoreCase))
-                {
-                    adminWebClient.PostLogoutRedirectUriValues = [.. adminWebClient.PostLogoutRedirectUriValues, redirectUri];
-                    updated = true;
-                }
-            }
-
-            if (updated)
-            {
-                await context.Clients
-                    .Where(item => item.Id == adminWebClient.Id)
-                    .ExecuteUpdateAsync(update => update
-                        .Set(item => item.RedirectUriValues, adminWebClient.RedirectUriValues)
-                        .Set(item => item.PostLogoutRedirectUriValues, adminWebClient.PostLogoutRedirectUriValues),
-                        cancellationToken: cancellationToken);
-            }
-
-            var existingAdminWebScopeIds = await context.ClientScopes
-                .Where(cs => cs.ClientId == adminWebClient.Id)
-                .Select(cs => cs.ScopeId)
-                .ToScalarListAsync(cancellationToken);
-
-            var requiredAdminWebScopeIds = new[]
-            {
-                openidScope.Id,
-                profileScope.Id,
-                emailScope.Id,
-                offlineAccessScope.Id,
-            };
-
-            var missingAdminWebScopes = requiredAdminWebScopeIds
-                .Except(existingAdminWebScopeIds)
-                .Select(scopeId => new ClientScope { ClientId = adminWebClient.Id, ScopeId = scopeId })
-                .ToList();
-
-            if (missingAdminWebScopes.Count > 0)
-            {
-                await context.ClientScopes.BulkInsertAsync(missingAdminWebScopes, cancellationToken: cancellationToken);
-            }
         }
     }
 
@@ -488,86 +425,6 @@ public static class InitModule
                 }), cancellationToken: cancellationToken);
             }
         }
-    }
-
-    private static IReadOnlyList<string> GetAdminWebClientRedirectUris(
-        IConfiguration configuration,
-        IHostEnvironment hostEnvironment)
-    {
-        if (hostEnvironment.IsDevelopment())
-        {
-            return new[]
-            {
-                "http://localhost:4200",
-                "https://localhost:4200",
-                "http://localhost:4200/auth/callback",
-                "https://localhost:4200/auth/callback"
-            };
-        }
-
-        var baseOrigin = ResolveAdminWebClientBaseOrigin(configuration);
-        return new[]
-        {
-            baseOrigin,
-            $"{baseOrigin}/auth/callback",
-        };
-    }
-
-    private static IReadOnlyList<string> GetAdminWebClientPostLogoutRedirectUris(
-        IConfiguration configuration,
-        IHostEnvironment hostEnvironment)
-    {
-        if (hostEnvironment.IsDevelopment())
-        {
-            return new[]
-            {
-                "http://localhost:4200",
-                "https://localhost:4200"
-            };
-        }
-
-        var baseOrigin = ResolveAdminWebClientBaseOrigin(configuration);
-        return new[] { baseOrigin };
-    }
-
-    private static string ResolveAdminWebClientBaseOrigin(IConfiguration configuration)
-    {
-        var configuredOrigin = configuration["Authentication:Issuer"]
-            ?? configuration["Authentication:PublicOrigin"];
-
-        if (Uri.TryCreate(configuredOrigin, UriKind.Absolute, out var configuredUri))
-        {
-            return configuredUri.GetLeftPart(UriPartial.Authority);
-        }
-
-        var runtimePort = GetRuntimePort(configuration["ASPNETCORE_HTTP_PORTS"])
-            ?? GetRuntimePort(configuration["ASPNETCORE_URLS"])
-            ?? 8080;
-
-        return $"http://localhost:{runtimePort}";
-    }
-
-    private static int? GetRuntimePort(string? rawValue)
-    {
-        if (string.IsNullOrWhiteSpace(rawValue))
-        {
-            return null;
-        }
-
-        foreach (var token in rawValue.Split([';', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (int.TryParse(token, out var port))
-            {
-                return port;
-            }
-
-            if (Uri.TryCreate(token, UriKind.Absolute, out var uri) && uri.Port > 0)
-            {
-                return uri.Port;
-            }
-        }
-
-        return null;
     }
 
     private static async Task<Role> EnsureRoleAsync(

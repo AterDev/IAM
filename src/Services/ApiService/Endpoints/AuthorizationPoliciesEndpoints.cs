@@ -20,7 +20,7 @@ public sealed class AuthorizationPoliciesEndpoints : RestEndpointBase
     public static async Task<ApiResult<AuthorizationPolicyItemDto>> GetPolicy(Guid clientId, AuthorizationPolicyService policies)
     {
         var result = await policies.ReadAsync(clientId);
-        return result is null ? NotFound("Client not found") : result;
+        return result is null ? NotFound(Localizer.Message(Localizer.ClientNotFound)) : result;
     }
 
     public static Task<ApiResult<AuthorizationPolicyItemDto>> UpdateDefaults(AuthorizationPolicyUpdateDto data, AuthorizationPolicyService policies)
@@ -34,9 +34,9 @@ public sealed class AuthorizationPoliciesEndpoints : RestEndpointBase
     {
         if (!AuthorizationPolicyService.IsValid(data, !clientId.HasValue))
         {
-            return BadRequest("Invalid authorization policy. Check lifetime ranges and required defaults.");
+            return BadRequest(Localizer.Message(Localizer.PolicyInvalidSettings));
         }
         var result = await policies.SaveAsync(clientId, data);
-        return result is null ? NotFound("Policy target not found") : result;
+        return result is null ? NotFound(Localizer.Message(Localizer.PolicyTargetMissing)) : result;
     }
 }

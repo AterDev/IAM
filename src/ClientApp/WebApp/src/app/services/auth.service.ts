@@ -2,6 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TokenResponseDto } from './api/models/iammod/token-response-dto.model';
+import { sha256 } from '@noble/hashes/sha2.js';
 
 const RETURN_URL_STORAGE_KEY = 'iam.admin.returnUrl';
 const CODE_VERIFIER_STORAGE_KEY = 'iam.admin.codeVerifier';
@@ -96,13 +97,7 @@ export class AuthService {
   }
 
   private getAuthorityUrl(): string {
-    const currentUrl = new URL(window.location.origin);
-
-    if (currentUrl.hostname === 'localhost' && (currentUrl.port === '4200' || currentUrl.port === '4201')) {
-      return `https://${currentUrl.hostname}:9900`;
-    }
-
-    return currentUrl.origin;
+    return window.location.origin;
   }
 
   private getRedirectUrl(): string {
@@ -128,8 +123,12 @@ export class AuthService {
   }
 
   private async buildPkceChallenge(verifier: string): Promise<string> {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-    return this.toBase64Url(new Uint8Array(digest));
+    const data = new TextEncoder().encode(verifier);
+    const subtle = globalThis.crypto?.subtle;
+    const digest = subtle
+      ? new Uint8Array(await subtle.digest('SHA-256', data))
+      : sha256(data);
+    return this.toBase64Url(digest);
   }
 
   private buildAuthorizeUrl(codeChallenge: string, state: string): string {
@@ -400,6 +399,7 @@ export class AuthService {
   logoutFromServer(): void {
     const idToken = localStorage.getItem(ID_TOKEN_STORAGE_KEY);
     const logoutUrl = new URL(`${this.getAuthorityUrl()}/connect/logout`);
+    logoutUrl.searchParams.set('client_id', OIDC_CLIENT_ID);
     logoutUrl.searchParams.set('post_logout_redirect_uri', window.location.origin);
     if (idToken) {
       logoutUrl.searchParams.set('id_token_hint', idToken);

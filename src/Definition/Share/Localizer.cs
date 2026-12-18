@@ -1,17 +1,24 @@
-using Microsoft.Extensions.Localization;
+using System.Globalization;
+using System.Resources;
 
 namespace Share;
 
-/// <summary>
-/// 本地化资源
-/// </summary>
-public partial class Localizer(IStringLocalizer<Localizer> localizer)
+public partial class Localizer
 {
-    public string Get(string key, params object[] arguments)
+    private static readonly ResourceManager Chinese = new("Share.MessagesZh", typeof(Localizer).Assembly);
+    private static readonly ResourceManager English = new("Share.MessagesEn", typeof(Localizer).Assembly);
+
+    public string Get(string key, params object[] arguments) => Message(key, arguments);
+
+    public static string Message(string key, params object[] arguments)
     {
-        var localized = localizer[key, arguments];
-        return localized.ResourceNotFound || string.IsNullOrWhiteSpace(localized.Value)
-            ? key
-            : localized.Value;
+        var resources = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? English : Chinese;
+        var message = resources.GetString(key, CultureInfo.InvariantCulture);
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return key;
+        }
+
+        return arguments.Length == 0 ? message : string.Format(CultureInfo.CurrentCulture, message, arguments);
     }
 }

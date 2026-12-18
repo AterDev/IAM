@@ -1,5 +1,7 @@
 using IAMMod.Managers;
 using IAMMod.Models.AuthorizationPolicyDtos;
+using Microsoft.AspNetCore.Http;
+using Share.Exceptions;
 
 namespace IAMMod.Services;
 
@@ -13,7 +15,8 @@ public sealed class AuthorizationPolicyService(DefaultDbContext db, AuditLogMana
 
     public async Task<AuthorizationPolicyDetailDto> ResolveAsync(Guid? clientId)
         => clientId.HasValue
-            ? (await ReadAsync(clientId))?.Effective ?? throw new InvalidOperationException("Unknown client.")
+            ? (await ReadAsync(clientId))?.Effective
+                ?? throw new BusinessException("ClientNotFound", StatusCodes.Status404NotFound)
             : await DefaultsAsync();
 
     public async Task<AuthorizationPolicyItemDto?> ReadAsync(Guid? clientId)
@@ -97,7 +100,9 @@ public sealed class AuthorizationPolicyService(DefaultDbContext db, AuditLogMana
             return _defaults;
         }
         var row = await db.AuthorizationPolicyDefaults.Where(x => x.Id == DefaultsId).FirstOrDefaultAsync()
-            ?? throw new InvalidOperationException("Authorization policy defaults are missing. Check database migrations.");
+            ?? throw new BusinessException(
+                "AuthorizationPolicyDefaultsMissing",
+                StatusCodes.Status500InternalServerError);
         return _defaults = new()
         {
             ConsentDays = row.ConsentDays,

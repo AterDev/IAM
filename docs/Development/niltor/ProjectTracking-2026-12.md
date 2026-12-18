@@ -27,3 +27,17 @@
 [PD0004](../../UserStory/V1/PD0004-DataInitializationRefactor.md) · [PT0004](../V1/PT0004-DataInitializationRefactor.md) · done
 
 已生成单一 Init 和快照，默认授权策略由模块初始化。SQL 空库执行、API 构建、Linux Native AOT 空库启动和二次启动通过。保留 HybridCache 分析告警。当前模型与旧快照的九个复合索引差异已记录，旧库需单独处理。
+
+## 2026-12-17 PT0012 管理台同源登录与内网 HTTP
+
+- [PD0012](../../UserStory/V1/PD0012-AdminWebHttpLogin.md) 与 [PT0012](../V1/PT0012-AdminWebHttpLogin.md) 记录管理台首次相对路径登记、可信地址校验、HTTP S256 兼容、开发代理、静态登录页及 wwwroot 部署。
+- 两份代码均通过 ApiService 和 AppHost 构建、前端构建及 26 项 Jest 测试。使用临时 PostgreSQL 和 Edge 验证 HTTP 登录、换码、注销、非法回调拒绝与重启保留配置。主仓库完成 Linux x64 Native AOT 发布与容器登录验证，保留 HybridCache 分析警告。
+- 未修改线上部署及数据库。存量客户端不迁移，部署时需核对 Issuer 和已有回调配置。
+
+- 2026-12-17 V1 [PT0005](../V1/PT0005-ReactAspNetCrossSiteSso.md) / PD0005 TASK-004（4/4）补充 React SPA 与 MVC API 接入提示词。核对示例、JSON 和差异格式，仅文档，无 AOT 影响，未运行联调。
+- 2026-12-17 V1 PD0005 / PT0005 TASK-005（5/5）合并 API 接入说明，补充三种 SPA 框架配置表，独立保留 FastAPI + Jinja2。文档结构、JSON 与本地链接检查通过，无 AOT 影响。
+- 2026-12-17 V1 PD0005 / PT0005 TASK-006（6/6）补充后台登记步骤、参数对照与排查。核对表单和令牌签发代码，文档静态检查通过，无 AOT 影响。
+
+- 2026-12-17 V1 [PT0013](../V1/PT0013-ApiErrors.md) / PD0013 接口错误提示（实现 4/4）。补充业务拒绝原因、中英文资源、空错误响应及管理台展示。API 构建、Jest 32 项、Angular 开发构建、中间件 22 例和 Windows AOT 14 次请求通过。HybridCache 存在裁剪和 AOT 警告，Linux 跨系统发布受阻，未联调真实数据库。
+- 2026-12-18 V1 [PT0013](../V1/PT0013-ApiErrors.md) / PD0013 SC5（5/5）统一 IAM API 中英文错误和管理台语言请求头。API 与 Angular 构建、Jest 33 项、Windows Native AOT 双语 56 项及两次 500 验证通过。HybridCache 警告保留，未联调真实数据库或复验 Linux AOT。
+- 2026-12-18 [PT0014](../V1/PT0014-ClientConfigurationCopy.md) 同步客户端配置复制及手动回退。修复静态词典加载时的循环依赖。生产构建、37 项 Jest 与 Edge 模拟 HTTP 接口及剪贴板验证通过。仅前端变更，无 Native AOT 影响。

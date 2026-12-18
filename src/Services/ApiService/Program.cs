@@ -30,6 +30,7 @@ builder.Services.AddAntiforgery();
 builder.Services.AddSingleton<BrowserFlowState>();
 
 WebApplication app = builder.Build();
+ApiService.AuthenticationIssuer.Configure(app);
 
 app.MapOpenApi();
 if (app.Environment.IsDevelopment())

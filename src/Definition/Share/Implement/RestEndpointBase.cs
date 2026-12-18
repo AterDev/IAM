@@ -52,17 +52,25 @@ public abstract class RestEndpointBase
     }
 
     protected static ProblemHttpResult BadRequest(string? detail = null) =>
-        TypedResults.Problem(detail: detail, statusCode: StatusCodes.Status400BadRequest);
+        Problem(detail, StatusCodes.Status400BadRequest);
 
     protected static ProblemHttpResult Conflict(string? detail = null) =>
-        TypedResults.Problem(detail: detail, statusCode: StatusCodes.Status409Conflict);
+        Problem(detail, StatusCodes.Status409Conflict);
 
     protected static ProblemHttpResult NotFound(string? detail = null) =>
-        TypedResults.Problem(detail: detail, statusCode: StatusCodes.Status404NotFound);
+        Problem(detail, StatusCodes.Status404NotFound);
 
     protected static ProblemHttpResult Forbid(string? detail = null) =>
-        TypedResults.Problem(detail: detail, statusCode: StatusCodes.Status403Forbidden);
+        Problem(detail, StatusCodes.Status403Forbidden);
 
     protected static ProblemHttpResult Problem(string? detail = null, int statusCode = StatusCodes.Status500InternalServerError) =>
-        TypedResults.Problem(detail: detail, statusCode: statusCode);
+        TypedResults.Problem(detail: detail, statusCode: statusCode, title: Localizer.Message(statusCode switch
+        {
+            401 => Localizer.TitleUnauthorized,
+            403 => Localizer.TitleForbidden,
+            404 => Localizer.TitleNotFound,
+            409 => Localizer.TitleConflict,
+            >= 500 => Localizer.TitleServerFailure,
+            _ => Localizer.TitleInvalidRequest
+        }));
 }

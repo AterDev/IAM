@@ -132,11 +132,11 @@ public class DeviceFlowManager(
         var token = await FindUserCodeTokenAsync(normalizedUserCode);
         if (token is null || token.AuthorizationId is not Guid authorizationId)
         {
-            return CreateInteractionResult(normalizedUserCode, "invalid", "Invalid or unknown user code.");
+            return CreateInteractionResult(normalizedUserCode, "invalid", Localizer.Message(Localizer.IAM_OAuthInvalidDeviceCode));
         }
         if (token.ExpirationDate < DateTimeOffset.UtcNow)
         {
-            return CreateInteractionResult(normalizedUserCode, "expired", "This user code has expired.", token.ExpirationDate);
+            return CreateInteractionResult(normalizedUserCode, "expired", Localizer.Message(Localizer.IAM_OAuthDeviceCodeExpired), token.ExpirationDate);
         }
 
         var authorization = await _dbContext.Authorizations
@@ -144,7 +144,7 @@ public class DeviceFlowManager(
             .FirstOrDefaultAsync();
         if (authorization is null)
         {
-            return CreateInteractionResult(normalizedUserCode, "invalid", "Invalid or unknown user code.");
+            return CreateInteractionResult(normalizedUserCode, "invalid", Localizer.Message(Localizer.IAM_OAuthInvalidDeviceCode));
         }
         var client = await _dbContext.Clients
             .Where(item => item.Id == authorization.ClientId)
@@ -157,8 +157,8 @@ public class DeviceFlowManager(
             Status = status,
             Message = status switch
             {
-                "approved" => "Device authorization approved.",
-                "denied" => "Device authorization was denied.",
+                "approved" => Localizer.Message(Localizer.IAM_OAuthDeviceAuthorizationApproved),
+                "denied" => Localizer.Message(Localizer.IAM_OAuthDeviceAuthorizationDenied),
                 _ => null,
             },
             ClientId = client?.ClientId,

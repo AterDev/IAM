@@ -17,21 +17,19 @@ public sealed class DiscoveryEndpoints : RestEndpointBase
     }
 
     private static async Task<IResult> GetConfiguration(
-        HttpContext context,
         DiscoveryManager discoveryManager,
         IConfiguration configuration,
-        IHostEnvironment hostEnvironment,
         ILogger<DiscoveryEndpoints> logger)
     {
         try
         {
-            var issuer = ResolveIssuer(context, configuration, hostEnvironment, logger);
+            var issuer = configuration["Authentication:Issuer"] ?? throw new InvalidOperationException("Issuer is not configured.");
             return TypedResults.Ok(await discoveryManager.GetConfigurationAsync(issuer));
         }
         catch (Exception exception)
         {
             logger.LogError(exception, "Failed to generate OIDC configuration");
-            return TypedResults.Problem("Failed to generate configuration", statusCode: StatusCodes.Status500InternalServerError);
+            return Problem(Localizer.Message(Localizer.IAM_DiscoveryConfigurationUnavailable), statusCode: StatusCodes.Status500InternalServerError);
         }
     }
 
@@ -48,30 +46,7 @@ public sealed class DiscoveryEndpoints : RestEndpointBase
         catch (Exception exception)
         {
             logger.LogError(exception, "Failed to generate JWKS");
-            return TypedResults.Problem("Failed to generate JWKS", statusCode: StatusCodes.Status500InternalServerError);
+            return Problem(Localizer.Message(Localizer.IAM_DiscoverySigningKeysUnavailable), statusCode: StatusCodes.Status500InternalServerError);
         }
-    }
-
-    private static string ResolveIssuer(
-        HttpContext context,
-        IConfiguration configuration,
-        IHostEnvironment hostEnvironment,
-        ILogger<DiscoveryEndpoints> logger)
-    {
-        var configuredIssuer = configuration["Authentication:Issuer"]
-            ?? configuration["Authentication:Jwt:ValidIssuer"];
-        if (Uri.TryCreate(configuredIssuer, UriKind.Absolute, out var issuerUri))
-        {
-            return issuerUri.ToString().TrimEnd('/');
-        }
-
-        var requestIssuer = $"{context.Request.Scheme}://{context.Request.Host}";
-        if (hostEnvironment.IsProduction())
-        {
-            logger.LogWarning(
-                "Issuer configuration is missing or invalid in production. Falling back to request issuer {Issuer}.",
-                requestIssuer);
-        }
-        return requestIssuer;
     }
 }

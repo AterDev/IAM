@@ -25,6 +25,8 @@ export const appConfig: ApplicationConfig = {
       useDefaultLang: true,
     }),
     provideTranslateHttpLoader({
+      // 语言拦截器依赖 TranslateService，静态词典加载需绕过它。
+      useHttpBackend: true,
       prefix: './assets/i18n/',
       suffix: '.json',
     }),

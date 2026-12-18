@@ -44,7 +44,7 @@ public static class BrowserEndpoints
         var ad = context.Request.Query["ad"].ToString();
         if (ad.Length > 0 && (!directory.Available || ad is not ("true" or "microsoft")))
         {
-            return Results.NotFound();
+            return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserDomainLoginInvalid)), StatusCodes.Status404NotFound);
         }
         return Html(BrowserHtml.Login(token, returnUrl, clientName, string.Empty, false, [], directory.Available, ad.Length > 0));
     }
@@ -64,7 +64,7 @@ public static class BrowserEndpoints
     {
         if (!await ValidateAntiforgeryAsync(context, antiforgery))
         {
-            return Html(BrowserHtml.Error("请求验证失败，请刷新页面后重试。"), StatusCodes.Status400BadRequest);
+            return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserAntiforgeryInvalid)), StatusCodes.Status400BadRequest);
         }
 
         var form = await context.Request.ReadFormAsync(cancellationToken);
@@ -72,11 +72,11 @@ public static class BrowserEndpoints
         var provider = form["provider"].ToString();
         if (domainLogin && (!directory.Available || provider is not ("" or "microsoft")))
         {
-            return Results.NotFound();
+            return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserDomainLoginInvalid)), StatusCodes.Status404NotFound);
         }
         if (!domainLogin && provider.Length > 0)
         {
-            return Results.BadRequest();
+            return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserLoginProviderInvalid)), StatusCodes.Status400BadRequest);
         }
         var email = form["email"].ToString().Trim();
         var password = form["password"].ToString();
@@ -87,16 +87,16 @@ public static class BrowserEndpoints
 
         if (string.IsNullOrWhiteSpace(email))
         {
-            errors.Add("请输入用户名或邮箱");
+            errors.Add(Share.Localizer.Message(Share.Localizer.BrowserLoginUsernameRequired));
         }
         else if (email.Contains('@') && !IsEmail(email))
         {
-            errors.Add("请输入有效的邮箱地址");
+            errors.Add(Share.Localizer.Message(Share.Localizer.BrowserLoginEmailInvalid));
         }
 
         if (string.IsNullOrWhiteSpace(password))
         {
-            errors.Add("请输入密码");
+            errors.Add(Share.Localizer.Message(Share.Localizer.BrowserLoginPasswordRequired));
         }
 
         if (errors.Count > 0)
@@ -112,12 +112,12 @@ public static class BrowserEndpoints
             if (user is null)
             {
                 logger.LogWarning("Login rejected via {Provider}", domainLogin ? "AD" : "local");
-                return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Localizer.IAM_InvalidEmailOrPassword]);
+                return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Share.Localizer.Message(Localizer.IAM_InvalidEmailOrPassword)]);
             }
 
             if (user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.UtcNow)
             {
-                return LoginError(context, antiforgery, returnUrl, email, rememberMe, ["账号已被锁定,请稍后再试"]);
+                return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Share.Localizer.Message(Share.Localizer.BrowserAccountLocked)]);
             }
 
             if (user.IsTwoFactorEnabled)
@@ -140,15 +140,17 @@ public static class BrowserEndpoints
             {
                 logger.LogWarning("Domain login rejected: {Reason}", exception.LanguageKey);
                 return LoginError(context, antiforgery, returnUrl, email, rememberMe,
-                    [exception.LanguageKey == "ActiveDirectoryUnavailable" ? "域服务暂时不可用，请联系管理员。" : "域账号未能登录，请联系管理员。"]);
+                    [exception.LanguageKey == "ActiveDirectoryUnavailable"
+                        ? Share.Localizer.Message(Share.Localizer.BrowserActiveDirectoryUnavailable)
+                        : Share.Localizer.Message(Share.Localizer.BrowserDomainLoginFailed)]);
             }
             logger.LogWarning(exception, "Login rejected for email {Email}", email);
-            return LoginError(context, antiforgery, returnUrl, email, rememberMe, [exception.LanguageKey]);
+            return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Share.Localizer.Message(exception.LanguageKey)]);
         }
         catch (Exception exception)
         {
             logger.LogError(exception, "Login failed for email {Email}", email);
-            return LoginError(context, antiforgery, returnUrl, email, rememberMe, ["登录过程中发生错误,请稍后重试"]);
+            return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Share.Localizer.Message(Share.Localizer.BrowserLoginFailed)]);
         }
     }
 
@@ -178,7 +180,7 @@ public static class BrowserEndpoints
     {
         if (!await ValidateAntiforgeryAsync(context, antiforgery))
         {
-            return Html(BrowserHtml.Error("请求验证失败，请刷新页面后重试。"), StatusCodes.Status400BadRequest);
+            return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserAntiforgeryInvalid)), StatusCodes.Status400BadRequest);
         }
 
         var form = await context.Request.ReadFormAsync(cancellationToken);
@@ -191,7 +193,7 @@ public static class BrowserEndpoints
         var token = antiforgery.GetAndStoreTokens(context).RequestToken ?? string.Empty;
         if (string.IsNullOrWhiteSpace(code))
         {
-            return Html(BrowserHtml.Mfa(token, state!, code, ["请输入验证码或恢复码"]));
+            return Html(BrowserHtml.Mfa(token, state!, code, [Share.Localizer.Message(Share.Localizer.BrowserMfaCodeRequired)]));
         }
 
         var logger = loggerFactory.CreateLogger("ApiService.Browser.Mfa");
@@ -199,13 +201,13 @@ public static class BrowserEndpoints
         {
             if (!await mfaManager.VerifyLoginChallengeAsync(state!.UserId, code))
             {
-                return Html(BrowserHtml.Mfa(token, state, code, ["验证码或恢复码无效"]));
+                return Html(BrowserHtml.Mfa(token, state, code, [Share.Localizer.Message(Share.Localizer.BrowserMfaCodeInvalid)]));
             }
 
             if (!flowState.TryConsume(context.Request.Cookies[BrowserFlowState.PendingMfaCookieName], out var consumedState))
             {
                 DeletePendingMfaCookie(context);
-                return Html(BrowserHtml.Error("登录验证已完成或已失效，请重新登录。"), StatusCodes.Status400BadRequest);
+                return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserMfaExpired)), StatusCodes.Status400BadRequest);
             }
 
             state = consumedState;
@@ -230,7 +232,7 @@ public static class BrowserEndpoints
         catch (Exception exception)
         {
             logger.LogError(exception, "MFA verification failed for user {UserId}", state!.UserId);
-            return Html(BrowserHtml.Mfa(token, state, code, ["验证过程中发生错误，请稍后重试"]));
+            return Html(BrowserHtml.Mfa(token, state, code, [Share.Localizer.Message(Share.Localizer.BrowserMfaFailed)]));
         }
     }
 
@@ -285,7 +287,7 @@ public static class BrowserEndpoints
     {
         if (!await ValidateAntiforgeryAsync(context, antiforgery))
         {
-            return Html(BrowserHtml.Error("请求验证失败，请刷新页面后重试。"), StatusCodes.Status400BadRequest);
+            return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserAntiforgeryInvalid)), StatusCodes.Status400BadRequest);
         }
 
         var principal = await CookiePrincipalAsync(context);
@@ -305,7 +307,7 @@ public static class BrowserEndpoints
 
         try
         {
-            var (valid, _, client) = await authorizationManager.ValidateAuthorizationRequestAsync(new AuthorizeRequestDto
+            var (valid, _, client, detail) = await authorizationManager.ValidateAuthorizationRequestAsync(new AuthorizeRequestDto
             {
                 ClientId = form.ClientId,
                 RedirectUri = form.RedirectUri ?? string.Empty,
@@ -318,7 +320,7 @@ public static class BrowserEndpoints
             });
             if (!valid || client is null)
             {
-                return Html(BrowserHtml.Error("客户端或回调地址无效。"), StatusCodes.Status400BadRequest);
+                return Html(BrowserHtml.Error(detail ?? Share.Localizer.Message(Share.Localizer.BrowserAuthorizationRequestInvalid)), StatusCodes.Status400BadRequest);
             }
 
             if (string.Equals(formValues["action"], "deny", StringComparison.OrdinalIgnoreCase))
@@ -333,7 +335,7 @@ public static class BrowserEndpoints
         catch (Exception exception)
         {
             loggerFactory.CreateLogger("ApiService.Browser.Consent").LogError(exception, "Error processing consent");
-            return Html(BrowserHtml.Error("授权过程中发生错误，请稍后重试。"), StatusCodes.Status500InternalServerError);
+            return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserConsentFailed)), StatusCodes.Status500InternalServerError);
         }
     }
 
@@ -359,7 +361,7 @@ public static class BrowserEndpoints
     {
         if (!await ValidateAntiforgeryAsync(context, antiforgery))
         {
-            return Html(BrowserHtml.Error("请求验证失败，请刷新页面后重试。"), StatusCodes.Status400BadRequest);
+            return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserAntiforgeryInvalid)), StatusCodes.Status400BadRequest);
         }
 
         var formValues = await context.Request.ReadFormAsync(cancellationToken);
@@ -391,7 +393,7 @@ public static class BrowserEndpoints
         catch (Exception exception)
         {
             loggerFactory.CreateLogger("ApiService.Browser.Logout").LogError(exception, "Error during logout");
-            return Html(BrowserHtml.Error("登出过程中发生错误，请稍后重试。"), StatusCodes.Status500InternalServerError);
+            return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserLogoutFailed)), StatusCodes.Status500InternalServerError);
         }
     }
 
@@ -537,7 +539,7 @@ public static class BrowserEndpoints
             return null;
         }
 
-        var (isValid, _, client) = await authorizationManager.ValidateAuthorizationRequestAsync(request);
+        var (isValid, _, client, _) = await authorizationManager.ValidateAuthorizationRequestAsync(request);
         return isValid ? client : null;
     }
 
@@ -613,26 +615,25 @@ public static class BrowserEndpoints
             return "/Account/Consent";
         }
 
-        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(redirectUri, new Dictionary<string, string?> { ["error"] = "access_denied", ["error_description"] = "User denied authorization", ["state"] = state });
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(redirectUri, new Dictionary<string, string?> { ["error"] = "access_denied", ["error_description"] = Share.Localizer.Message(Share.Localizer.IAM_OAuthAccessDenied), ["state"] = state });
     }
 
     private static async Task<string?> GetLogoutRedirectAsync(ClientManager clientManager, LogoutForm form, CancellationToken cancellationToken)
     {
         var redirectUri = form.PostLogoutRedirectUri;
-        if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri) || (uri.Scheme != "https" && uri.Scheme != "http"))
+        if (string.IsNullOrWhiteSpace(redirectUri))
         {
             return null;
         }
 
-        var client = await clientManager.FindEntityAsync(item => item.PostLogoutRedirectUriValues.Contains(redirectUri!), cancellationToken);
-        if (client is null || !client.PostLogoutRedirectUris.Contains(redirectUri!, StringComparer.Ordinal))
+        if (!await clientManager.IsPostLogoutRedirectAllowedAsync(null, redirectUri, cancellationToken))
         {
             return null;
         }
 
         return string.IsNullOrWhiteSpace(form.State)
             ? redirectUri
-            : Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(redirectUri!, "state", form.State);
+            : Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(redirectUri, "state", form.State);
     }
 
     private static bool IsTrue(string value) => string.Equals(value, "true", StringComparison.OrdinalIgnoreCase) || value == "1" || string.Equals(value, "on", StringComparison.OrdinalIgnoreCase);

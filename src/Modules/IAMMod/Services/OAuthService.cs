@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Http;
 using Microsoft.IdentityModel.Tokens;
 using Perigon.AspNetCore.Options;
 using Share.Constants;
+using Share.Exceptions;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -89,7 +91,7 @@ public class OAuthService(
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error generating JWT token");
-            throw;
+            throw new BusinessException("TokenGenerationFailed", StatusCodes.Status500InternalServerError);
         }
         finally
         {

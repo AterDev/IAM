@@ -57,9 +57,17 @@ if (cache is null)
 var apiService = builder.AddDotnetProject("ApiService", "../Services/ApiService/ApiService.csproj")
     .WithExternalHttpEndpoints();
 
+var adminApp = builder.AddJavaScriptApp("AdminApp", "../ClientApp/WebApp", "start")
+    .WithPnpm()
+    .WithHttpEndpoint(env: "PORT")
+    .WithEnvironment("IAM_API_PROXY_TARGET", apiService.GetEndpoint("https"))
+    .WithReference(apiService)
+    .WaitFor(apiService);
+
 if (builder.ExecutionContext.IsRunMode)
 {
     var issuer = apiService.GetEndpoint("https");
+    apiService.WithEnvironment("Authentication__AdminOrigin", adminApp.GetEndpoint("http"));
     apiService.WithEnvironment("Authentication__Issuer", issuer);
     apiService.WithEnvironment("Authentication__Jwt__ValidIssuer", issuer);
 }
@@ -71,11 +79,6 @@ else
     apiService.WithEnvironment("Authentication__Issuer", issuer);
     apiService.WithEnvironment("Authentication__Jwt__ValidIssuer", issuer);
 }
-
-var adminApp = builder.AddJavaScriptApp("AdminApp", "../ClientApp/WebApp", "start")
-    .WithPnpm()
-    .WithReference(apiService)
-    .WaitFor(apiService);
 
 apiService.PublishWithContainerFiles(adminApp, "./wwwroot");
 
@@ -112,9 +115,6 @@ if (builder.ExecutionContext.IsRunMode)
         .WithEnvironment("COOKIE_SECURE", "true")
         .WithReference(apiService)
         .WaitFor(apiService);
-
-    adminApp.WithUrl("http://localhost:4200");
-
 }
 
 if (database != null)
