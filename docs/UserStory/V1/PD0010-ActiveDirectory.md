@@ -6,6 +6,28 @@ V1 · in-progress · [实施计划与验证记录](../../Development/V1/PT0010-A
 
 面向只有 Windows AD DS 的企业。统一页保留一个“域账号登录”入口。ApiService 使用 Microsoft System.DirectoryServices.Protocols 11.0.0 直连域控，无需额外身份网关或 Linux 加域。两个候选库已由用户在真实域验证，本轮移除 Novell。下游应用仍使用 IAM 的 OIDC 会话，浏览器不自动提交桌面凭据。
 
+## Linux 运行镜像要求
+
+无论使用 LDAPS 还是明文 LDAP，ApiService 都需要在运行时加载 OpenLDAP 客户端库。Native AOT 自包含发布不会自动打包这些系统库。未启用 AD 域登录的部署可跳过本节。
+
+1. 基于当前 Ubuntu Resolute 镜像构建自定义基础镜像。以下 Dockerfile 仅用于制作基础镜像。
+
+   ```dockerfile
+   FROM mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute
+   RUN apt-get update \
+       && apt-get install -y --no-install-recommends libldap2 \
+       && rm -rf /var/lib/apt/lists/*
+   ```
+
+2. 将基础镜像推送到发布环境可访问的仓库，把 [PublishIAMImage.ps1](../../../scripts/PublishIAMImage.ps1) 中的 `ContainerBaseImage` 改为该镜像地址，再发布 IAM。若使用 Chiseled 镜像，需在构建阶段引入兼容的运行库及其依赖，不能在 Chiseled 阶段执行 `apt-get`。
+3. 对上述 Ubuntu 方案，使用实际发布标签检查最终镜像。以下示例使用本地默认标签，输出应包含 `install ok installed`。
+
+   ```sh
+   docker run --rm --entrypoint dpkg-query niltor/iam:latest -W -f='${Status}\n' libldap2
+   ```
+
+4. 使用默认 LDAPS 时，确保最终镜像信任域控证书的签发 CA。按下节完成真实域登录，验证绑定、查询和 IAM 会话创建。若创建 `LdapConnection` 时出现 `TypeInitializationException`，检查内部异常是否提示缺少 `libldap` 或其依赖。
+
 ## 在企业环境试用
 
 1. 新部署使用空库，ApiService 启动时由 DatabaseInitializationWorker 执行 Init。旧库需先备份并另行校准迁移基线。确认 IAM 所在机器能解析域控完整 DNS 名且能访问所选端口。Windows 使用系统 LDAP 库，Linux 发布镜像必须提供 OpenLDAP 运行库，例如 Ubuntu 的 libldap2。仅客户端电脑加域不能配置服务器信任。

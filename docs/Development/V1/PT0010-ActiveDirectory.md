@@ -1,6 +1,12 @@
 # PT0010 Windows AD 域登录实施计划
 
-V1 · [PD0010 需求、配置与企业测试步骤](../../UserStory/V1/PD0010-ActiveDirectory.md) · in-progress · 8/9
+V1 · [PD0010 需求、配置与企业测试步骤](../../UserStory/V1/PD0010-ActiveDirectory.md) · in-progress · 9/10
+
+## 2026-12-21 运行镜像说明
+
+- [x] TASK-010 [REQ-001 / SC-001] 在 README 和 PD0010 补充 libldap2 安装、最终镜像检查和 LDAPS 信任要求。
+
+已核对发布脚本和当前 linux/amd64 基础镜像各层，未发现 libldap2。文档链接检查及 `git diff --check` 通过。仅修改文档，无 AOT 构建变更。未执行示例构建，最终镜像和真实域复验仍由 TASK-007 跟踪。
 
 用户已验证两种客户端均可登录。后续仅保留 Microsoft 实现，支持显式选择传输模式并同步域用户资料。
 

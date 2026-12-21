@@ -158,6 +158,12 @@ pwsh ./scripts/PublishIAMImage.ps1 -Tag latest -Local
 > 这一步由 .NET SDK 的 `dotnet publish /t:PublishContainer` 完成，不再依赖 `Dockerfile`、`docker build` 或 `docker push`。
 > 发布需要 Linux x64 Native AOT 工具链。Windows 上可使用带 AOT 工具链的 Linux 构建容器。
 
+### AD 域登录的镜像要求
+
+启用 AD 域登录时，ApiService 的 **Linux 最终运行镜像** 必须包含 OpenLDAP 客户端运行库。当前 [发布脚本](scripts/PublishIAMImage.ps1) 使用的 `mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute`（linux/amd64）默认缺少 `libldap2`。仅在 SDK 构建容器中安装该包无法满足运行要求。
+
+发布前请按 [AD 域登录部署说明](docs/UserStory/V1/PD0010-ActiveDirectory.md#linux-运行镜像要求) 配置基础镜像并检查最终镜像。使用默认的 LDAPS 时，还需让容器信任域控证书的签发 CA。
+
 ### 使用本地镜像进行验证
 
 先准备数据库与缓存容器，例如：

@@ -2,7 +2,9 @@
 
 ## 2026-12-15 Windows AD 域登录
 
-[PD0010](../../UserStory/V1/PD0010-ActiveDirectory.md) · [PT0010](../V1/PT0010-ActiveDirectory.md) · in-progress · 8/9
+[PD0010](../../UserStory/V1/PD0010-ActiveDirectory.md) · [PT0010](../V1/PT0010-ActiveDirectory.md) · in-progress · 9/10
+
+2026-12-21 完成 TASK-010，补充 AD 域登录的 Linux 镜像要求和检查命令。已核对基础镜像、文档链接及差异格式，无 AOT 变更。TASK-007 待最终镜像和真实域复验。
 
 用户确认原两个入口均可在实际域登录。已收敛为 Microsoft 单入口，新增 EnableTLS 与显示名、描述迁移及同步。ApiService、WebApp 构建及 WSLC Linux Native AOT 发布通过。模拟目录验证默认 636、明文 389、错误码 49 不重试、证书失败不降级及跨模式复用账号。HybridCache 仍有 AOT/Trim 告警。TASK-007 待新配置在真实域和最终部署镜像复验。
 
