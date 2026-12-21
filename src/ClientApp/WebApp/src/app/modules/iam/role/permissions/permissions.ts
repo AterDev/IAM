@@ -50,9 +50,9 @@ export class RolePermissionsComponent implements OnInit {
   readonly selectedClient = computed(() => this.clients().find((client) => client.id === this.clientId) ?? null);
   readonly selectedCodes = signal<Set<string>>(new Set());
   readonly typeTabs = [
-    { labelKey: 'permission.typeOptions.menu', value: PermissionType.Menu },
-    { labelKey: 'permission.typeOptions.button', value: PermissionType.Button },
-    { labelKey: 'permission.typeOptions.business', value: PermissionType.Business },
+    { labelKey: I18N_KEYS.iam.permission.typeOptions.menu, value: PermissionType.Menu },
+    { labelKey: I18N_KEYS.iam.permission.typeOptions.button, value: PermissionType.Button },
+    { labelKey: I18N_KEYS.iam.permission.typeOptions.business, value: PermissionType.Business },
   ];
 
   clientId: string | null = null;

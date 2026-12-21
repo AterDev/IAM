@@ -39,9 +39,9 @@ export interface PermissionEditDialogData {
 export class PermissionEditComponent implements OnInit {
   readonly i18n = I18N_KEYS;
   protected readonly permissionTypes = [
-    { labelKey: 'permission.typeOptions.menu', value: PermissionType.Menu },
-    { labelKey: 'permission.typeOptions.button', value: PermissionType.Button },
-    { labelKey: 'permission.typeOptions.business', value: PermissionType.Business },
+    { labelKey: I18N_KEYS.iam.permission.typeOptions.menu, value: PermissionType.Menu },
+    { labelKey: I18N_KEYS.iam.permission.typeOptions.button, value: PermissionType.Button },
+    { labelKey: I18N_KEYS.iam.permission.typeOptions.business, value: PermissionType.Business },
   ];
 
   readonly isSaving = signal(false);

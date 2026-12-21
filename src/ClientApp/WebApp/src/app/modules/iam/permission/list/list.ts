@@ -42,9 +42,9 @@ export class PermissionListComponent implements OnInit {
   readonly clients = signal<ClientItemDto[]>([]);
   readonly selectedClient = computed(() => this.clients().find((client) => client.id === this.clientId) ?? null);
   readonly typeTabs = [
-    { labelKey: 'permission.typeOptions.menu', value: PermissionType.Menu },
-    { labelKey: 'permission.typeOptions.button', value: PermissionType.Button },
-    { labelKey: 'permission.typeOptions.business', value: PermissionType.Business },
+    { labelKey: I18N_KEYS.iam.permission.typeOptions.menu, value: PermissionType.Menu },
+    { labelKey: I18N_KEYS.iam.permission.typeOptions.button, value: PermissionType.Button },
+    { labelKey: I18N_KEYS.iam.permission.typeOptions.business, value: PermissionType.Business },
   ];
 
   readonly i18n = I18N_KEYS;

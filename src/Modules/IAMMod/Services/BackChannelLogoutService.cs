@@ -38,12 +38,15 @@ public sealed class BackChannelLogoutService(
         await using var db = dbContextFactory.CreateDbContext();
         var authorizations = await db.Authorizations
             .Where(authorization => authorization.SubjectId == subject
-                && (authorization.Type == AuthorizationTypes.Permanent || authorization.Type == AuthorizationTypes.AdHoc)
+                && (authorization.Type == AuthorizationTypes.Permanent || authorization.Type == AuthorizationTypes.AdHoc
+                    || authorization.Type == AuthorizationTypes.Code)
                 && authorization.Properties != null)
             .Include(authorization => authorization.Client)
             .ToListAsync(cancellationToken);
         var recipients = authorizations
-            .Where(authorization => IamJson.DeserializeDictionary(authorization.Properties!)?.GetValueOrDefault("session_id") == sessionId)
+            // A remembered grant can originate in another session. Each code records its own sid.
+            .Where(authorization => IamJson.DeserializeDictionary(authorization.Properties!)?
+                .GetValueOrDefault(authorization.Type == AuthorizationTypes.Code ? "sid" : "session_id") == sessionId)
             .Select(authorization => authorization.Client)
             .Where(client => client is { Type: ClientType.Confidential, BackChannelLogoutUri: not null })
             .DistinctBy(client => client.Id)

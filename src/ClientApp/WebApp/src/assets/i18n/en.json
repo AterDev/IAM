@@ -62,7 +62,7 @@
     "privacyNotice": "After authorizing, this application can access the information you selected. You can revoke access later in settings.",
     "clientDescription": "Requests access to your account information",
     "error": "An error occurred during authorization",
-    "rememberConsent": "Remember my consent choice",
+    "rememberConsent": "Keep this authorization until I revoke it",
     "existingConsent": "You have already granted consent to this application. Continue or update your choice below."
   },
   "changePassword": {

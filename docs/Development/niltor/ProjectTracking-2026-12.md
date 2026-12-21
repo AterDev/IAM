@@ -16,7 +16,9 @@
 
 ## 2026-12-15 客户端授权策略与 LDAP 提示词
 
-[PD0011](../../UserStory/V1/PD0011-AuthorizationPolicy.md) · [PT0011](../V1/PT0011-AuthorizationPolicy.md) · implemented · 5/5
+[PD0011](../../UserStory/V1/PD0011-AuthorizationPolicy.md) · [PT0011](../V1/PT0011-AuthorizationPolicy.md) · implemented · 6/6
+
+2026-12-21 TASK-006 普通同意按有效期跨登录复用，保留撤销和退出通知。后端构建、Linux Native AOT 发布及隔离库 HTTP 验证通过。保留 HybridCache 告警，详见 PT0011。同步 [PT0007](../V1/PT0007-AdminNavigation.md) 3/3，修正权限类型翻译，前端构建及 38 项测试通过，无前端 AOT 影响。
 
 全局策略与客户端逐项继承已接入同意、签发及登录会话。后端、前端构建及 Jest 25 项通过。WSLC Linux Native AOT 联调通过权限、读写、PKCE、刷新和会话期限检查。保留 HybridCache 告警，未实测 MFA 和浏览器点击。另整理 [Microsoft LDAP 提示词](../V1/Microsoft-LDAP.md)，该文档无运行时改动。
 

@@ -256,6 +256,7 @@ public static class BrowserEndpoints
         var token = antiforgery.GetAndStoreTokens(context).RequestToken ?? string.Empty;
         var scopes = await LoadScopesAsync(form.Scope, scopeManager, loggerFactory.CreateLogger("ApiService.Browser.Consent"), cancellationToken);
         var allowPermanent = false;
+        int? consentDays = null;
         var clientName = form.ClientId;
         string? description = null;
         try
@@ -265,7 +266,9 @@ public static class BrowserEndpoints
             {
                 clientName = client.DisplayName;
                 description = client.Description;
-                allowPermanent = (await policies.ResolveAsync(client)).AllowPermanentConsent;
+                var policy = await policies.ResolveAsync(client);
+                allowPermanent = policy.AllowPermanentConsent;
+                consentDays = policy.ConsentDays;
             }
         }
         catch (Exception exception)
@@ -273,7 +276,7 @@ public static class BrowserEndpoints
             loggerFactory.CreateLogger("ApiService.Browser.Consent").LogWarning(exception, "Failed to load client {ClientId}", form.ClientId);
         }
 
-        return Html(BrowserHtml.Consent(token, clientName, description, userName, scopes, form, allowPermanent, []));
+        return Html(BrowserHtml.Consent(token, clientName, description, userName, scopes, form, allowPermanent, consentDays, []));
     }
 
     private static async Task<IResult> ConsentPostAsync(

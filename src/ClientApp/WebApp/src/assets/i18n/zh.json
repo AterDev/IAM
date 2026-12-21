@@ -93,7 +93,7 @@
     "privacyNotice": "授权后，该应用将能够访问您选择的信息。您可以随时在设置中撤销授权。",
     "clientDescription": "请求访问您的账号信息",
     "error": "授权过程中发生错误",
-    "rememberConsent": "记住我的授权选择",
+    "rememberConsent": "长期授权，直到我撤销",
     "existingConsent": "您此前已授权过该应用，本次可直接继续或调整授权选择"
   },
   "scopes": {

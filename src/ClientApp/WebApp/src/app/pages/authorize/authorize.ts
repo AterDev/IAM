@@ -84,6 +84,11 @@ export class Authorize implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: interaction => {
+          if (interaction.hasValidConsent || params['prompt'] === 'none') {
+            // Let the authorization endpoint enforce prompt and issue the code without a new decision.
+            window.location.replace(`/connect/authorize?${new URLSearchParams(params)}`);
+            return;
+          }
           this.isLoading.set(false);
           this.interaction.set(interaction);
           this.clientName.set(interaction.clientName || interaction.clientId);

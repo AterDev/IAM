@@ -2,10 +2,12 @@
 
 - 迭代：V1
 - 来源：[PD0007](../../UserStory/V1/PD0007-AdminNavigation.md)
-- 状态：done，进度 2/2
+- 状态：done，进度 3/3
 
 - [x] TASK-001：定位并修复菜单无法显示的原因，保留权限边界（REQ-001，SC-001）。
 - [x] TASK-002：完善菜单空状态或加载失败反馈并验证浏览器行为（REQ-002）。
+
+- [x] TASK-003（REQ-003 / SC-003）2026-12-21 三处统一使用 I18N_KEYS.iam.permission.typeOptions。核对中英文三项资源，WebApp 执行 `pnpm i18n:keys`、`pnpm test --runInBand`（38 项）、`pnpm build` 通过，保留包体积和 qrcode 告警。未实测浏览器切换语言。仅前端变更，无 AOT 影响。
 
 ## 验证与 AOT
 

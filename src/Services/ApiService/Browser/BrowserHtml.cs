@@ -77,7 +77,7 @@ internal static class BrowserHtml
             """);
     }
 
-    internal static string Consent(string token, string clientName, string? clientDescription, string userName, IReadOnlyList<ScopeViewModel> scopes, ConsentForm form, bool allowPermanent, IReadOnlyList<string> errors)
+    internal static string Consent(string token, string clientName, string? clientDescription, string userName, IReadOnlyList<ScopeViewModel> scopes, ConsentForm form, bool allowPermanent, int? consentDays, IReadOnlyList<string> errors)
     {
         var scopeHtml = new StringBuilder();
         foreach (var scope in scopes)
@@ -86,8 +86,9 @@ internal static class BrowserHtml
             scopeHtml.Append($"<div class=\"scope\"><span>✓</span><div><strong>{Encode(scope.DisplayName)}{required}</strong><span class=\"muted\">{Encode(scope.Description)}</span></div></div>");
         }
 
+        var duration = consentDays is int days ? $"<p>授权默认有效期为 {days} 天，退出登录后仍有效，可随时撤销。</p>" : string.Empty;
         var remember = allowPermanent
-            ? """<label class="check"><input name="rememberConsent" type="checkbox" value="true" /> 在当前登录会话中记住此授权</label>"""
+            ? """<label class="check"><input name="rememberConsent" type="checkbox" value="true" /> 长期授权，直到我撤销</label>"""
             : string.Empty;
         return Layout("授权确认", $"""
             <main>
@@ -97,7 +98,7 @@ internal static class BrowserHtml
               <h2>该应用请求以下权限</h2>{scopeHtml}{Errors(errors)}
               <form method="post" action="/Account/Consent">
                 {Hidden("__RequestVerificationToken", token)}{form.HiddenFields()}
-                {remember}
+                {duration}{remember}
                 <div class="actions"><button type="submit" name="action" value="allow">允许访问</button><button class="secondary" type="submit" name="action" value="deny">拒绝</button></div>
               </form>
             </main>

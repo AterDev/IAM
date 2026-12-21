@@ -39,18 +39,18 @@ public class ConsentManager(
             {
                 continue;
             }
-            if (policy.RequireConsent && !string.IsNullOrEmpty(authorization.Properties)
-                && IamJson.DeserializeDictionary(authorization.Properties)?.ContainsKey("automatic") == true)
+            var metadata = ReadConsentMetadata(authorization);
+            if (metadata is null || (policy.RequireConsent && metadata.ContainsKey("automatic")))
             {
                 continue;
             }
-            if (!string.Equals(GetConsentSessionId(authorization), sessionId, StringComparison.Ordinal))
+            if (!IsUserConsent(metadata) && metadata.GetValueOrDefault("session_id") != sessionId)
             {
                 continue;
             }
 
             if (authorization.ExpirationDate.HasValue
-                && authorization.ExpirationDate.Value < DateTimeOffset.UtcNow)
+                && authorization.ExpirationDate.Value <= DateTimeOffset.UtcNow)
             {
                 continue;
             }
@@ -77,6 +77,10 @@ public class ConsentManager(
         {
             metadata["automatic"] = "true";
         }
+        else
+        {
+            metadata["user_consent"] = "true";
+        }
         var properties = IamJson.Serialize(metadata);
         var authorizationType = isPermanent ? AuthorizationTypes.Permanent : AuthorizationTypes.AdHoc;
         var expirationDate = isPermanent ? (DateTimeOffset?)null : DateTimeOffset.UtcNow.AddDays(policy.ConsentDays);
@@ -85,10 +89,15 @@ public class ConsentManager(
                 && item.ClientId == clientId
                 && item.Scopes == scopes
                 && item.Status == AuthorizationStatuses.Valid
-                && (item.Type == authorizationType || item.Type == AuthorizationTypes.Permanent))
+                && (item.Type == AuthorizationTypes.AdHoc || item.Type == AuthorizationTypes.Permanent))
             .ToListAsync();
         var existingAuth = existingAuths.FirstOrDefault(item =>
-            string.Equals(GetConsentSessionId(item), sessionId, StringComparison.Ordinal));
+        {
+            var previous = ReadConsentMetadata(item);
+            return previous is not null && (automatic
+                ? previous.ContainsKey("automatic") && previous.GetValueOrDefault("session_id") == sessionId
+                : IsUserConsent(previous));
+        });
 
         if (existingAuth is not null)
         {
@@ -122,15 +131,18 @@ public class ConsentManager(
         return authorization;
     }
 
-    private static string? GetConsentSessionId(Authorization authorization)
+    // Legacy grants only promised consent within the original login session.
+    private static bool IsUserConsent(Dictionary<string, string> metadata) =>
+        metadata.GetValueOrDefault("user_consent") == "true" && !metadata.ContainsKey("automatic");
+
+    private static Dictionary<string, string>? ReadConsentMetadata(Authorization authorization)
     {
         if (string.IsNullOrWhiteSpace(authorization.Properties))
         {
             return null;
         }
 
-        return IamJson.DeserializeDictionary(authorization.Properties)
-            ?.GetValueOrDefault("session_id");
+        return IamJson.DeserializeDictionary(authorization.Properties);
     }
 
     /// <summary>Revoke all valid consent grants for a client.</summary>
