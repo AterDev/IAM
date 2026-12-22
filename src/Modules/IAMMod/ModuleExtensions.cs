@@ -38,6 +38,7 @@ public static class ModuleExtensions
         builder.Services.AddSingleton(directory);
         builder.Services.AddScoped<ActiveDirectoryService>();
         builder.Services.AddScoped<AuthorizationPolicyService>();
+        builder.Services.AddScoped<SysConfigManager>();
         builder.Services.AddScoped<OAuthService>();
         builder.Services.AddHttpClient(nameof(BackChannelLogoutService), client => client.Timeout = TimeSpan.FromSeconds(5))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
@@ -71,6 +72,7 @@ public static class ModuleExtensions
             {
                 if (origins.Length == 0)
                 {
+                    policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
                     return;
                 }
 
@@ -168,7 +170,7 @@ public static class ModuleExtensions
                         }
 
                         var sessionValidationService = context.HttpContext.RequestServices.GetRequiredService<SessionValidationService>();
-                        var valid = await sessionValidationService.ValidateAsync(userId, sid);
+                        var valid = await sessionValidationService.ValidateAsync(userId, sid, context.HttpContext.RequestAborted);
                         if (!valid)
                         {
                             context.RejectPrincipal();
@@ -222,18 +224,20 @@ public static class ModuleExtensions
                     {
                         var sid = context.Principal?.FindFirst(JwtRegisteredClaimNames.Sid)?.Value;
 
-                        if (!TryGetUserId(context.Principal, out var userId))
+                        if (string.IsNullOrWhiteSpace(sid) &&
+                            context.Principal?.FindFirst("gty")?.Value is GrantTypes.ClientCredentials or GrantTypes.DeviceCode)
                         {
                             return;
                         }
 
-                        if (string.IsNullOrWhiteSpace(sid))
+                        if (!TryGetUserId(context.Principal, out var userId) || string.IsNullOrWhiteSpace(sid))
                         {
+                            context.Fail("session_revoked");
                             return;
                         }
 
                         var sessionValidationService = context.HttpContext.RequestServices.GetRequiredService<SessionValidationService>();
-                        var valid = await sessionValidationService.ValidateAsync(userId, sid);
+                        var valid = await sessionValidationService.ValidateAsync(userId, sid, context.HttpContext.RequestAborted);
                         if (!valid)
                         {
                             context.Fail("session_revoked");

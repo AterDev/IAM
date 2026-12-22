@@ -35,8 +35,9 @@
 
 - 本地用户名/密码、多因子认证、会话管理
 - 支持外部 IdP（如 Google OIDC）联邦登录与单点登录
-- [Windows AD 域登录](../../UserStory/V1/PD0010-ActiveDirectory.md) 使用 Microsoft LDAP 客户端直连域控，默认 LDAPS，明文需显式选择，不自动降级。按域名和 objectGUID 复用账号，登录时同步显示名与描述，沿用 IAM MFA 与应用会话。
+- [Windows AD 域登录](../../UserStory/V1/PD0010-ActiveDirectory.md) 使用 Microsoft LDAP 客户端直连域控，默认 LDAPS，明文需显式选择，不自动降级。按域名和 objectGUID 复用账号，登录时同步用户名、显示名、描述、职位和直属 OU 组织关系，沿用 IAM MFA 与应用会话。
 - [客户端授权策略](../../UserStory/V1/PD0011-AuthorizationPolicy.md) 按请求合并数据库全局值和客户端可空配置，在同意流程、令牌签发和新建浏览器会话时使用。管理员修改策略时写入审计。
+- [网站设置](../../UserStory/V1/PD0016-WebsiteSettings.md) 使用 SysConfigs 按类别存储站点配置。管理员按类别读取和更新，匿名登录入口只读取公开品牌字段。登录请求中的应用名称取自校验通过的注册客户端。
 
 ### 权限与作用域建模
 

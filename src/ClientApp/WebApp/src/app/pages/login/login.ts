@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
+import { SysConfigService } from 'src/app/services/api/services/sys-config.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from 'src/app/services/auth.service';
@@ -16,6 +19,9 @@ import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Login implements OnInit {
+  readonly branding = toSignal(inject(SysConfigService).getPublicWebsiteSettings().pipe(
+    catchError(() => of(null))
+  ));
   private authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);

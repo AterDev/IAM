@@ -12,9 +12,19 @@
 
 精简 UserInfo，按 profile 和 email 返回企业资料。已同步发现文档、OpenAPI 和管理台客户端。Linux Native AOT 发布、四种授权范围及匿名请求验证、Angular 构建和 43 项测试通过。保留 HybridCache 告警。
 
+## 2026-12-21 网站设置
+
+[PD0016](../../UserStory/V1/PD0016-WebsiteSettings.md) · [PT0016](../V1/PT0016-WebsiteSettings.md) · implemented · 4/4
+
+2026-12-22 TASK-004 已将网站配置表、职位和组织关系来源合入唯一 Init。菜单及网站默认配置统一在首次启动初始化。编译、Linux Native AOT 发布、生产配置空库首启和重启验证通过。保留既有 HybridCache 告警，无旧库升级逻辑。
+
+新增网站设置和 SysConfigs 分类存储，登录退出页使用企业品牌，登录提示显示注册客户端名称。旧库升级、新库初始化、权限和 Edge 登录退出流程验证通过。Angular 构建、43 项测试及 Linux Native AOT 发布与运行通过。保留 HybridCache 告警，真实 AD、MFA 和迁移回滚未实测。
+
 ## 2026-12-15 Windows AD 域登录
 
-[PD0010](../../UserStory/V1/PD0010-ActiveDirectory.md) · [PT0010](../V1/PT0010-ActiveDirectory.md) · in-progress · 9/10
+[PD0010](../../UserStory/V1/PD0010-ActiveDirectory.md) · [PT0010](../V1/PT0010-ActiveDirectory.md) · in-progress · 11/12
+
+2026-12-21 完成 TASK-011、012。AD 登录按别名和工号同步用户名，更新职位和直属 OU，保留手工关系。迁移、前后端构建、43 项测试、Linux Native AOT 发布和回环模拟目录实测通过。保留既有 HybridCache 告警，待真实域复验。
 
 2026-12-21 完成 TASK-010，补充 AD 域登录的 Linux 镜像要求和检查命令。已核对基础镜像、文档链接及差异格式，无 AOT 变更。TASK-007 待最终镜像和真实域复验。
 
@@ -22,7 +32,11 @@
 
 ## 2026-12-15 组织结构与用户批量管理
 
-[PD0009](../../UserStory/V1/PD0009-Organization.md) · [PT0009](../V1/PT0009-Organization.md) · planned · 0/6
+[PD0009](../../UserStory/V1/PD0009-Organization.md) · [PT0009](../V1/PT0009-Organization.md) · in-progress · 1/7
+
+2026-12-21 完成 TASK-007。修复可选组织筛选返回 500，消除显式 ParentId.Value。构建、Linux Native AOT 发布和隔离库原生 HTTP 回归通过，保留既有 HybridCache 分析告警。原计划 6 项仍待实施。
+
+2026-12-15 设计记录
 
 已核对组织、用户和角色实现，补充设计、验收场景及开发计划，同步功能清单与总体设计。仅文档变更，当前无 AOT 影响，未执行构建、迁移或运行验证。设计无阻塞，实施前确认批量范围和主组织移出规则，下一项为 TASK-001。
 
@@ -58,6 +72,12 @@
 - 2026-12-18 V1 [PT0013](../V1/PT0013-ApiErrors.md) / PD0013 SC5（5/5）统一 IAM API 中英文错误和管理台语言请求头。API 与 Angular 构建、Jest 33 项、Windows Native AOT 双语 56 项及两次 500 验证通过。HybridCache 警告保留，未联调真实数据库或复验 Linux AOT。
 - 2026-12-18 [PT0014](../V1/PT0014-ClientConfigurationCopy.md) 同步客户端配置复制及手动回退。修复静态词典加载时的循环依赖。生产构建、37 项 Jest 与 Edge 模拟 HTTP 接口及剪贴板验证通过。仅前端变更，无 Native AOT 影响。
 
+## 2026-12-21 IAM 登出与跨域一致性
+
+[PD0015](../../UserStory/V1/PD0015-LogoutAndCorsConsistency.md) · [PT0015](../V1/PT0015-LogoutAndCorsConsistency.md) · in-progress · 7/7 实现，运行验收待补
+
+计划覆盖企业内网默认 CORS、登出后旧 access token 失效、OIDC localStorage 共享、刷新同页单飞与跨标签页 `navigator.locks` 串行、显式 `client_id` 登出参数、移除 SSO 登出时本地 `/SystemUser/logout/{id}` 调用，以及用户令牌/授权码的 `sid` 绑定。后端已改为每次按 `userId + sid` 查询活跃会话，活动时间最多每 5 分钟同步，删除会话校验缓存和缓存序列化注册；无 `sid` 的用户凭据被拒绝，仅显式客户端凭据和设备流豁免，旧无标记设备令牌需重新授权。`scripts/TestSso.cjs` 已增加 IAM 直连 200/401 断言。管理台和 Angular 示例共用各自同源的 localStorage，刷新采用同页单飞和 Web Locks，获锁后重新读取令牌。示例在 401 后最多重试一次，登出通过 customParamsEndSessionRequest 显式传 client_id。管理台已带 client_id，两端均未发现调用 /SystemUser/logout/{id}。ApiService Release、管理台和示例构建通过，管理台 Jest 12 套 38 项通过。临时策略测试通过。SSO 脚本缺测试环境变量且本机目标服务未启动，Windows 无法跨系统发布 linux-x64 Native AOT。
+
 ## 2026-12-22 管理台与应用授权
 
 [PD0018](../../UserStory/V1/PD0018-AccessManagement.md) · [PT0018](../V1/PT0018-AccessManagement.md) · done 4/4
@@ -65,3 +85,5 @@
 完成用户角色和直属组织组合筛选、角色批量追加和编辑、详情、角色检索、客户端列表和组织树修复。新增用户令牌角色数组、UserInfo 角色组织及分应用权限。WebApp Jest 48/48、生产构建、Edge 模拟交互、ApiService 构建与 win-x64 Native AOT 发布通过。修复原生组织筛选 500 后，独立 PostgreSQL 18 联调通过。保留 HybridCache 分析警告，未发布 Linux 产物。
 
 2026-12-22 · PT0018 TASK-005 · done 5/5。usage.md 第 5 章补充 JWT、UserInfo、应用权限对接示例。校对契约及 JSON 样例，仅文档，无 AOT 影响。
+
+2026-12-22 · PT0015、PT0016、PT0018 提交复核。ApiService 构建、管理台和 Angular 示例生产构建、Jest 15 套 48 项与 TestSso.cjs 语法检查通过。隔离 PostgreSQL 18 验证 IAM.SELF 受众、撤销会话后三接口 401 和网站设置读写。补充 usage.md，无新增 AOT 影响。

@@ -1,0 +1,55 @@
+.website-settings-shell {
+  max-width: 760px;
+}
+
+mat-card-header {
+  padding: 1.5rem 1.5rem 0;
+  margin-bottom: 1.5rem;
+}
+
+mat-card-subtitle {
+  margin-top: .375rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+mat-card-content {
+  padding-inline: 1.5rem;
+}
+
+.preview-panel {
+  padding: 1rem;
+  margin-top: .5rem;
+  border: 1px solid var(--mat-sys-outline-variant, #d7dce5);
+  background: var(--mat-sys-surface, #fff);
+  border-radius: .75rem;
+}
+
+.preview-panel h2 {
+  font-size: 1rem;
+  margin: 0 0 .75rem;
+}
+
+.preview-brand {
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 3rem;
+}
+
+.preview-brand img,
+.preview-logo-fallback {
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+  border-radius: .5rem;
+}
+
+.preview-logo-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--app-primary, #3158a6);
+  color: #fff;
+  font-size: 1.25rem;
+}

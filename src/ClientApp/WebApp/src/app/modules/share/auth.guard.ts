@@ -35,3 +35,20 @@ export class AuthGuard implements CanActivate {
     return this.canActivate(next, state);
   }
 }
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AdminGuard implements CanActivate {
+  private router = inject(Router);
+  private auth = inject(AuthService);
+
+  canActivate(_: ActivatedRouteSnapshot, state: RouterStateSnapshot): boolean | UrlTree {
+    if (this.auth.isAuthenticated() && this.auth.isAdmin) {
+      return true;
+    }
+    return this.router.createUrlTree(['/user/list'], {
+      queryParams: { denied: 'admin', returnUrl: state.url }
+    });
+  }
+}

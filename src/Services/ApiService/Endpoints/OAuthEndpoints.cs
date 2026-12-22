@@ -193,18 +193,13 @@ public sealed class OAuthEndpoints : RestEndpointBase
         catch (Exception ex) { logger.LogError(ex, "Error processing logout request"); return Problem(Localizer.Message(Localizer.IAM_OAuthLogoutFailed), statusCode: StatusCodes.Status500InternalServerError); }
     }
 
-    private static async Task<IResult> SessionStatus(HttpContext context, SessionValidationService validation)
+    private static IResult SessionStatus(HttpContext context)
     {
         var principal = context.User;
         var subject = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
             ?? principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
         var sid = principal.FindFirst(JwtRegisteredClaimNames.Sid)?.Value;
         if (!Guid.TryParse(subject, out var userId) || userId == Guid.Empty || string.IsNullOrWhiteSpace(sid))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        if (!await validation.ValidateAsync(userId, sid, context.RequestAborted))
         {
             return TypedResults.Unauthorized();
         }

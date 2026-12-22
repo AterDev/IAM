@@ -26,13 +26,13 @@
 2. 每次请求创建并释放独立 LdapConnection，使用固定域控和端口、NetworkCredential、AuthType.Basic、LDAP v3、AutoBind=false、ReferralChasingOptions.None。按 NetBiosName + 反斜线 + sAMAccountName 构造绑定名。设置操作超时，取消或超时后禁止继续建号或签发会话。同步 API 的等待取消不等于原生操作已中止，应限制并发与底层超时。
 3. EnableTLS=true 时设置 SecureSocketLayer=true，严格验证服务器证书名称与可信 CA。禁止绕过证书校验。EnableTLS=false 才允许直接使用明文 LDAP Simple Bind，必须说明此模式会暴露域凭据，只能在企业批准且有额外加密保护的链路上使用。不要为兼容性降低域控安全策略。
 4. 显式调用 Bind 一次。错误码 49 直接按凭据无效处理，禁止再次尝试其他用户名格式、协议或客户端。证书失败、超时、连接失败一律不降级，外部只返回安全提示，内部记录关联号及错误类别。
-5. 成功后在同一连接查询。根据受信域名生成 Base DN，例如 DC=corp,DC=example,DC=com。限制搜索在本域，使用 DomainScopeControl，按 objectCategory=person、objectClass=user 及 sAMAccountName 精确查询，限制最多两条，只有唯一匹配才继续。读取 objectGUID 原始 16 字节、sAMAccountName、mail、displayName、description，验证返回的账号与输入一致。
+5. 成功后在同一连接查询。根据受信域名生成 Base DN，例如 DC=corp,DC=example,DC=com。限制搜索在本域，使用 DomainScopeControl，按 objectCategory=person、objectClass=user 及 sAMAccountName 精确查询，限制最多两条，只有唯一匹配才继续。读取 objectGUID 原始 16 字节、sAMAccountName、mailNickname、employeeID、mail、displayName、description、title、distinguishedName，验证返回的账号与输入一致。
 
 ## 用户映射与迁移
 
 - 复用现有外部身份表。以规范化域 DNS 名与 objectGUID 组成稳定唯一键。参考实现使用大写域名、一个 NUL 分隔符、GUID 的 D 格式字符串，UTF-8 编码后计算 SHA-256 并转大写十六进制。确定后保持格式不变，不按邮箱、姓名或同名用户名自动绑定。
-- 新增可空 AdDomainId、AdUserName、DisplayName、Description，保留已有本地用户。UserName 和 AdUserName 使用目录返回的 sAMAccountName，按现有规则生成 NormalizedUserName。employeeID、UPN、name 不作为登录名。
-- 有绑定时复用原 User.Id。检查用户及绑定是否被锁定、删除或禁止登录，防止软删除过滤导致自动重建。若域账号改名，先检查重名再更新。非空 displayName、description 首次及后续登录时同步，缺失保留原值，无变化不写库。按数据库长度约束处理异常。列表及详情只读返回，不允许普通更新接口修改域绑定。
+- AdUserName 使用 sAMAccountName。UserName 依次选择非空 mailNickname、employeeID、sAMAccountName，同步 NormalizedUserName。title 对应 Position。解析 distinguishedName 中的 OU，按根至叶复用或添加组织，关联直属组织并保留手工关系。
+- 有绑定时复用原 User.Id。检查用户及绑定是否被锁定、删除或禁止登录，防止软删除过滤导致自动重建。若域账号改名，先检查重名再更新。非空 displayName、description、title 首次及后续登录时同步，缺失保留原值，无变化不写库。按数据库长度约束处理异常。列表及详情只读返回，不允许普通更新接口修改域绑定。
 - 无绑定且允许自动建号时，在单事务创建用户和唯一绑定。遵循项目邮箱约束，若要求唯一邮箱则拒绝缺失或冲突，不编造邮箱。并发首登不得重复建号或产生孤立记录。禁止默认分配管理员权限。域专用账号不得通过本地密码、找回或重置密码绕过域认证。若本地哈希字段必填，使用不可知随机值按现有算法生成占位哈希，并明确限制密码路径。
 - 数据迁移只新增必要字段和索引，核对模型快照、存量升级及回滚。保留域身份数据和本地密码限制，提供关闭开关与紧急撤销会话的办法。
 

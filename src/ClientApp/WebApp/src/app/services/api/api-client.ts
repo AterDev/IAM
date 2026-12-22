@@ -16,6 +16,7 @@ import { RolesService } from './services/roles.service';
 import { ScopesService } from './services/scopes.service';
 import { SecurityService } from './services/security.service';
 import { SiteService } from './services/site.service';
+import { SysConfigService } from './services/sys-config.service';
 import { UsersService } from './services/users.service';
 @Injectable({
   providedIn: 'root'
@@ -55,6 +56,8 @@ export class ApiClient {
   public security = inject(SecurityService);
   /** Site */
   public site = inject(SiteService);
+  /** System configuration management controller. */
+  public sysConfig = inject(SysConfigService);
   /** User management controller */
   public users = inject(UsersService);
 }

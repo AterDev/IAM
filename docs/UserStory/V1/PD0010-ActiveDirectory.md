@@ -30,7 +30,7 @@ V1 · in-progress · [实施计划与验证记录](../../Development/V1/PT0010-A
 
 ## 在企业环境试用
 
-1. 新部署使用空库，ApiService 启动时由 DatabaseInitializationWorker 执行 Init。旧库需先备份并另行校准迁移基线。确认 IAM 所在机器能解析域控完整 DNS 名且能访问所选端口。Windows 使用系统 LDAP 库，Linux 发布镜像必须提供 OpenLDAP 运行库，例如 Ubuntu 的 libldap2。仅客户端电脑加域不能配置服务器信任。
+1. 新部署使用空库，ApiService 启动时由 DatabaseInitializationWorker 执行 Init，其中已包含 Users.Position 和 OrganizationUsers.IsAdSynced。旧库需先备份并另行校准迁移基线。确认 IAM 所在机器能解析域控完整 DNS 名且能访问所选端口。Windows 使用系统 LDAP 库，Linux 发布镜像必须提供 OpenLDAP 运行库，例如 Ubuntu 的 libldap2。仅客户端电脑加域不能配置服务器信任。
 2. 在 ApiService 环境配置中合并以下示例，替换域名、域短名和域控主机名。三个名称必须属于同一域，Server 不带协议或端口。仓库默认关闭登录和自动建号，首次建号测试需同时开启。
 
 ```json
@@ -66,17 +66,25 @@ V1 · in-progress · [实施计划与验证记录](../../Development/V1/PT0010-A
 
 | AD 属性 | IAM 使用方式 |
 | --- | --- |
-| sAMAccountName | 写入 UserName 与 AdUserName，沿用现有规范化用户名。 |
+| sAMAccountName | 用于域登录、绑定结果校验和 AdUserName。 |
 | objectGUID | 与域名一起确定稳定绑定。 |
 | mail | 首次建号使用 Email，后续资料同步不改邮箱。 |
+| title | 写入可空 Position（256），沿用非空资料同步规则。 |
+| distinguishedName | 只取 OU，从根到叶按父节点和名称复用或创建组织。用户直属最末级 OU。 |
 | displayName、description | 对应可空 DisplayName（256）与 Description（4000）。建号和重新登录时同步非空值，缺失或空白时保留已有资料。用户列表和详情 DTO 只读返回。 |
-| employeeID、userPrincipalName、name | 分别为员工编号、用户主体名和目录对象名。本次未读取或存储，也不用于匹配账号。 |
+| mailNickname、employeeID | UserName 优先采用去除首尾空白的 mailNickname，其次采用 employeeID 字符串，保留前导零。均为空时兼容回退 sAMAccountName。NormalizedUserName 使用最终用户名的大写形式。 |
+
+例如 `CN=Alice,OU=平台组,OU=研发,OU=总部,DC=corp,DC=example` 对应“总部 → 研发 → 平台组”。根节点 Level 为 0，Path 记录逐级组织 ID。按同一父级下的名称匹配，其他分支同名节点独立。每次登录只同步当前用户的路径，未分配手工主组织时新增的 AD 成员关系标为主组织。
+
+调岗或明确迁出全部 OU 时移除旧的 AD 自动关联，保留旧组织节点和手工关系。目标已有手工关联则直接复用，不改变其来源。DN 属性缺失时读取结果条目 DN，两者均缺失时跳过组织同步。
 
 ## 需求与验收
 
 | 需求 | 验收场景 |
 | --- | --- |
 | REQ-001 Linux Native AOT | SC-001 linux-x64 产物通过 Microsoft 库完成 Bind、Search 和 IAM 会话创建。 |
+| REQ-010 用户名映射 | SC-010 按别名、工号、域账号顺序取值。别名变化保留用户 ID；重名拒绝登录，不自动降级匹配其他账号。 |
+| REQ-009 职位和组织同步 | SC-009 首次登录建树，后续登录不重复建组织和成员。调岗只更新 AD 自动建立的关系，保留手工成员关系，不自动授予角色。 |
 | REQ-002 网站配置 | SC-002 关闭或基本配置不全时隐藏域入口并拒绝域登录，原登录表单仍可用。公开接口只暴露布尔值，禁止缓存。 |
 | REQ-003 统一登录入口 | SC-003 单一域入口保留应用返回地址和防伪校验。失败不回显密码，已移除的库不可调用。 |
 | REQ-004 首次建号 | SC-004 允许建号时创建用户和唯一绑定，实际用户名来自域。重复或并发请求不得创建重复身份。关闭建号时拒绝未绑定身份。 |
@@ -89,8 +97,8 @@ V1 · in-progress · [实施计划与验证记录](../../Development/V1/PT0010-A
 
 - `/Account/Login` 由 ApiService 的 BrowserHtml 渲染，与匿名 API 共享服务端开关。Angular 客户端可通过 `ApiClient.site.getConfiguration()` 查询。管理台原授权发起页仍跳转到统一页，避免在应用端另收一遍凭据。
 - `POST /Account/AdLogin` 使用原防伪令牌、每来源 IP 每分钟 10 次限流和固定认证方式。请始终通过 HTTPS 访问 IAM。服务端短暂处理域密码，不持久化或写入日志。使用固定 NetBIOS 域和短账号绑定，再按域 DNS 名构造搜索基准，限定当前域、单一人员条目并校验返回名称。
-- User.AdDomainId 保存大写域 DNS 名，AdUserName 和 UserName 取目录中的 sAMAccountName。现有本地用户两个域字段均为空。UserLogin 使用统一 ActiveDirectory 提供方，ProviderKey 为规范化域名、零分隔符与 [objectGUID](https://learn.microsoft.com/en-us/windows/win32/ad/naming-properties) 的 SHA-256 十六进制值。域名变化前需规划绑定迁移。
-- 首次建号须有可信且唯一的 mail。User 和 UserLogin 在事务中写入。单域下对有效 AdUserName 设置唯一索引，沿用邮箱与外部绑定唯一约束。保留本地用户名普通索引，跨入口并发同名风险需单独验证。未引入域组授权、组织导入或自动桌面单点登录。
+- User.AdDomainId 保存大写域 DNS 名，AdUserName 保存 sAMAccountName，UserName 按上表独立映射。现有本地用户两个域字段均为空。UserLogin 使用统一 ActiveDirectory 提供方，ProviderKey 为规范化域名、零分隔符与 [objectGUID](https://learn.microsoft.com/en-us/windows/win32/ad/naming-properties) 的 SHA-256 十六进制值。域名变化前需规划绑定迁移。
+- 首次建号须有可信且唯一的 mail。User 和 UserLogin 在事务中写入。单域下对有效 AdUserName 设置唯一索引，沿用邮箱与外部绑定唯一约束。保留本地用户名普通索引，跨入口并发同名风险需单独验证。同步 OU 不授予额外角色，不执行全域批量导入。
 - 关闭 Enabled 并重启即可关闭新域登录。保留绑定、迁移和域用户本地密码限制。必要时撤销已有会话。回退旧应用前确认不会重新开放这些账号的本地密码重置。
 
 跨项目复用参见 [Microsoft LDAP AI 提示词](../../Development/V1/Microsoft-LDAP.md)。其中包含目标项目应执行的验收要求，当前项目验证范围见 PT0010。

@@ -42,6 +42,18 @@ async function api(request, token) {
   });
 }
 
+async function checkIamToken(request, token, expected) {
+  for (const path of ['/connect/session-status', '/connect/userinfo']) {
+    const response = await request.get(iamOrigin + path, {
+      headers: { Authorization: 'Bearer ' + token, Cookie: '' },
+      maxRedirects: 0,
+    });
+    if (response.status() !== expected) {
+      throw Error(path + ' expected ' + expected + ', got ' + response.status());
+    }
+  }
+}
+
 async function run() {
   if (!process.env.E2E_USER_EMAIL || !process.env.E2E_USER_PASSWORD) {
     throw Error('Set E2E_USER_EMAIL and E2E_USER_PASSWORD before running this test');
@@ -70,6 +82,7 @@ async function run() {
     const angularAuth = await loginAngular(angular, false);
     const protectedResponse = await api(context.request, angularAuth.token);
     if (!protectedResponse.ok()) throw Error(`ASP.NET Core API rejected Angular access token: ${protectedResponse.status()}`);
+    await checkIamToken(context.request, angularAuth.token, 200);
     console.log('Angular direct PKCE token exchange and JwtBearer API call passed');
 
     for (const endpoint of ['/api/weatherforecast', '/api/Authorization', '/api/Permissions/user-permissions']) {
@@ -90,6 +103,7 @@ async function run() {
     if ((await context.request.get(`${fastApiOrigin}/api/protected`)).status() !== 401) {
       throw Error('FastAPI session remained valid after logout');
     }
+    await checkIamToken(context.request, angularAuth.token, 401);
     console.log('FastAPI logout cleared the server session');
 
     if ((await api(context.request, angularAuth.token)).status() !== 401) throw Error('Revoked JWT accepted');
@@ -98,12 +112,20 @@ async function run() {
     console.log('FastAPI logout revoked Angular session');
     const second = await loginAngular(angular, true);
     if (!(await api(context.request, second.token)).ok()) throw Error('New token rejected');
+    await checkIamToken(context.request, second.token, 200);
     await login(fastApi, fastApiOrigin, false);
     await fastApi.close();
-    await angular.locator('button').filter({ hasText: /退出|登出/ }).first().click();
+    const [logout] = await Promise.all([
+      angular.waitForRequest(r => r.url().startsWith(iamOrigin + '/connect/logout?'), { timeout: 12000 }),
+      angular.locator('button').filter({ hasText: /退出|登出/ }).first().click(),
+    ]);
+    if (new URL(logout.url()).searchParams.get('client_id') !== 'AngularSampleClient') {
+      throw Error('Missing Angular logout client_id');
+    }
     await angular.getByText('返回登录页').waitFor({timeout:12000});
     if ((await context.request.get(fastApiOrigin + '/api/protected')).status() !== 401 ||
         (await api(context.request, second.token)).status() !== 401) throw Error('Angular logout failed');
+    await checkIamToken(context.request, second.token, 401);
     if (consentPages.length) throw Error('Unexpected consent screen');
     console.log('Reverse automatic SSO and back-channel logout without consent prompts passed');
   } finally {

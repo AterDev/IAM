@@ -1,5 +1,23 @@
 [
     {
+        "name": "iam.menu.customize",
+        "path": null,
+        "accessCode": "customize",
+        "icon": "palette",
+        "sort": 2,
+        "menuType": 0,
+        "children": [
+            {
+                "name": "iam.menu.websiteSettings",
+                "path": "/customize/website-settings",
+                "accessCode": "website-settings",
+                "icon": "web",
+                "sort": 0,
+                "menuType": 0
+            }
+        ]
+    },
+    {
         "name": "iam.menu.identity",
         "path": null,
         "accessCode": "identity",

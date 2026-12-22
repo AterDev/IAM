@@ -32,21 +32,23 @@ public static class BrowserEndpoints
         browser.MapPost("/Account/Consent", ConsentPostAsync);
         browser.MapGet("/Account/Logout", LogoutGetAsync);
         browser.MapPost("/Account/Logout", LogoutPostAsync);
-        browser.MapGet("/Account/LogoutSuccess", () => Results.Content(BrowserHtml.Success("您已安全登出。"), "text/html; charset=utf-8"));
+        browser.MapGet("/Account/LogoutSuccess", LogoutSuccessAsync);
         return endpoints;
     }
 
-    private static IResult LoginGet(HttpContext context, IAntiforgery antiforgery, ActiveDirectoryOptions directory)
+    private static async Task<IResult> LoginGet(HttpContext context, IAntiforgery antiforgery, ActiveDirectoryOptions directory, AuthorizationManager authorizationManager, SysConfigManager configManager, CancellationToken cancellationToken)
     {
         var token = antiforgery.GetAndStoreTokens(context).RequestToken ?? string.Empty;
         var returnUrl = context.Request.Query["returnUrl"].ToString();
-        var clientName = TryGetClientName(returnUrl);
+        var client = await TryResolveAuthorizeClientAsync(returnUrl, authorizationManager);
+        var clientName = GetDisplayName(client);
+        var branding = await configManager.GetWebsiteAsync(cancellationToken);
         var ad = context.Request.Query["ad"].ToString();
         if (ad.Length > 0 && (!directory.Available || ad is not ("true" or "microsoft")))
         {
             return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserDomainLoginInvalid)), StatusCodes.Status404NotFound);
         }
-        return Html(BrowserHtml.Login(token, returnUrl, clientName, string.Empty, false, [], directory.Available, ad.Length > 0));
+        return Html(BrowserHtml.Login(token, returnUrl, clientName, string.Empty, false, [], directory.Available, ad.Length > 0, branding));
     }
 
     private static async Task<IResult> LoginPostAsync(
@@ -59,6 +61,7 @@ public static class BrowserEndpoints
         ActiveDirectoryService ad,
         AuthorizationManager authorizationManager,
         AuthorizationPolicyService policies,
+        SysConfigManager configManager,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
@@ -82,6 +85,9 @@ public static class BrowserEndpoints
         var password = form["password"].ToString();
         var rememberMe = IsTrue(form["rememberMe"].ToString());
         var returnUrl = form["returnUrl"].ToString();
+        var client = await TryResolveAuthorizeClientAsync(returnUrl, authorizationManager);
+        var clientName = GetDisplayName(client);
+        var branding = await configManager.GetWebsiteAsync(cancellationToken);
         var logger = loggerFactory.CreateLogger("ApiService.Browser.Login");
         var errors = new List<string>();
 
@@ -101,7 +107,7 @@ public static class BrowserEndpoints
 
         if (errors.Count > 0)
         {
-            return LoginError(context, antiforgery, returnUrl, email, rememberMe, errors);
+            return LoginError(context, antiforgery, returnUrl, clientName, email, rememberMe, errors, branding);
         }
 
         try
@@ -112,12 +118,12 @@ public static class BrowserEndpoints
             if (user is null)
             {
                 logger.LogWarning("Login rejected via {Provider}", domainLogin ? "AD" : "local");
-                return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Share.Localizer.Message(Localizer.IAM_InvalidEmailOrPassword)]);
+                return LoginError(context, antiforgery, returnUrl, clientName, email, rememberMe, [Share.Localizer.Message(Localizer.IAM_InvalidEmailOrPassword)], branding);
             }
 
             if (user.LockoutEnd.HasValue && user.LockoutEnd > DateTimeOffset.UtcNow)
             {
-                return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Share.Localizer.Message(Share.Localizer.BrowserAccountLocked)]);
+                return LoginError(context, antiforgery, returnUrl, clientName, email, rememberMe, [Share.Localizer.Message(Share.Localizer.BrowserAccountLocked)], branding);
             }
 
             if (user.IsTwoFactorEnabled)
@@ -128,7 +134,7 @@ public static class BrowserEndpoints
             }
 
             var sessionId = Guid.CreateVersion7().ToString();
-            var policyForSession = await ResolveLoginPolicyAsync(returnUrl, authorizationManager, policies);
+            var policyForSession = await ResolveLoginPolicyAsync(client, policies);
             var expiresAt = GetSessionExpiration(policyForSession.SessionMinutes, policyForSession.RememberMeDays, rememberMe);
             await sessionManager.AddAsync(CreateSession(user.Id, sessionId, expiresAt, context), context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString());
             await SignInAsync(context, user, sessionId, rememberMe, expiresAt);
@@ -139,22 +145,22 @@ public static class BrowserEndpoints
             if (domainLogin)
             {
                 logger.LogWarning("Domain login rejected: {Reason}", exception.LanguageKey);
-                return LoginError(context, antiforgery, returnUrl, email, rememberMe,
+                return LoginError(context, antiforgery, returnUrl, clientName, email, rememberMe,
                     [exception.LanguageKey == "ActiveDirectoryUnavailable"
                         ? Share.Localizer.Message(Share.Localizer.BrowserActiveDirectoryUnavailable)
-                        : Share.Localizer.Message(Share.Localizer.BrowserDomainLoginFailed)]);
+                        : Share.Localizer.Message(Share.Localizer.BrowserDomainLoginFailed)], branding);
             }
             logger.LogWarning(exception, "Login rejected for email {Email}", email);
-            return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Share.Localizer.Message(exception.LanguageKey)]);
+            return LoginError(context, antiforgery, returnUrl, clientName, email, rememberMe, [Share.Localizer.Message(exception.LanguageKey)], branding);
         }
         catch (Exception exception)
         {
             logger.LogError(exception, "Login failed for email {Email}", email);
-            return LoginError(context, antiforgery, returnUrl, email, rememberMe, [Share.Localizer.Message(Share.Localizer.BrowserLoginFailed)]);
+            return LoginError(context, antiforgery, returnUrl, clientName, email, rememberMe, [Share.Localizer.Message(Share.Localizer.BrowserLoginFailed)], branding);
         }
     }
 
-    private static IResult MfaGet(HttpContext context, IAntiforgery antiforgery, BrowserFlowState flowState)
+    private static async Task<IResult> MfaGet(HttpContext context, IAntiforgery antiforgery, BrowserFlowState flowState, SysConfigManager configManager, CancellationToken cancellationToken)
     {
         if (!TryGetPendingMfa(context, flowState, out var state))
         {
@@ -162,7 +168,7 @@ public static class BrowserEndpoints
         }
 
         var token = antiforgery.GetAndStoreTokens(context).RequestToken ?? string.Empty;
-        return Html(BrowserHtml.Mfa(token, state!, string.Empty, []));
+        return Html(BrowserHtml.Mfa(token, state!, string.Empty, [], await configManager.GetWebsiteAsync(cancellationToken)));
     }
 
     private static async Task<IResult> MfaPostAsync(
@@ -175,9 +181,11 @@ public static class BrowserEndpoints
         MfaManager mfaManager,
         AuthorizationManager authorizationManager,
         AuthorizationPolicyService policies,
+        SysConfigManager configManager,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
+        var branding = await configManager.GetWebsiteAsync(cancellationToken);
         if (!await ValidateAntiforgeryAsync(context, antiforgery))
         {
             return Html(BrowserHtml.Error(Share.Localizer.Message(Share.Localizer.BrowserAntiforgeryInvalid)), StatusCodes.Status400BadRequest);
@@ -193,7 +201,7 @@ public static class BrowserEndpoints
         var token = antiforgery.GetAndStoreTokens(context).RequestToken ?? string.Empty;
         if (string.IsNullOrWhiteSpace(code))
         {
-            return Html(BrowserHtml.Mfa(token, state!, code, [Share.Localizer.Message(Share.Localizer.BrowserMfaCodeRequired)]));
+            return Html(BrowserHtml.Mfa(token, state!, code, [Share.Localizer.Message(Share.Localizer.BrowserMfaCodeRequired)], branding));
         }
 
         var logger = loggerFactory.CreateLogger("ApiService.Browser.Mfa");
@@ -201,7 +209,7 @@ public static class BrowserEndpoints
         {
             if (!await mfaManager.VerifyLoginChallengeAsync(state!.UserId, code))
             {
-                return Html(BrowserHtml.Mfa(token, state, code, [Share.Localizer.Message(Share.Localizer.BrowserMfaCodeInvalid)]));
+                return Html(BrowserHtml.Mfa(token, state, code, [Share.Localizer.Message(Share.Localizer.BrowserMfaCodeInvalid)], branding));
             }
 
             if (!flowState.TryConsume(context.Request.Cookies[BrowserFlowState.PendingMfaCookieName], out var consumedState))
@@ -219,7 +227,8 @@ public static class BrowserEndpoints
             }
 
             var sessionId = Guid.CreateVersion7().ToString();
-            var sessionPolicy = await ResolveLoginPolicyAsync(state.ReturnUrl, authorizationManager, policies);
+            var client = await TryResolveAuthorizeClientAsync(state.ReturnUrl, authorizationManager);
+            var sessionPolicy = await ResolveLoginPolicyAsync(client, policies);
             var sessionExpiresAt = GetSessionExpiration(
                 sessionPolicy.SessionMinutes,
                 sessionPolicy.RememberMeDays,
@@ -232,7 +241,7 @@ public static class BrowserEndpoints
         catch (Exception exception)
         {
             logger.LogError(exception, "MFA verification failed for user {UserId}", state!.UserId);
-            return Html(BrowserHtml.Mfa(token, state, code, [Share.Localizer.Message(Share.Localizer.BrowserMfaFailed)]));
+            return Html(BrowserHtml.Mfa(token, state, code, [Share.Localizer.Message(Share.Localizer.BrowserMfaFailed)], branding));
         }
     }
 
@@ -257,14 +266,14 @@ public static class BrowserEndpoints
         var scopes = await LoadScopesAsync(form.Scope, scopeManager, loggerFactory.CreateLogger("ApiService.Browser.Consent"), cancellationToken);
         var allowPermanent = false;
         int? consentDays = null;
-        var clientName = form.ClientId;
+        var clientName = string.Empty;
         string? description = null;
         try
         {
             var client = await clientManager.FindEntityAsync(clientItem => clientItem.ClientIdentifier == form.ClientId);
             if (client is not null)
             {
-                clientName = client.DisplayName;
+                clientName = GetDisplayName(client) ?? string.Empty;
                 description = client.Description;
                 var policy = await policies.ResolveAsync(client);
                 allowPermanent = policy.AllowPermanentConsent;
@@ -342,14 +351,14 @@ public static class BrowserEndpoints
         }
     }
 
-    private static async Task<IResult> LogoutGetAsync(HttpContext context, IAntiforgery antiforgery, ClientManager clientManager)
+    private static async Task<IResult> LogoutGetAsync(HttpContext context, IAntiforgery antiforgery, ClientManager clientManager, SysConfigManager configManager, CancellationToken cancellationToken)
     {
         var principal = await CookiePrincipalAsync(context);
         var token = antiforgery.GetAndStoreTokens(context).RequestToken ?? string.Empty;
         var form = ReadLogoutForm(context.Request.Query);
         var redirect = await GetLogoutRedirectAsync(clientManager, form, context.RequestAborted);
         form = form with { PostLogoutRedirectUri = redirect is null ? null : form.PostLogoutRedirectUri };
-        return Html(BrowserHtml.Logout(token, principal?.FindFirst(SysClaimTypes.Name)?.Value, form));
+        return Html(BrowserHtml.Logout(token, principal?.FindFirst(SysClaimTypes.Name)?.Value, form, await configManager.GetWebsiteAsync(cancellationToken)));
     }
 
     private static async Task<IResult> LogoutPostAsync(
@@ -359,6 +368,7 @@ public static class BrowserEndpoints
         SessionManager sessionManager,
         TokenManager tokenManager,
         BackChannelLogoutService backChannel,
+        SysConfigManager configManager,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
@@ -390,7 +400,7 @@ public static class BrowserEndpoints
             await context.SignOutAsync(CookieScheme);
             var redirect = await GetLogoutRedirectAsync(clientManager, form, cancellationToken);
             return string.IsNullOrWhiteSpace(redirect)
-                ? Html(BrowserHtml.Success("您已安全登出。"))
+                ? Html(BrowserHtml.Success("您已安全登出。", await configManager.GetWebsiteAsync(cancellationToken)))
                 : Results.Redirect(redirect);
         }
         catch (Exception exception)
@@ -409,12 +419,12 @@ public static class BrowserEndpoints
         return rememberMe ? DateTimeOffset.UtcNow.AddDays(rememberMeDays) : DateTimeOffset.UtcNow.AddMinutes(sessionMinutes);
     }
 
-    private static IResult LoginError(HttpContext context, IAntiforgery antiforgery, string? returnUrl, string email, bool rememberMe, IReadOnlyList<string> errors)
+    private static IResult LoginError(HttpContext context, IAntiforgery antiforgery, string? returnUrl, string? clientName, string email, bool rememberMe, IReadOnlyList<string> errors, IAMMod.Models.SysConfigDtos.WebsiteSettingsDto branding)
     {
         var token = antiforgery.GetAndStoreTokens(context).RequestToken ?? string.Empty;
         var directory = context.RequestServices.GetRequiredService<ActiveDirectoryOptions>();
-        return Html(BrowserHtml.Login(token, returnUrl, TryGetClientName(returnUrl), email, rememberMe, errors,
-            directory.Available, IsDomainLogin(context)), StatusCodes.Status400BadRequest);
+        return Html(BrowserHtml.Login(token, returnUrl, clientName, email, rememberMe, errors,
+            directory.Available, IsDomainLogin(context), branding), StatusCodes.Status400BadRequest);
     }
 
     private static async Task<bool> ValidateAntiforgeryAsync(HttpContext context, IAntiforgery antiforgery)
@@ -484,33 +494,16 @@ public static class BrowserEndpoints
 
     private static string LoginUrl(string? returnUrl) => string.IsNullOrWhiteSpace(returnUrl) ? "/Account/Login" : Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString("/Account/Login", "returnUrl", returnUrl);
 
-    private static string? TryGetClientName(string? returnUrl)
-    {
-        if (string.IsNullOrWhiteSpace(returnUrl))
-        {
-            return null;
-        }
+    private static string? GetDisplayName(Client? client) =>
+        client is null || string.IsNullOrWhiteSpace(client.DisplayName)
+            || string.Equals(client.DisplayName.Trim(), client.ClientIdentifier, StringComparison.OrdinalIgnoreCase)
+            ? null : client.DisplayName;
 
-        var queryIndex = returnUrl.IndexOf('?');
-        if (queryIndex < 0)
-        {
-            return null;
-        }
+    private static async Task<IResult> LogoutSuccessAsync(SysConfigManager configManager, CancellationToken cancellationToken) =>
+        Results.Content(BrowserHtml.Success("您已安全登出。", await configManager.GetWebsiteAsync(cancellationToken)), "text/html; charset=utf-8");
 
-        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(returnUrl[queryIndex..]);
-        return query.TryGetValue(OpenIdConnectParameterNames.ClientId, out var clientId) ? clientId.ToString() : null;
-    }
-
-    private static async Task<AuthorizationPolicyDetailDto> ResolveLoginPolicyAsync(
-        string? returnUrl,
-        AuthorizationManager authorizationManager,
-        AuthorizationPolicyService policies)
-    {
-        var client = await TryResolveAuthorizeClientAsync(returnUrl, authorizationManager);
-        return client is null
-            ? await policies.ResolveAsync((Guid?)null)
-            : await policies.ResolveAsync(client);
-    }
+    private static Task<AuthorizationPolicyDetailDto> ResolveLoginPolicyAsync(Client? client, AuthorizationPolicyService policies)
+        => client is null ? policies.ResolveAsync((Guid?)null) : policies.ResolveAsync(client);
 
     private static async Task<Client?> TryResolveAuthorizeClientAsync(
         string? returnUrl,

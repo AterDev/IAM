@@ -634,7 +634,9 @@ export const I18N_KEYS = {
       "resource": "iam.menu.resource",
       "scope": "iam.menu.scope",
       "sessions": "iam.menu.sessions",
-      "passwordGrantAudit": "iam.menu.passwordGrantAudit"
+      "passwordGrantAudit": "iam.menu.passwordGrantAudit",
+      "customize": "iam.menu.customize",
+      "websiteSettings": "iam.menu.websiteSettings"
     },
     "changePassword": {
       "title": "iam.changePassword.title",
@@ -647,6 +649,24 @@ export const I18N_KEYS = {
       "success": "iam.changePassword.success",
       "failed": "iam.changePassword.failed",
       "logoutHint": "iam.changePassword.logoutHint"
+    },
+    "websiteSettings": {
+      "title": "iam.websiteSettings.title",
+      "subtitle": "iam.websiteSettings.subtitle",
+      "enterpriseName": "iam.websiteSettings.enterpriseName",
+      "enterpriseNameHint": "iam.websiteSettings.enterpriseNameHint",
+      "enterpriseNameMax": "iam.websiteSettings.enterpriseNameMax",
+      "logoUrl": "iam.websiteSettings.logoUrl",
+      "logoUrlHint": "iam.websiteSettings.logoUrlHint",
+      "logoFailed": "iam.websiteSettings.logoFailed",
+      "logoUrlInvalid": "iam.websiteSettings.logoUrlInvalid",
+      "logoUrlMax": "iam.websiteSettings.logoUrlMax",
+      "previewTitle": "iam.websiteSettings.previewTitle",
+      "defaultLogo": "iam.websiteSettings.defaultLogo",
+      "defaultName": "iam.websiteSettings.defaultName",
+      "loadFailed": "iam.websiteSettings.loadFailed",
+      "saved": "iam.websiteSettings.saved",
+      "saveFailed": "iam.websiteSettings.saveFailed"
     }
   },
   "common": {

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AdminGuard } from '../share/auth.guard';
 
 export const IAM_ROUTES: Routes = [
   {
@@ -77,5 +78,10 @@ export const IAM_ROUTES: Routes = [
   {
     path: 'security/mfa',
     loadComponent: () => import('./security/mfa/mfa').then(m => m.MfaSettingsComponent)
+  },
+  {
+    path: 'customize/website-settings',
+    loadComponent: () => import('./customize/website-settings/website-settings').then(m => m.WebsiteSettingsComponent),
+    canActivate: [AdminGuard]
   }
 ];

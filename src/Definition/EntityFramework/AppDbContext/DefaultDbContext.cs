@@ -23,6 +23,7 @@ public partial class DefaultDbContext(DbContextOptions<DefaultDbContext> options
     public DbSet<Organization> Organizations { get; set; }
     public DbSet<OrganizationUser> OrganizationUsers { get; set; }
     public DbSet<LoginSession> LoginSessions { get; set; }
+    public DbSet<SysConfig> SysConfigs { get; set; }
 
     // Access entities
     public DbSet<Client> Clients { get; set; }
@@ -164,6 +165,12 @@ public partial class DefaultDbContext(DbContextOptions<DefaultDbContext> options
                 .WithMany(u => u.LoginSessions)
                 .HasForeignKey(e => e.UserId)
                 .OnDelete(ReferentialAction.Cascade);
+        });
+
+        builder.Entity<SysConfig>(entity =>
+        {
+            entity.Property(e => e.Category).HasMaxLength(128);
+            entity.HasIndex(e => e.Category).IsUnique();
         });
     }
 

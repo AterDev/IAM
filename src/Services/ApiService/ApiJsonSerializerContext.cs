@@ -36,6 +36,7 @@ namespace ApiService;
 [JsonSerializable(typeof(List<AuthorizationItemDto>))]
 [JsonSerializable(typeof(DateTimeOffset))]
 // </perigon-aot-json:generated>
+[JsonSerializable(typeof(IAMMod.Models.SysConfigDtos.WebsiteSettingsDto))]
 [JsonSerializable(typeof(ProblemDetails))]
 [JsonSerializable(typeof(ErrorResult))]
 [JsonSerializable(typeof(OAuthErrorDto))]

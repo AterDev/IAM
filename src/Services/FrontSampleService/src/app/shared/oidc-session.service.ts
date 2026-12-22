@@ -7,6 +7,8 @@ import { firstValueFrom } from 'rxjs';
 export class OidcSessionService {
   private readonly oidc = inject(OidcSecurityService);
   private readonly http = inject(HttpClient);
+  private refreshRequest: Promise<string> | null = null;
+  private readonly refreshLockName = 'front-sample-oidc-refresh-token';
   readonly authenticated = computed(() => this.oidc.authenticated().isAuthenticated);
   readonly user = computed(() => this.oidc.userData().userData as Record<string, unknown> | null);
 
@@ -15,15 +17,35 @@ export class OidcSessionService {
       return;
     }
 
-    // A focus check verifies the API session without polling or reintroducing
-    // a browser cookie session. A revoked token clears local OIDC state.
-    try {
-      await firstValueFrom(this.http.get('/api/protected'));
-    } catch (error: any) {
-      if (error?.status === 401) {
-        this.oidc.logoffLocal();
-      }
+    // The API interceptor handles refresh and clears a revoked session.
+    // Network failures alone do not imply logout.
+    await firstValueFrom(this.http.get('/api/protected')).catch(() => undefined);
+  }
+
+  refreshAccessToken(rejectedToken: string): Promise<string> {
+    if (this.refreshRequest) {
+      return this.refreshRequest;
     }
+
+    const refresh = async (): Promise<string> => {
+      // Re-read after acquiring the lock. Another tab may have rotated or logged out.
+      const latest = await firstValueFrom(this.oidc.getAccessToken());
+      if (latest !== rejectedToken) {
+        return latest;
+      }
+
+      const result = await firstValueFrom(this.oidc.forceRefreshSession());
+      return result.isAuthenticated ? result.accessToken : '';
+    };
+
+    this.refreshRequest = (navigator.locks
+      ? navigator.locks.request(this.refreshLockName, refresh)
+      : refresh())
+      .catch(() => '')
+      .finally(() => {
+        this.refreshRequest = null;
+      });
+    return this.refreshRequest;
   }
 
   clear(): void {

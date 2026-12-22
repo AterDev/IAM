@@ -137,7 +137,7 @@ IAM_POST_LOGOUT_REDIRECT_URI=https://web.xxx.com/?logged_out=1
 {
   "iss": "https://iam.xxx.com",
   "sub": "11111111-1111-4111-8111-111111111111",
-  "aud": ["sample_api", "iam_api"],
+  "aud": ["sample_api", "IAM.SELF"],
   "client_id": "react_spa",
   "scope": "openid profile email sample_api",
   "sid": "session-example",
@@ -161,6 +161,10 @@ IAM_POST_LOGOUT_REDIRECT_URI=https://web.xxx.com/?logged_out=1
 | `iat`、`nbf`、`exp` | 签发、生效和过期时间，均为 Unix 时间戳，单位为秒。 |
 
 获准 `openid` 时还会签发 `id_token`。它同样包含签发方、用户 ID、用户名、角色数组和时间字段，邮箱和会话标识按实际情况返回。`aud` 为当前客户端 ID（如 `react_spa`），授权请求传入 `nonce` 时会原样返回。不要依赖 ID Token 提供 `scope`、`client_id` 或权限码。角色变更后，已签发令牌的内容保持不变，新令牌才反映最新角色。
+
+**为什么同一枚访问令牌能调用 IAM 接口？** 当前 IAM 签发访问令牌时，会把 `Authentication:Jwt:ValidAudiences` 配置的默认受众（默认值为 `IAM.SELF`）加入 `aud`。IAM 用同一个配置值校验受众。业务 API 仍应校验自己的资源名称，例如 `sample_api`。
+
+`IAM.SELF` 是受众标识，不授予业务权限。`GET /connect/permissions` 无需额外的 `permissions` 作用域。IAM 还会校验签名、签发方、有效期和用户身份。授权码登录的用户会话被撤销后，即使令牌尚未过期，请求也会返回 401。
 
 ### 5.2 获取用户资料、角色与组织
 

@@ -20,3 +20,5 @@
 - dotnet build src/Services/ApiService/ApiService.csproj --no-restore -m:1 -v:q 通过。临时 .NET 契约检查覆盖零、单、多角色签发、分组去重、profile 范围和拒绝客户端凭据。
 - dotnet publish src/Services/ApiService/ApiService.csproj -c Release -r win-x64 --self-contained true --nologo -m:1 -v:q 通过。消除 MinLength 裁剪告警，保留 HybridCache IL2026、IL3053、IL2104。未发布 linux-x64。
 - 原生产物连接独立 WSLC PostgreSQL 18 的 IAM_test 和内存缓存。首轮组织查询暴露 Nullable<Guid>.Value 原生调用错误，改为模式匹配后重新发布。临时 node iam18-live.cjs 与 node iam18-limited.cjs 通过登录、双令牌 roles、profile 有无、角色与组织、分组权限、匿名 401、大小写模糊搜索、组合筛选、空结果、批量追加保留、角色替换与清空、无效 ID、空请求和失败后资料保持。已停止隔离服务。未执行并发写入压力测试。
+
+2026-12-22 · TASK-005 补充 IAM.SELF 默认受众说明。使用独立 PostgreSQL 18 实测用户访问令牌 aud、资料与权限查询和会话撤销。仅文档补充，无新增 AOT 影响。

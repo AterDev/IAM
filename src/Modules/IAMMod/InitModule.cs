@@ -1,4 +1,5 @@
 using EntityFramework.AppDbContext;
+using IAMMod.Managers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -88,6 +89,13 @@ public static class InitModule
             }
         }
         await SeedInitialDataAsync(context, logger, cancellationToken);
+        if (!await context.SysConfigs.Where(x => x.Category == SysConfigManager.Website)
+            .AnyAsync(cancellationToken))
+        {
+            await context.SysConfigs.InsertAsync(new SysConfig { Category = SysConfigManager.Website, Value = "{}" },
+                returning: false, cancellationToken: cancellationToken);
+        }
+
         await SeedPermissionDataAsync(context, cancellationToken);
     }
 

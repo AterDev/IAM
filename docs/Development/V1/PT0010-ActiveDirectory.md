@@ -1,6 +1,18 @@
 # PT0010 Windows AD 域登录实施计划
 
-V1 · [PD0010 需求、配置与企业测试步骤](../../UserStory/V1/PD0010-ActiveDirectory.md) · in-progress · 9/10
+V1 · [PD0010 需求、配置与企业测试步骤](../../UserStory/V1/PD0010-ActiveDirectory.md) · in-progress · 11/12
+
+## 2026-12-21 用户名、职位和组织同步
+
+- [x] TASK-011 [REQ-009 / SC-009] 同步 title 和 OU 路径，验证建号、复用、调岗、手工关系保护、升级与 Native AOT。
+- [x] TASK-012 [REQ-010 / SC-010] 映射别名和员工编号，保留域登录名和稳定绑定。
+
+ActiveDirectoryService 从同一次 LDAP 查询构造 AdAccountDto。UserManager 在事务中同步用户、绑定、组织路径和成员关系。按绑定、规范化用户名和缺失节点加 PostgreSQL 事务锁。Users.Position 和 OrganizationUsers.IsAdSynced 已于 2026-12-22 并入唯一 Init 基线，见 [PT0016](PT0016-WebsiteSettings.md)。用户列表及详情只读显示职位，OpenAPI 已核对两个 DTO。
+
+- `pwsh ./scripts/Migrations.ps1 List`、`dotnet build src/Services/ApiService --no-restore -v:q` 通过。WebApp 执行 `pnpm i18n:keys`、`pnpm test --runInBand`（43 项）、`pnpm build` 通过，保留包预算和 qrcode 告警。
+- WSLC SDK 执行 `dotnet publish src/Services/ApiService -c Release -r linux-x64 --self-contained true -p:PublishAot=true --no-restore -o /out/result` 通过，保留 HybridCache IL2026、IL3053、IL2104。隔离 PostgreSQL 18 旧库升级及新库启动通过。
+- 使用回环模拟 LDAP、原生产物和临时 `node .artifacts/ou-test/login.cjs 3` 验证三次并发首登只有一个用户和一条直属关联。核对父级、层级、路径、转义逗号与加号、UTF-8、同名不同分支、重登改职位、手工关系保留、迁出 OU、用户名改名、空白别名回退工号 00123、双空回退域账号。错误密码和重名均拒绝，重名未写入组织或职位。
+- 未执行迁移回滚和真实企业域测试。TASK-007 仍待实际部署环境复验。
 
 ## 2026-12-21 运行镜像说明
 

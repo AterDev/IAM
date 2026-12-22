@@ -19,7 +19,8 @@ public class TokenManager(
     OAuthService oauthService,
     AuditLogManager auditLogManager,
     RiskControlService riskControlService,
-    AuthorizationPolicyService policies
+    AuthorizationPolicyService policies,
+    SessionValidationService sessions
 ) : ManagerBase<DefaultDbContext>(dbContext, logger)
 {
     private readonly OAuthService _oauthService = oauthService;
@@ -111,6 +112,11 @@ public class TokenManager(
         var codeChallenge = properties?.GetValueOrDefault("code_challenge");
         var codeChallengeMethod = properties?.GetValueOrDefault("code_challenge_method");
         var sessionId = properties?.GetValueOrDefault(OpenIdConnectParameterNames.Sid);
+        if (string.IsNullOrWhiteSpace(sessionId))
+        {
+            throw new BusinessException(Localizer.IAM_OAuthInvalidAuthorizationCode, StatusCodes.Status400BadRequest);
+        }
+
         var nonce = properties?.GetValueOrDefault(OpenIdConnectParameterNames.Nonce);
 
         if (!string.IsNullOrEmpty(codeChallenge))
@@ -149,7 +155,11 @@ public class TokenManager(
             throw new BusinessException(Localizer.IAM_UserNotFound, StatusCodes.Status400BadRequest);
         }
 
-        // Generate tokens
+        if (!await sessions.ValidateAsync(user.Id, sessionId))
+        {
+            throw new BusinessException(Localizer.IAM_OAuthInvalidAuthorizationCode, StatusCodes.Status400BadRequest);
+        }
+
         return await GenerateTokensAsync(
             user,
             client,
@@ -220,7 +230,15 @@ public class TokenManager(
             throw new BusinessException(Localizer.IAM_UserNotFound, StatusCodes.Status400BadRequest);
         }
 
-        // Generate new tokens
+        var properties = ReadTokenProperties(tokenEntity);
+        var sessionId = properties.GetValueOrDefault("session_id");
+        if (string.IsNullOrWhiteSpace(sessionId)
+            ? properties.GetValueOrDefault("gty") != GrantTypes.DeviceCode
+            : !await sessions.ValidateAsync(user.Id, sessionId))
+        {
+            throw new BusinessException(Localizer.IAM_OAuthInvalidRefreshToken, StatusCodes.Status400BadRequest);
+        }
+
         return await GenerateTokensAsync(
             user,
             client,
@@ -228,7 +246,7 @@ public class TokenManager(
             signingKey,
             tokenEntity.AuthorizationId,
             tokenEntity,
-            ReadTokenProperties(tokenEntity).GetValueOrDefault("session_id")
+            sessionId
         );
     }
 
@@ -589,6 +607,10 @@ public class TokenManager(
         {
             claims.Add(new Claim(JwtRegisteredClaimNames.Sid, sessionId));
         }
+        else
+        {
+            claims.Add(new Claim("gty", GrantTypes.DeviceCode));
+        }
 
         // Generate access token
         var accessToken = _oauthService.GenerateToken(claims, signingKey, policy.AccessTokenMinutes * 60, roles: roles);
@@ -633,6 +655,7 @@ public class TokenManager(
                     ["root_token"] = GetRootRefreshTokenReference(rotatedRefreshToken),
                     ["rotated_from"] = rotatedRefreshToken?.ReferenceId ?? string.Empty,
                     ["session_id"] = sessionId ?? string.Empty,
+                    ["gty"] = string.IsNullOrWhiteSpace(sessionId) ? GrantTypes.DeviceCode : GrantTypes.AuthorizationCode,
                 }
             ),
             CreationDate = DateTimeOffset.UtcNow,

@@ -582,6 +582,9 @@
   <data name="IAM_GrantTypeRequired" xml:space="preserve">
     <value>Provide the grant_type parameter.</value>
   </data>
+  <data name="InvalidWebsiteSettings" xml:space="preserve">
+    <value>Check the enterprise name and logo URL. Use a site-relative path or an HTTPS URL for the logo.</value>
+  </data>
   <data name="PolicyInvalidSettings" xml:space="preserve">
     <value>Check the lifetime ranges and provide all required default policy settings.</value>
   </data>

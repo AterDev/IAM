@@ -32,3 +32,29 @@ describe('PKCE S256', () => {
     }
   });
 });
+
+describe('refresh token rotation', () => {
+  it('shares one lock and reuses a rotation completed by another tab', async () => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'locks');
+    const auth = Object.create(AuthService.prototype) as AuthService;
+    const request = jest.fn(async (_name, _options, run) => {
+      await Promise.resolve();
+      localStorage.setItem('iam.admin.refreshToken', 'rotated');
+      localStorage.setItem('accessToken', 'new');
+      return run();
+    });
+    try {
+      Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
+      localStorage.setItem('iam.admin.refreshToken', 'initial');
+      localStorage.setItem('accessToken', 'old');
+      const tokens = await Promise.all([auth.refreshAccessToken(), auth.refreshAccessToken()]);
+      expect(tokens).toEqual(['new', 'new']);
+      expect(request).toHaveBeenCalledTimes(1);
+    } finally {
+      localStorage.removeItem('iam.admin.refreshToken');
+      localStorage.removeItem('accessToken');
+      if (original) Object.defineProperty(navigator, 'locks', original);
+      else Reflect.deleteProperty(navigator, 'locks');
+    }
+  });
+});

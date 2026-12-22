@@ -56,7 +56,15 @@
   }
 }
 
+.enterprise-logo {
+  max-width: min(75vw, 18rem);
+  max-height: 6rem;
+  margin-bottom: 1.5rem;
+  object-fit: contain;
+}
+
 h1 {
+  overflow-wrap: anywhere;
   max-width: 100%;
   margin: 0 0 clamp(2rem, 5vh, 4rem);
   font-size: clamp(2rem, 5.2vw, 5rem);

@@ -285,6 +285,17 @@ public sealed class Init_20261215084700229Migration : Migration
             )
             """, false, null);
         migrationBuilder.Sql("""
+            CREATE TABLE "SysConfigs" (
+                "Category" character varying(128) NOT NULL,
+                "CreatedTime" timestamp with time zone NOT NULL,
+                "Id" uuid NOT NULL,
+                "IsDeleted" boolean NOT NULL,
+                "UpdatedTime" timestamp with time zone NOT NULL,
+                "Value" text NOT NULL,
+                CONSTRAINT "pk_SysConfigs" PRIMARY KEY ("Id")
+            )
+            """, false, null);
+        migrationBuilder.Sql("""
             CREATE TABLE "Tokens" (
                 "AuthorizationId" uuid,
                 "CreatedTime" timestamp with time zone NOT NULL,
@@ -437,6 +448,9 @@ public sealed class Init_20261215084700229Migration : Migration
             """, false, null);
         migrationBuilder.Sql("""
             CREATE UNIQUE INDEX "uq_SigningKeys_KeyId" ON "SigningKeys" ("KeyId") WHERE "IsDeleted" = false
+            """, false, null);
+        migrationBuilder.Sql("""
+            CREATE UNIQUE INDEX "uq_SysConfigs_Category" ON "SysConfigs" ("Category") WHERE "IsDeleted" = false
             """, false, null);
         migrationBuilder.Sql("""
             CREATE INDEX "ix_Tokens_AuthorizationId" ON "Tokens" ("AuthorizationId")
@@ -623,6 +637,9 @@ public sealed class Init_20261215084700229Migration : Migration
             DROP INDEX IF EXISTS "ix_Tokens_AuthorizationId"
             """, false, null);
         migrationBuilder.Sql("""
+            DROP INDEX IF EXISTS "uq_SysConfigs_Category"
+            """, false, null);
+        migrationBuilder.Sql("""
             DROP INDEX IF EXISTS "uq_SigningKeys_KeyId"
             """, false, null);
         migrationBuilder.Sql("""
@@ -697,6 +714,9 @@ public sealed class Init_20261215084700229Migration : Migration
         migrationBuilder.Sql("""
             DROP TABLE "Tokens"
             """, true, "Dropping table Tokens loses its data.");
+        migrationBuilder.Sql("""
+            DROP TABLE "SysConfigs"
+            """, true, "Dropping table SysConfigs loses its data.");
         migrationBuilder.Sql("""
             DROP TABLE "SigningKeys"
             """, true, "Dropping table SigningKeys loses its data.");

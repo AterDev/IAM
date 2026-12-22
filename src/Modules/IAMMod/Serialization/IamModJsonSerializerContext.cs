@@ -8,6 +8,7 @@ namespace IAMMod.Serialization;
 /// <summary>
 /// Source-generated metadata for IAM module payloads persisted in token and audit records.
 /// </summary>
+[JsonSerializable(typeof(IAMMod.Models.SysConfigDtos.WebsiteSettingsDto))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(AuthorizationCodeProperties))]
 [JsonSerializable(typeof(AuthorizationCodeTokenPayload))]

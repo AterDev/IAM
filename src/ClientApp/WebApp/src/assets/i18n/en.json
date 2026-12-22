@@ -603,7 +603,9 @@
       "resource": "Resource",
       "scope": "Scope",
       "sessions": "Sessions",
-      "passwordGrantAudit": "Password Grant Audit"
+      "passwordGrantAudit": "Password Grant Audit",
+      "customize": "Customization",
+      "websiteSettings": "Website Settings"
     },
     "changePassword": {
       "title": "Change password",
@@ -616,6 +618,24 @@
       "success": "Password updated successfully. Signing you out now.",
       "failed": "Failed to update password. Check your current password and try again.",
       "logoutHint": "For security reasons, changing your password signs out the current session."
+    },
+    "websiteSettings": {
+      "title": "Website settings",
+      "subtitle": "Customize the identity pages shown to your organization.",
+      "enterpriseName": "Enterprise name",
+      "enterpriseNameHint": "Leave blank to use the default name.",
+      "enterpriseNameMax": "Enterprise name must be 100 characters or fewer.",
+      "logoUrl": "Logo URL",
+      "logoUrlHint": "Use a path such as /assets/logo.svg or an HTTPS URL. Leave blank to hide the enterprise logo.",
+      "logoFailed": "Could not load the logo. Check the image URL and access permissions.",
+      "logoUrlInvalid": "Use a site-relative path or an HTTPS URL.",
+      "logoUrlMax": "Logo URL must be 2048 characters or fewer.",
+      "previewTitle": "Brand preview",
+      "defaultLogo": "Default logo",
+      "defaultName": "IAM",
+      "loadFailed": "Unable to load website settings.",
+      "saved": "Website settings saved.",
+      "saveFailed": "Unable to save website settings. Please try again."
     }
   },
   "common": {

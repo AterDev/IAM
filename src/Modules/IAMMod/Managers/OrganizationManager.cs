@@ -24,9 +24,9 @@ public class OrganizationManager(
     public async Task<PageList<OrganizationItemDto>> GetPageAsync(OrganizationFilterDto filter)
     {
         var query = _dbSet
-            .WhereNotNull(filter.Name != null, q => q.Name.Contains(filter.Name!))
-            .WhereNotNull(filter.ParentId != null, q => q.ParentId == filter.ParentId)
-            .WhereNotNull(filter.Level != null, q => q.Level == filter.Level);
+            .WhereNotNull(filter.Name, q => q.Name.Contains(filter.Name!))
+            .WhereNotNull(filter.ParentId, q => q.ParentId == filter.ParentId)
+            .WhereNotNull(filter.Level, q => q.Level == filter.Level);
 
         var count = await query.CountAsync();
         var rows = await query.OrderByDescending(item => item.CreatedTime)
@@ -73,9 +73,9 @@ public class OrganizationManager(
             // Get parent info if parent exists
             Organization? parent = null;
             int level = 0;
-            if (dto.ParentId.HasValue)
+            if (dto.ParentId is Guid parentId)
             {
-                parent = await FindAsync(dto.ParentId.Value);
+                parent = await FindAsync(parentId);
                 if (parent == null)
                 {
                     throw new BusinessException("ParentOrganizationNotFound", StatusCodes.Status404NotFound);
@@ -124,29 +124,29 @@ public class OrganizationManager(
         }
 
         // Handle parent change
-        if (dto.ParentId.HasValue && dto.ParentId != entity.ParentId)
+        if (parentChanged && targetParentId is Guid parentId)
         {
             // Check for circular reference
-            if (await IsCircularReferenceAsync(id, dto.ParentId.Value))
+            if (await IsCircularReferenceAsync(id, parentId))
             {
                 throw new BusinessException("CircularReference", StatusCodes.Status400BadRequest);
             }
 
-            var parent = await FindAsync(dto.ParentId.Value);
+            var parent = await FindAsync(parentId);
             if (parent == null)
             {
                 throw new BusinessException("ParentOrganizationNotFound", StatusCodes.Status404NotFound);
             }
 
-            entity.ParentId = dto.ParentId.Value;
+            entity.ParentId = parentId;
             entity.Level = parent.Level + 1;
             entity.Path = $"{parent.Path}{entity.Id}/";
 
         }
 
-        if (dto.DisplayOrder.HasValue)
+        if (dto.DisplayOrder is int displayOrder)
         {
-            entity.DisplayOrder = dto.DisplayOrder.Value;
+            entity.DisplayOrder = displayOrder;
         }
 
         if (dto.Description != null)
@@ -291,13 +291,13 @@ public class OrganizationManager(
         }
 
         var parent = await FindAsync(newParentId);
-        while (parent != null && parent.ParentId.HasValue)
+        while (parent?.ParentId is Guid ancestorId)
         {
-            if (parent.ParentId == organizationId)
+            if (ancestorId == organizationId)
             {
                 return true;
             }
-            parent = await FindAsync(parent.ParentId.Value);
+            parent = await FindAsync(ancestorId);
         }
 
         return false;

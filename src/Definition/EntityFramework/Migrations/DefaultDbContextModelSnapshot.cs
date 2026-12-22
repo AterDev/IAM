@@ -357,6 +357,20 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationIndex("ix_SigningKeys_IsActive", new string[] { "IsActive" }, false, global::System.Array.Empty<string>(), null, null),
             new MigrationIndex("uq_SigningKeys_KeyId", new string[] { "KeyId" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
         }),
+        new MigrationTable(null, "SysConfigs", null, new MigrationColumn[]
+        {
+            new MigrationColumn("Category", "character varying(128)", false, false, false, null, null, null),
+            new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
+            new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
+            new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
+            new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
+            new MigrationColumn("Value", "text", false, false, false, null, null, null),
+        }, new MigrationPrimaryKey("pk_SysConfigs", new string[] { "Id" }), new MigrationForeignKey[]
+        {
+        }, new MigrationIndex[]
+        {
+            new MigrationIndex("uq_SysConfigs_Category", new string[] { "Category" }, true, global::System.Array.Empty<string>(), "\u0022IsDeleted\u0022 = false", null),
+        }),
         new MigrationTable(null, "Tokens", null, new MigrationColumn[]
         {
             new MigrationColumn("AuthorizationId", "uuid", true, false, false, null, null, null),

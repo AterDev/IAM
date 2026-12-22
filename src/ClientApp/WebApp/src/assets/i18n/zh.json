@@ -631,7 +631,9 @@
       "resource": "资源管理",
       "scope": "作用域管理",
       "sessions": "会话管理",
-      "passwordGrantAudit": "Password Grant 审计"
+      "passwordGrantAudit": "Password Grant 审计",
+      "customize": "自定义",
+      "websiteSettings": "网站设置"
     },
     "changePassword": {
       "title": "修改密码",
@@ -644,6 +646,24 @@
       "success": "密码修改成功，正在退出当前登录。",
       "failed": "修改密码失败，请检查当前密码后重试。",
       "logoutHint": "出于安全考虑，修改密码后会自动退出当前登录。"
+    },
+    "websiteSettings": {
+      "title": "网站设置",
+      "subtitle": "自定义登录和退出页面中显示的企业信息。",
+      "enterpriseName": "企业名称",
+      "enterpriseNameHint": "留空时使用系统默认名称。",
+      "enterpriseNameMax": "企业名称不能超过 100 个字符。",
+      "logoUrl": "Logo 地址",
+      "logoUrlHint": "填写站内路径（如 /assets/logo.svg）或 HTTPS 地址，留空则不展示企业 Logo。",
+      "logoFailed": "无法加载 Logo，请检查图片地址及访问权限。",
+      "logoUrlInvalid": "请输入站内绝对路径或 HTTPS 地址。",
+      "logoUrlMax": "Logo 地址不能超过 2048 个字符。",
+      "previewTitle": "品牌预览",
+      "defaultLogo": "默认 Logo",
+      "defaultName": "IAM",
+      "loadFailed": "加载网站设置失败。",
+      "saved": "网站设置已保存。",
+      "saveFailed": "保存网站设置失败，请稍后重试。"
     }
   },
   "common": {

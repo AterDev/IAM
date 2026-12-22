@@ -21,3 +21,5 @@
 POST /api/Users/roles 接收 userIds 和 roleIds 两个非空数组。分配时跳过已有关系，保留其余角色。PUT /api/Users/{id} 省略 roleIds 时保持原关系，空数组清除，非空数组替换。资料和角色在同一事务中更新。
 
 - REQ-005 / SC-005 对接方可通过 usage.md 第 5 章区分用户令牌、UserInfo 和按应用分组的权限响应，并按 clientId 和权限类别判断授权。
+
+默认受众由 Authentication:Jwt:ValidAudiences 配置，当前为 IAM.SELF。用户访问令牌可用于 IAM 资料和权限查询，授权码会话失效时返回 401。应用权限按当前用户关系计算。

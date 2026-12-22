@@ -337,6 +337,7 @@ Compose 默认使用 HTTP 8080 端口。单独运行容器时请配置 `Authenti
 - 一个默认签名密钥（RSA）
 - 默认作用域：`openid`、`profile`、`email`、`offline_access`
 - 一个管理后台客户端：`AdminWebClient`
+- “自定义 → 网站设置”菜单、管理员权限及默认网站配置。企业名称与 Logo 初始为空，保存后重启仍保留。
 - AppHost 开发环境的两个示例客户端见[示例入口](#apphost-示例入口)
 
 > 建议仅将默认管理员口令用于本地开发，首次登录后立即修改。

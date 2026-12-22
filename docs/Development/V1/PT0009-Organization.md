@@ -1,6 +1,6 @@
 # PT0009 组织结构与用户批量管理
 
-V1 · [PD0009](../../UserStory/V1/PD0009-Organization.md) · planned · 0/6
+V1 · [PD0009](../../UserStory/V1/PD0009-Organization.md) · in-progress · 1/7
 
 目标是扩展已有组织模块，补齐用户筛选及成员、角色批量变更。外部同步与组织授权另行规划。实施前确认 PD 中的选择范围、批量限额及主组织移出规则。
 
@@ -14,6 +14,12 @@ V1 · [PD0009](../../UserStory/V1/PD0009-Organization.md) · planned · 0/6
 - [ ] TASK-006 [REQ-001 至 REQ-011 / SC-001 至 SC-011] 依赖 005。逐场景联调，在 Linux 发布环境运行 `dotnet publish src/Services/ApiService -c Release -r linux-x64`，检查 AOT/Trim 警告并启动产物验证迁移、树、筛选、四项写入及拒绝路径。按 PD 演练服务端先行发布和前端先行回退。
 
 ## 记录
+
+- [x] TASK-007 [REQ-001 至 REQ-003] 独立修复组织可选筛选，移除父 ID 的显式 Value 读取，验证 Native AOT 下的查询、建树与移动。
+
+2026-12-21 TASK-007。旧 linux-x64 原生产物仅传 parentId 时，WhereNotNull 收到非空布尔值，Name.Contains(null) 触发 UnsupportedQueryExpressionException 和 500。改为传递可选值。组织新增、移动和祖先遍历使用 Guid 模式匹配，原 Value 取值在普通 C# 中，AD 同步查询未使用 Value。
+
+`dotnet build src/Services/ApiService --no-restore -v:q` 0 警告 0 错误。WSLC SDK 中 `dotnet publish src/Services/ApiService -c Release -r linux-x64 --self-contained true -p:PublishAot=true --no-restore -o /out/result` 通过，仅保留既有 HybridCache IL2026、IL3053、IL2104 分析告警。隔离 PostgreSQL 18 和内存缓存下运行原生产物，临时脚本 `node .artifacts/org-full.cjs` 验证空筛选、显式 null、名称、父 ID、层级 0、组合条件、根树和子树、重名、循环、无效上级、跨层移动及后代路径。未改协议及数据库，无需迁移。原计划 TASK-001 至 TASK-006 单独跟踪。
 
 2026-12-15 完成设计与现状核对。已识别成员回显缺失、候选人仅取首页、角色全量覆盖风险。仅修改文档，对当前 AOT 无影响。上述实现、迁移、构建和运行验证均未执行。下一步为确认默认规则后执行 TASK-001。
 

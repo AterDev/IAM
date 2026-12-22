@@ -11,6 +11,7 @@ const ID_TOKEN_STORAGE_KEY = 'iam.admin.idToken';
 const REFRESH_TOKEN_STORAGE_KEY = 'iam.admin.refreshToken';
 const OIDC_CLIENT_ID = 'AdminWebClient';
 const OIDC_SCOPE = 'openid profile email offline_access';
+const REFRESH_LOCK_NAME = 'iam-admin-refresh-token';
 const SUPER_ADMIN_ROLE = 'SuperAdmin';
 const ADMIN_USER_ROLE = 'AdminUser';
 
@@ -321,12 +322,41 @@ export class AuthService {
       return null;
     }
 
-    this.refreshRequest = this.executeRefreshToken(refreshToken)
+    const accessToken = this.getAccessToken();
+    this.refreshRequest = this.refreshAccessTokenWithLock(refreshToken, accessToken)
+      .catch(() => null)
       .finally(() => {
         this.refreshRequest = null;
       });
 
     return this.refreshRequest;
+  }
+
+  private async refreshAccessTokenWithLock(
+    refreshToken: string,
+    accessToken: string | null,
+  ): Promise<string | null> {
+    const lockManager = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+    if (!lockManager) {
+      return this.executeRefreshToken(refreshToken);
+    }
+
+    return lockManager.request(REFRESH_LOCK_NAME, { mode: 'exclusive' }, async () => {
+      // A different tab may have completed a rotation while this tab was
+      // waiting for the lock. Re-read shared storage before using the token
+      // captured by the original 401 response.
+      const latestRefreshToken = localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+      const latestAccessToken = this.getAccessToken();
+      if (!latestRefreshToken) {
+        return null;
+      }
+
+      if (latestRefreshToken !== refreshToken || latestAccessToken !== accessToken) {
+        return latestAccessToken;
+      }
+
+      return this.executeRefreshToken(latestRefreshToken);
+    });
   }
 
   private async executeRefreshToken(refreshToken: string): Promise<string | null> {
@@ -345,6 +375,9 @@ export class AuthService {
         }),
       );
 
+      if (localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY) !== refreshToken) {
+        return this.getAccessToken();
+      }
       if (!response?.access_token) {
         this.clearLocalState(true);
         return null;
@@ -352,6 +385,9 @@ export class AuthService {
 
       return this.persistTokenResponse(response);
     } catch {
+      if (localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY) !== refreshToken) {
+        return this.getAccessToken();
+      }
       this.clearLocalState(true);
       return null;
     }

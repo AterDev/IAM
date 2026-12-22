@@ -1,6 +1,9 @@
 <main class="login-container">
   <div class="orbit" aria-hidden="true"></div>
-  <h1>{{ i18nKeys.login.unifiedDescription | translate }}</h1>
+  @if (branding()?.logoUrl; as logo) {
+    <img #image class="enterprise-logo" [src]="logo" alt="" referrerpolicy="no-referrer" (error)="image.hidden = true" />
+  }
+  <h1>{{ branding()?.enterpriseName || (i18nKeys.login.unifiedDescription | translate) }}</h1>
   <button mat-flat-button type="button" (click)="startLogin()" [disabled]="isLoading">
     {{ i18nKeys.login.continue | translate }}
     <span aria-hidden="true">→</span>

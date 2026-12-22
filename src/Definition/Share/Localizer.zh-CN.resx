@@ -582,6 +582,9 @@
   <data name="IAM_GrantTypeRequired" xml:space="preserve">
     <value>请提供授权类型 grant_type。</value>
   </data>
+  <data name="InvalidWebsiteSettings" xml:space="preserve">
+    <value>请检查企业名称和 Logo 地址。Logo 仅支持站内路径或 HTTPS 地址。</value>
+  </data>
   <data name="PolicyInvalidSettings" xml:space="preserve">
     <value>授权策略无效，请检查有效期范围，并填写全部默认策略项。</value>
   </data>

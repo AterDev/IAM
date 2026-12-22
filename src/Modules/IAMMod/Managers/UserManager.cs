@@ -1,5 +1,6 @@
 using IAMMod.Models.UserDtos;
 using IAMMod.Serialization;
+using Perigon.PostgreSQL.RawSql;
 using Microsoft.AspNetCore.Http;
 using Share.Exceptions;
 using System.Security.Cryptography;
@@ -16,13 +17,11 @@ public class UserManager(
     IUserContext userContext,
     ILogger<UserManager> logger,
     AuditLogManager auditLogManager,
-    RiskControlService riskControlService,
-    SessionValidationService sessionValidationService
+    RiskControlService riskControlService
 ) : ManagerBase<DefaultDbContext, User>(dbContextFactory, userContext, logger)
 {
     private readonly AuditLogManager _auditLogManager = auditLogManager;
     private readonly RiskControlService _riskControlService = riskControlService;
-    private readonly SessionValidationService _sessionValidationService = sessionValidationService;
     private const string SelfServiceProvider = "SelfService";
     private const string PasswordResetTokenName = "PasswordReset";
     private const string ExternalLoginEventCategory = "ExternalAuthentication";
@@ -32,34 +31,53 @@ public class UserManager(
     /// Resolves an Active Directory identity and optionally provisions its local account.
     /// The object GUID is the stable identity key. The username is display and login data only.
     /// </summary>
-    public async Task<User?> ResolveAdUserAsync(
-        string domainId,
-        string userName,
-        Guid objectGuid,
-        string? email,
-        string? displayName,
-        string? description,
-        bool autoProvision,
-        CancellationToken cancellationToken = default)
+    internal async Task<User?> ResolveAdUserAsync(
+        string domainId, AdAccountDto account, bool autoProvision, CancellationToken cancellationToken)
     {
         var normalizedDomainId = domainId.Trim().ToUpperInvariant();
-        var normalizedAdUserName = userName.Trim();
-        var normalizedUserName = normalizedAdUserName.ToUpperInvariant();
-        var effectiveDisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim();
-        var effectiveDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
-        if (effectiveDisplayName?.Length > 256 || effectiveDescription?.Length > 4000)
+        if (account.UserName.Length > 256 || account.DisplayName?.Length > 256 || account.Description?.Length > 4000
+            || account.Position?.Length > 256 || account.OrganizationalUnits?.Any(name => name.Length > 256) == true)
         {
             throw new BusinessException("ActiveDirectoryAttributeTooLong", StatusCodes.Status400BadRequest);
         }
-        if (string.IsNullOrWhiteSpace(normalizedDomainId)
-            || string.IsNullOrWhiteSpace(normalizedAdUserName)
-            || objectGuid == Guid.Empty)
+        if (normalizedDomainId.Length == 0 || account.ObjectGuid == Guid.Empty)
         {
             throw new BusinessException("InvalidActiveDirectoryIdentity", StatusCodes.Status400BadRequest);
         }
 
         var providerKey = Convert.ToHexString(SHA256.HashData(
-            Encoding.UTF8.GetBytes($"{normalizedDomainId}\0{objectGuid:D}")));
+            Encoding.UTF8.GetBytes($"{normalizedDomainId}\0{account.ObjectGuid:D}")));
+        var (user, created) = await ExecuteInTransactionAsync(async () =>
+        {
+            // Serialize parallel logins for the same AD identity before reading its binding.
+            await _dbContext.SqlCommand($"SELECT pg_advisory_xact_lock(hashtextextended({providerKey}, 1))")
+                .ExecuteAsync(cancellationToken);
+            var result = await ResolveAdAccountAsync(normalizedDomainId, providerKey, account, autoProvision, cancellationToken);
+            if (result.User is not null && account.OrganizationalUnits is not null)
+            {
+                await SyncAdOrganizationAsync(result.User.Id, account.OrganizationalUnits, cancellationToken);
+            }
+            return result;
+        }, cancellationToken);
+
+        if (user is not null)
+        {
+            await WriteExternalAuditAsync(
+                created ? "ActiveDirectoryUserProvisioned" : "ActiveDirectoryLoginResolved",
+                user.Id.ToString(),
+                new IamAuditPayload { Provider = ActiveDirectoryLoginProvider, Created = created },
+                null,
+                null);
+        }
+        return user;
+    }
+
+    private async Task<(User? User, bool Created)> ResolveAdAccountAsync(
+        string normalizedDomainId, string providerKey, AdAccountDto account, bool autoProvision, CancellationToken cancellationToken)
+    {
+        var normalizedUserName = account.UserName.ToUpperInvariant();
+        await _dbContext.SqlCommand($"SELECT pg_advisory_xact_lock(hashtextextended({normalizedUserName}, 3))")
+            .ExecuteAsync(cancellationToken);
         var existingLogin = await _dbContext.SetWithoutFilters<UserLogin>("SoftDelete")
             .Where(q => q.LoginProvider == ActiveDirectoryLoginProvider && q.ProviderKey == providerKey)
             .FirstOrDefaultAsync(cancellationToken);
@@ -81,11 +99,13 @@ public class UserManager(
                 throw new BusinessException("UserLocked", StatusCodes.Status403Forbidden);
             }
 
-            var effectiveDisplay = effectiveDisplayName ?? boundUser.DisplayName;
-            var effectiveDescriptionValue = effectiveDescription ?? boundUser.Description;
-            var changed = !string.Equals(boundUser.AdDomainId, normalizedDomainId, StringComparison.Ordinal)
-                || !string.Equals(boundUser.AdUserName, normalizedAdUserName, StringComparison.Ordinal)
-                || !string.Equals(boundUser.UserName, normalizedAdUserName, StringComparison.Ordinal)
+            var effectiveDisplay = account.DisplayName ?? boundUser.DisplayName;
+            var effectiveDescriptionValue = account.Description ?? boundUser.Description;
+            var updatedPosition = account.Position ?? boundUser.Position;
+            var changed = boundUser.Position != updatedPosition
+                || !string.Equals(boundUser.AdDomainId, normalizedDomainId, StringComparison.Ordinal)
+                || !string.Equals(boundUser.AdUserName, account.SamAccountName, StringComparison.Ordinal)
+                || !string.Equals(boundUser.UserName, account.UserName, StringComparison.Ordinal)
                 || !string.Equals(boundUser.DisplayName, effectiveDisplay, StringComparison.Ordinal)
                 || !string.Equals(boundUser.Description, effectiveDescriptionValue, StringComparison.Ordinal);
             if (changed)
@@ -98,11 +118,12 @@ public class UserManager(
                     throw new BusinessException("ActiveDirectoryUserNameExists", StatusCodes.Status409Conflict);
                 }
                 boundUser.AdDomainId = normalizedDomainId;
-                boundUser.AdUserName = normalizedAdUserName;
-                boundUser.UserName = normalizedAdUserName;
+                boundUser.AdUserName = account.SamAccountName;
+                boundUser.UserName = account.UserName;
                 boundUser.NormalizedUserName = normalizedUserName;
                 boundUser.DisplayName = effectiveDisplay;
                 boundUser.Description = effectiveDescriptionValue;
+                boundUser.Position = updatedPosition;
                 boundUser.UpdatedTime = DateTime.UtcNow;
                 await _dbContext.Users.Where(q => q.Id == boundUser.Id).ExecuteUpdateAsync(update => update
                     .Set(q => q.AdDomainId, boundUser.AdDomainId)
@@ -111,20 +132,15 @@ public class UserManager(
                     .Set(q => q.NormalizedUserName, boundUser.NormalizedUserName)
                     .Set(q => q.DisplayName, boundUser.DisplayName)
                     .Set(q => q.Description, boundUser.Description)
+                    .Set(q => q.Position, updatedPosition)
                     .Set(q => q.UpdatedTime, boundUser.UpdatedTime));
             }
-            await WriteExternalAuditAsync(
-                "ActiveDirectoryLoginResolved",
-                boundUser.Id.ToString(),
-                new IamAuditPayload { Provider = ActiveDirectoryLoginProvider, Created = false },
-                null,
-                null);
-            return boundUser;
+            return (boundUser, false);
         }
 
         if (!autoProvision)
         {
-            return null;
+            return (null, false);
         }
 
         var existingName = await _dbSet
@@ -135,7 +151,7 @@ public class UserManager(
             throw new BusinessException("ActiveDirectoryUserNameExists", StatusCodes.Status409Conflict);
         }
 
-        var normalizedEmail = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToUpperInvariant();
+        var normalizedEmail = account.Email?.ToUpperInvariant();
         if (normalizedEmail is null)
         {
             throw new BusinessException("ActiveDirectoryEmailRequired", StatusCodes.Status400BadRequest);
@@ -147,13 +163,14 @@ public class UserManager(
 
         var user = new User
         {
-            UserName = normalizedAdUserName,
+            UserName = account.UserName,
             NormalizedUserName = normalizedUserName,
             AdDomainId = normalizedDomainId,
-            AdUserName = normalizedAdUserName,
-            DisplayName = effectiveDisplayName,
-            Description = effectiveDescription,
-            Email = email!.Trim(),
+            AdUserName = account.SamAccountName,
+            DisplayName = account.DisplayName,
+            Description = account.Description,
+            Position = account.Position,
+            Email = account.Email!,
             NormalizedEmail = normalizedEmail,
             EmailConfirmed = true,
             LockoutEnabled = true,
@@ -171,21 +188,55 @@ public class UserManager(
             ProviderDisplayName = normalizedDomainId,
             User = user,
         };
-        await ExecuteInTransactionAsync(async () =>
-        {
-            await _dbContext.Users.InsertAsync(user, returning: false);
-            login.UserId = user.Id;
-            await _dbContext.UserLogins.InsertAsync(login, returning: false);
-            return true;
-        });
-        await WriteExternalAuditAsync(
-            "ActiveDirectoryUserProvisioned",
-            user.Id.ToString(),
-            new IamAuditPayload { Provider = ActiveDirectoryLoginProvider, Created = true },
-            null,
-            null);
-        return user;
+        await _dbContext.Users.InsertAsync(user, returning: false, cancellationToken);
+        login.UserId = user.Id;
+        await _dbContext.UserLogins.InsertAsync(login, returning: false, cancellationToken);
+        return (user, true);
     }
+
+    private async Task SyncAdOrganizationAsync(Guid userId, IReadOnlyList<string> units, CancellationToken ct)
+    {
+        Organization? parent = null;
+        foreach (var name in units)
+        {
+            var parentId = parent?.Id;
+            var node = await FindUnitAsync(parentId, name, ct);
+            if (node is null)
+            {
+                // Two users may be the first to sign in from the same OU.
+                var key = $"{parentId:D}/{name}";
+                await _dbContext.SqlCommand($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 2))")
+                    .ExecuteAsync(ct);
+                node = await FindUnitAsync(parentId, name, ct);
+                if (node is null)
+                {
+                    node = new Organization { Name = name, ParentId = parentId, Level = (parent?.Level ?? -1) + 1 };
+                    node.Path = parent is null ? $"/{node.Id}/" : $"{parent.Path}{node.Id}/";
+                    await _dbContext.Organizations.InsertAsync(node, returning: false, ct);
+                }
+            }
+            parent = node;
+        }
+
+        var memberships = await _dbContext.OrganizationUsers.Where(x => x.UserId == userId).ToListAsync(ct);
+        foreach (var previous in memberships.Where(x => x.IsAdSynced && x.OrganizationId != parent?.Id))
+        {
+            await _dbContext.OrganizationUsers.Where(x => x.Id == previous.Id && x.IsAdSynced)
+                .ExecuteDeleteAsync(cancellationToken: ct);
+        }
+        if (parent is null || memberships.Any(x => x.OrganizationId == parent.Id)) return;
+
+        await _dbContext.OrganizationUsers.InsertAsync(new OrganizationUser
+        {
+            OrganizationId = parent.Id,
+            UserId = userId,
+            IsPrimary = !memberships.Any(x => !x.IsAdSynced && x.IsPrimary),
+            IsAdSynced = true,
+        }, returning: false, ct);
+    }
+
+    private Task<Organization?> FindUnitAsync(Guid? parentId, string name, CancellationToken ct) =>
+        _dbContext.Organizations.Where(x => x.ParentId == parentId && x.Name == name).FirstOrDefaultAsync(ct);
 
     /// <summary>
     /// Get paged users
@@ -1351,10 +1402,6 @@ public class UserManager(
         var now = DateTime.UtcNow;
         var subjectId = userId.ToString();
 
-        var sessions = await _dbContext.LoginSessions
-            .Where(q => q.UserId == userId && q.IsActive)
-            .ToListAsync();
-
         // Revoke credentials even for device flows and legacy tokens without a session.
         await _dbContext.Tokens
             .Where(q => q.SubjectId == subjectId
@@ -1368,12 +1415,5 @@ public class UserManager(
             .ExecuteUpdateAsync(update => update
                 .Set(item => item.IsActive, false)
                 .Set(item => item.UpdatedTime, now));
-
-        foreach (var session in sessions)
-        {
-            session.IsActive = false;
-            session.UpdatedTime = now;
-            await _sessionValidationService.SetStateAsync(session);
-        }
     }
 }

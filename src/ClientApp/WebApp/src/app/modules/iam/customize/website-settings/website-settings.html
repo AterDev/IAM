@@ -1,0 +1,60 @@
+<div class="d-flex justify-content-center px-3 py-3">
+  <div class="w-100 website-settings-shell">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>{{ i18n.iam.websiteSettings.title | translate }}</mat-card-title>
+        <mat-card-subtitle>{{ i18n.iam.websiteSettings.subtitle | translate }}</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        @if (isLoading()) {
+          <div class="d-flex justify-content-center py-5" role="status">
+            <mat-spinner diameter="40" [attr.aria-label]="i18n.iam.common.loading | translate"></mat-spinner>
+          </div>
+        } @else if (loadFailed()) {
+          <div class="d-flex flex-column align-items-center gap-3 py-5" role="alert">
+            <p class="mb-0">{{ errorMessage() }}</p>
+            <button matButton="outlined" type="button" (click)="load()">{{ i18n.navigation.retry | translate }}</button>
+          </div>
+        } @else {
+          @if (errorMessage()) {
+            <p class="text-danger" role="alert">{{ errorMessage() }}</p>
+          }
+          <form [formGroup]="form" (ngSubmit)="save()" class="d-flex flex-column gap-3">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ i18n.iam.websiteSettings.enterpriseName | translate }}</mat-label>
+              <input matInput [formControl]="enterpriseName" maxlength="100" autocomplete="organization" [readonly]="isSaving()" (input)="updatePreview()" />
+              <mat-hint>{{ i18n.iam.websiteSettings.enterpriseNameHint | translate }}</mat-hint>
+              @if (enterpriseName.hasError('maxlength')) { <mat-error>{{ i18n.iam.websiteSettings.enterpriseNameMax | translate }}</mat-error> }
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ i18n.iam.websiteSettings.logoUrl | translate }}</mat-label>
+              <input matInput [formControl]="logoUrl" maxlength="2048" inputmode="url" [readonly]="isSaving()" (input)="updatePreview()" />
+              <mat-hint>{{ i18n.iam.websiteSettings.logoUrlHint | translate }}</mat-hint>
+              @if (logoUrl.hasError('pattern')) { <mat-error>{{ i18n.iam.websiteSettings.logoUrlInvalid | translate }}</mat-error> }
+              @if (logoUrl.hasError('maxlength')) { <mat-error>{{ i18n.iam.websiteSettings.logoUrlMax | translate }}</mat-error> }
+            </mat-form-field>
+            <section class="preview-panel" aria-labelledby="website-preview-title">
+              <h2 id="website-preview-title">{{ i18n.iam.websiteSettings.previewTitle | translate }}</h2>
+              <div class="preview-brand">
+                @if (previewLogoUrl() && !logoFailed()) {
+                  <img [src]="previewLogoUrl()" [alt]="previewEnterpriseName() || (i18n.iam.websiteSettings.defaultLogo | translate)" referrerpolicy="no-referrer" (error)="logoFailed.set(true)" />
+                } @else {
+                  <span class="preview-logo-fallback" aria-hidden="true">{{ (previewEnterpriseName() || 'I').slice(0, 1).toUpperCase() }}</span>
+                }
+                <strong>{{ previewEnterpriseName() || (i18n.iam.websiteSettings.defaultName | translate) }}</strong>
+              </div>
+              @if (logoFailed()) {
+                <p role="status" class="mt-2 mb-0">{{ i18n.iam.websiteSettings.logoFailed | translate }}</p>
+              }
+            </section>
+            <div class="d-flex justify-content-end">
+              <button matButton="filled" type="submit" [disabled]="isSaving()">
+                {{ (isSaving() ? i18n.iam.common.saving : i18n.iam.common.save) | translate }}
+              </button>
+            </div>
+          </form>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

@@ -13,12 +13,10 @@ public class SessionManager(
     AppDbFactory dbContextFactory,
     IUserContext userContext,
     ILogger<SessionManager> logger,
-    AuditLogManager auditLogManager,
-    SessionValidationService sessionValidationService
+    AuditLogManager auditLogManager
 ) : ManagerBase<DefaultDbContext, LoginSession>(dbContextFactory, userContext, logger)
 {
     private readonly AuditLogManager _auditLogManager = auditLogManager;
-    private readonly SessionValidationService _sessionValidationService = sessionValidationService;
 
     /// <summary>
     /// Get paged login sessions
@@ -104,7 +102,6 @@ public class SessionManager(
         loginSession.IsActive = true;
 
         await InsertAsync(loginSession);
-        await _sessionValidationService.SetStateAsync(loginSession);
 
         // Write audit log for session creation
         await _auditLogManager.AddAuditLogAsync(
@@ -144,7 +141,6 @@ public class SessionManager(
         session.UpdatedTime = DateTime.UtcNow;
         await _dbSet.Where(item => item.Id == id).ExecuteUpdateAsync(update => update
             .Set(item => item.IsActive, false).Set(item => item.UpdatedTime, session.UpdatedTime));
-        await _sessionValidationService.SetStateAsync(session);
 
         // Write audit log for session revocation
         await _auditLogManager.AddAuditLogAsync(
@@ -183,27 +179,9 @@ public class SessionManager(
             query = query.Where(q => q.SessionId != exceptSessionId);
         }
 
-        var sessions = await query.ToListAsync();
-        var affectedSessions = sessions
-
-            .Select(q => new SessionValidationCacheEntry
-            {
-                UserId = q.UserId,
-                SessionId = q.SessionId,
-                IsActive = false,
-                LastActivityTime = q.LastActivityTime,
-                LastPersistedActivityTime = q.LastActivityTime,
-                ExpirationTime = q.ExpirationTime,
-            }).ToList();
-
         var count = await query.ExecuteUpdateAsync(setters => setters
             .Set(s => s.IsActive, false)
             .Set(s => s.UpdatedTime, DateTimeOffset.UtcNow));
-
-        foreach (var affectedSession in affectedSessions)
-        {
-            await _sessionValidationService.SetStateAsync(affectedSession);
-        }
 
         if (count > 0)
         {

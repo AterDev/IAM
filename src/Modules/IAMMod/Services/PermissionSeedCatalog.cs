@@ -26,6 +26,10 @@ public static class PermissionSeedCatalog
             new("scope", "Scope", PermissionType.Menu, path: "/scope/list"),
             new("security-sessions", "Sessions", PermissionType.Menu, path: "/security/session-list"),
         ]),
+        new("customize", "Customize", PermissionType.Menu, children:
+        [
+            new("website-settings", "Website Settings", PermissionType.Menu, path: "/customize/website-settings"),
+        ]),
     ];
 
     public static IReadOnlyList<PermissionSeedDefinition> DefaultBusinessPermissions { get; } =
