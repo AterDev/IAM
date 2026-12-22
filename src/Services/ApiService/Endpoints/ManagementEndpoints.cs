@@ -276,6 +276,7 @@ public sealed class UsersEndpoints : RestEndpointBase
         group.MapDelete("/{id:guid}", Delete).WithName("Users_DeleteUser");
         group.MapPost("/{id:guid}/password", ChangePassword).WithName("Users_ChangePassword");
         group.MapPost("/{id:guid}/roles", AssignRoles).WithName("Users_AssignRoles");
+        group.MapPost("/roles", AssignRolesToUsers).WithName("Users_AssignRolesToUsers");
     }
     private static Task<PageList<UserItemDto>> GetPage(UserFilterDto filter, UserManager manager) => manager.GetPageAsync(filter);
     private static async Task<ApiResult<UserDetailDto>> GetDetail(Guid id, UserManager manager, Localizer localizer) => (await manager.GetDetailAsync(id)) is { } x ? x : NotFound(localizer.Get(Localizer.IAM_UserNotFound));
@@ -298,6 +299,9 @@ public sealed class UsersEndpoints : RestEndpointBase
             ? TypedResults.NoContent()
             : BadRequest(localizer.Get(Localizer.IAM_ApiPasswordNotChanged));
     private static async Task<ApiResult<bool>> AssignRoles(Guid id, List<Guid> roleIds, UserManager manager, HttpContext context, Localizer localizer) => await manager.AssignRolesAsync(id, roleIds, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString())
+        ? TypedResults.NoContent()
+        : BadRequest(localizer.Get(Localizer.IAM_ApiRolesAlreadyUpToDate));
+    private static async Task<ApiResult<bool>> AssignRolesToUsers(UserRoleAssignmentDto dto, UserManager manager, HttpContext context, Localizer localizer) => await manager.AssignRolesToUsersAsync(dto.UserIds, dto.RoleIds, context.Connection.RemoteIpAddress?.ToString(), context.Request.Headers.UserAgent.ToString())
         ? TypedResults.NoContent()
         : BadRequest(localizer.Get(Localizer.IAM_ApiRolesAlreadyUpToDate));
 }

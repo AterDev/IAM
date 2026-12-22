@@ -9,6 +9,8 @@ import { UserUpdateDto } from 'src/app/services/api/models/iammod/user-update-dt
 import { UserDetailDto } from 'src/app/services/api/models/iammod/user-detail-dto.model';
 import { I18N_KEYS } from 'src/app/modules/share/i18n-keys';
 import { TranslateService } from '@ngx-translate/core';
+import { forkJoin } from 'rxjs';
+import { RoleItemDto } from 'src/app/services/api/models/iammod/role-item-dto.model';
 
 @Component({
   selector: 'app-edit',
@@ -27,6 +29,7 @@ export class UserEditComponent implements OnInit {
   isSubmitting = false;
   isLoading = signal(true);
   user?: UserDetailDto;
+  roles = signal<RoleItemDto[]>([]);
 
   constructor(
     private fb: FormBuilder,
@@ -40,9 +43,9 @@ export class UserEditComponent implements OnInit {
   ngOnInit(): void {
     this.userForm = this.fb.group({
       email: ['', [Validators.email]],
-      phoneNumber: ['']
+      phoneNumber: [''],
+      roleIds: this.fb.nonNullable.control<string[]>([])
     });
-
     this.loadUser();
   }
 
@@ -54,15 +57,24 @@ export class UserEditComponent implements OnInit {
     return this.userForm.get('phoneNumber') as FormControl;
   }
 
+  get roleIds() {
+    return this.userForm.get('roleIds') as FormControl<string[]>;
+  }
+
   loadUser(): void {
-    this.api.users.getDetail(this.data.userId).subscribe({
-      next: (user) => {
+    forkJoin({
+      user: this.api.users.getDetail(this.data.userId),
+      roles: this.api.roles.getAllRoles(),
+    }).subscribe({
+      next: ({ user, roles }) => {
+        this.roles.set(roles);
         this.user = user;
         this.userForm.patchValue({
           email: user.email || '',
-          phoneNumber: user.phoneNumber || ''
+          phoneNumber: user.phoneNumber || '',
+          roleIds: (user.roles ?? []).map(role => role.id)
         });
-  this.isLoading.set(false);
+        this.isLoading.set(false);
       },
       error: () => {
         this.snackBar.open(this.translate.instant(this.i18n.iam.user.loadFailed), this.translate.instant(this.i18n.iam.common.close), { duration: 3000 });
@@ -72,6 +84,7 @@ export class UserEditComponent implements OnInit {
   }
 
   onSubmit(): void {
+    if (this.isSubmitting || this.isLoading()) return;
     if (this.userForm.invalid) {
       Object.keys(this.userForm.controls).forEach(key => {
         this.userForm.get(key)?.markAsTouched();
@@ -83,7 +96,8 @@ export class UserEditComponent implements OnInit {
     const formValue = this.userForm.value;
     const dto: UserUpdateDto = {
       email: formValue.email || null,
-      phoneNumber: formValue.phoneNumber || null
+      phoneNumber: formValue.phoneNumber || null,
+      roleIds: this.roleIds.dirty ? this.roleIds.value : undefined
     };
 
     this.api.users.updateUser(this.data.userId, dto).subscribe({

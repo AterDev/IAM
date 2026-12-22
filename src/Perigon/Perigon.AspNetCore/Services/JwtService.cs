@@ -45,6 +45,9 @@ public class JwtService(IOptions<JwtOption> options)
     /// 使用外部签名凭据生成 JWT，供 IAM 的 RSA 签名密钥链路使用。
     /// </summary>
     public string GetToken(IEnumerable<Claim> claims, SigningCredentials signingCredentials, int expiresIn = 3600)
+        => CreateSignedToken(claims, signingCredentials, expiresIn, null);
+
+    private string CreateSignedToken(IEnumerable<Claim> claims, SigningCredentials signingCredentials, int expiresIn, string[]? roles)
     {
         JwtSecurityToken jwt = new(
             Issuer,
@@ -53,6 +56,10 @@ public class JwtService(IOptions<JwtOption> options)
             expires: DateTime.UtcNow.AddSeconds(expiresIn),
             signingCredentials: signingCredentials
         );
+        if (roles is not null)
+        {
+            jwt.Payload["roles"] = roles;
+        }
         return new JwtSecurityTokenHandler().WriteToken(jwt);
     }
 
@@ -70,7 +77,7 @@ public class JwtService(IOptions<JwtOption> options)
         {
             claims.AddRange(Claims);
         }
-        return GetToken(claims, signingCredentials, ExpiredSecond);
+        return CreateSignedToken(claims, signingCredentials, ExpiredSecond, roles);
     }
 
     /// <summary>

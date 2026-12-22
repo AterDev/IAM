@@ -137,4 +137,12 @@ export class UserDetailComponent implements OnInit {
   goBack(): void {
     this.router.navigate(['/user/list']);
   }
+
+  roleNames(): string {
+    return (this.user()?.roles ?? []).map(role => role.name).join(', ') || '-';
+  }
+
+  organizationNames(): string {
+    return (this.user()?.organizations ?? []).map(organization => organization.name).join(', ') || '-';
+  }
 }

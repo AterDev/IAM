@@ -1,3 +1,5 @@
+import { OrganizationItemDto } from './organization-item-dto.model';
+import { RoleItemDto } from './role-item-dto.model';
 /**
  * User item DTO for list display
  */
@@ -10,6 +12,8 @@ export interface UserItemDto {
   displayName?: string | null;
   /** description */
   description?: string | null;
+  /** position */
+  position?: string | null;
   /** email */
   email?: string | null;
   /** phoneNumber */
@@ -20,4 +24,8 @@ export interface UserItemDto {
   lockoutEnd?: Date | null;
   /** createdTime */
   createdTime: Date;
+  /** Assigned roles */
+  roles?: RoleItemDto[];
+  /** Assigned organizations */
+  organizations?: OrganizationItemDto[];
 }

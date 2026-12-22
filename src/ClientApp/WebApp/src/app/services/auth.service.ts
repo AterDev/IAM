@@ -170,13 +170,13 @@ export class AuthService {
     return typeof value === 'string' ? value : null;
   }
 
-  private extractJwtClaims(token: string, claimName: string): string[] {
+  getRoles(token = this.getAccessToken() ?? ''): string[] {
     const claims = this.readJwtPayload(token);
     if (!claims) {
       return [];
     }
 
-    const value = claims[claimName];
+    const value = claims['roles'] ?? claims['role'] ?? claims['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
     if (typeof value === 'string' && value.trim().length > 0) {
       return [value];
     }
@@ -236,10 +236,6 @@ export class AuthService {
       this.sessionId = null;
       this.isAdmin = false;
     }
-  }
-
-  getRoles(token = this.getAccessToken() ?? ''): string[] {
-    return this.extractJwtClaims(token, 'role');
   }
 
   getOidcClientId(): string {

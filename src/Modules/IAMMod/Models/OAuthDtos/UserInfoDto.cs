@@ -1,148 +1,56 @@
+using System.Text.Json.Serialization;
+
 namespace IAMMod.Models.OAuthDtos;
 
-/// <summary>
-/// UserInfo endpoint response
-/// </summary>
-/// <remarks>
-/// Represents the claims about the authenticated End-User as defined in
-/// OpenID Connect Core 1.0 specification, Section 5.3.2.
-/// The contents depend on the requested scopes and the user's profile.
-/// </remarks>
-public class UserInfoDto
+/// <summary>Claims released to an authenticated UserInfo client.</summary>
+public sealed class UserInfoDto
 {
-    /// <summary>
-    /// Subject - Identifier for the End-User at the Issuer
-    /// </summary>
-    public required string Sub { get; set; }
+    public required string Sub { get; init; }
 
-    /// <summary>
-    /// End-User's full name in displayable form
-    /// </summary>
-    public string? Name { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Name { get; init; }
 
-    /// <summary>
-    /// Given name(s) or first name(s) of the End-User
-    /// </summary>
-    public string? GivenName { get; set; }
+    [JsonPropertyName("preferred_username")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PreferredUsername { get; init; }
 
-    /// <summary>
-    /// Surname(s) or last name(s) of the End-User
-    /// </summary>
-    public string? FamilyName { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? UserName { get; init; }
 
-    /// <summary>
-    /// Middle name(s) of the End-User
-    /// </summary>
-    public string? MiddleName { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? AdUserName { get; init; }
 
-    /// <summary>
-    /// Casual name of the End-User
-    /// </summary>
-    public string? Nickname { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DisplayName { get; init; }
 
-    /// <summary>
-    /// Shorthand name by which the End-User wishes to be referred to
-    /// </summary>
-    public string? PreferredUsername { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Position { get; init; }
 
-    /// <summary>
-    /// URL of the End-User's profile page
-    /// </summary>
-    public string? Profile { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
 
-    /// <summary>
-    /// URL of the End-User's profile picture
-    /// </summary>
-    public string? Picture { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Email { get; init; }
 
-    /// <summary>
-    /// URL of the End-User's Web page or blog
-    /// </summary>
-    public string? Website { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<UserAffiliationDto>? Roles { get; init; }
 
-    /// <summary>
-    /// End-User's preferred e-mail address
-    /// </summary>
-    public string? Email { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<UserAffiliationDto>? Organizations { get; init; }
 
-    /// <summary>
-    /// True if the End-User's e-mail address has been verified
-    /// </summary>
-    public bool? EmailVerified { get; set; }
-
-    /// <summary>
-    /// End-User's gender
-    /// </summary>
-    public string? Gender { get; set; }
-
-    /// <summary>
-    /// End-User's birthday, represented as YYYY-MM-DD
-    /// </summary>
-    public string? Birthdate { get; set; }
-
-    /// <summary>
-    /// String from zoneinfo time zone database representing the End-User's time zone
-    /// </summary>
-    public string? Zoneinfo { get; set; }
-
-    /// <summary>
-    /// End-User's locale, represented as a BCP47 language tag
-    /// </summary>
-    public string? Locale { get; set; }
-
-    /// <summary>
-    /// End-User's preferred telephone number
-    /// </summary>
-    public string? PhoneNumber { get; set; }
-
-    /// <summary>
-    /// True if the End-User's phone number has been verified
-    /// </summary>
-    public bool? PhoneNumberVerified { get; set; }
-
-    /// <summary>
-    /// End-User's preferred postal address
-    /// </summary>
-    public AddressClaimDto? Address { get; set; }
-
-    /// <summary>
-    /// Time the End-User's information was last updated (Unix timestamp)
-    /// </summary>
-    public long? UpdatedAt { get; set; }
-}
-
-/// <summary>
-/// Address claim
-/// </summary>
-public class AddressClaimDto
-{
-    /// <summary>
-    /// Full mailing address, formatted for display
-    /// </summary>
-    public string? Formatted { get; set; }
-
-    /// <summary>
-    /// Full street address component
-    /// </summary>
-    public string? StreetAddress { get; set; }
-
-    /// <summary>
-    /// City or locality component
-    /// </summary>
-    public string? Locality { get; set; }
-
-    /// <summary>
-    /// State, province, prefecture, or region component
-    /// </summary>
-    public string? Region { get; set; }
-
-    /// <summary>
-    /// Zip code or postal code component
-    /// </summary>
-    public string? PostalCode { get; set; }
-
-    /// <summary>
-    /// Country name component
-    /// </summary>
-    public string? Country { get; set; }
+    public static UserInfoDto FromEntity(User user, bool profile, bool email,
+        List<UserAffiliationDto>? roles = null, List<UserAffiliationDto>? organizations = null) => new()
+    {
+        Roles = profile ? roles ?? [] : null,
+        Organizations = profile ? organizations ?? [] : null,
+        Sub = user.Id.ToString(),
+        Name = profile ? user.UserName : null,
+        PreferredUsername = profile ? user.UserName : null,
+        UserName = profile ? user.UserName : null,
+        AdUserName = profile ? user.AdUserName : null,
+        DisplayName = profile ? user.DisplayName : null,
+        Position = profile ? user.Position : null,
+        Description = profile ? user.Description : null,
+        Email = email ? user.Email : null,
+    };
 }

@@ -17,4 +17,7 @@ public class UserUpdateDto
     public bool? PhoneNumberConfirmed { get; set; }
     public bool? IsTwoFactorEnabled { get; set; }
     public bool? LockoutEnabled { get; set; }
+
+    /// <summary>Complete role assignment for the user when supplied.</summary>
+    public List<Guid>? RoleIds { get; set; }
 }

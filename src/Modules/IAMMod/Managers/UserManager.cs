@@ -211,9 +211,29 @@ public class UserManager(
             .WhereNotNull(filter.StartDate, q => q.CreatedTime >= filter.StartDate)
             .WhereNotNull(filter.EndDate, q => q.CreatedTime <= filter.EndDate);
 
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            var search = filter.Search.Trim().ToUpperInvariant();
+            query = query.Where(q => q.UserName.ToUpper().Contains(search)
+                || (q.DisplayName != null && q.DisplayName.ToUpper().Contains(search))
+                || (q.Email != null && q.Email.ToUpper().Contains(search))
+                || (q.PhoneNumber != null && q.PhoneNumber.ToUpper().Contains(search)));
+        }
+        if (filter.RoleIds is { Count: > 0 } selectedRoleIds)
+        {
+            var roleUserIds = await _dbContext.UserRoles.Where(item => Enumerable.Contains(selectedRoleIds, item.RoleId)).Select(item => item.UserId).ToScalarListAsync();
+            query = query.Where(q => Enumerable.Contains(roleUserIds, q.Id));
+        }
+        if (filter.OrganizationId is Guid organizationId)
+        {
+            var organizationUserIds = await _dbContext.OrganizationUsers.Where(item => item.OrganizationId == organizationId).Select(item => item.UserId).ToScalarListAsync();
+            query = query.Where(q => Enumerable.Contains(organizationUserIds, q.Id));
+        }
+
         var count = await query.CountAsync();
         var users = await query.OrderByDescending(item => item.CreatedTime)
             .Skip((filter.PageIndex.GetValueOrDefault(1) - 1) * filter.PageSize.GetValueOrDefault(20)).Take(filter.PageSize.GetValueOrDefault(20)).ToListAsync();
+        await PopulateUserRelationsAsync(users);
         return new PageList<UserItemDto>
         {
             Count = count,
@@ -239,8 +259,35 @@ public class UserManager(
     /// <returns>User detail or null</returns>
     public async Task<UserDetailDto?> GetDetailAsync(Guid id)
     {
-        var user = await FindAsync(id);
+        var user = await _dbSet.Where(item => item.Id == id).FirstOrDefaultAsync();
+        if (user is not null)
+        {
+            await PopulateUserRelationsAsync([user]);
+        }
         return user is null ? null : UserDetailDto.FromEntity(user);
+    }
+
+    private async Task PopulateUserRelationsAsync(IReadOnlyCollection<User> users)
+    {
+        if (users.Count == 0) return;
+        var userIds = users.Select(item => item.Id).ToArray();
+        var userRoles = await _dbContext.UserRoles.Where(item => Enumerable.Contains(userIds, item.UserId)).ToListAsync();
+        var roleIds = userRoles.Select(item => item.RoleId).Distinct().ToArray();
+        List<Role> roles = roleIds.Length == 0 ? [] : await _dbContext.Roles.Where(item => Enumerable.Contains(roleIds, item.Id)).ToListAsync();
+        var roleLookup = roles.ToDictionary(item => item.Id);
+        var memberships = await _dbContext.OrganizationUsers.Where(item => Enumerable.Contains(userIds, item.UserId)).ToListAsync();
+        var organizationIds = memberships.Select(item => item.OrganizationId).Distinct().ToArray();
+        List<Organization> organizations = organizationIds.Length == 0 ? [] : await _dbContext.Organizations.Where(item => Enumerable.Contains(organizationIds, item.Id)).ToListAsync();
+        var organizationLookup = organizations.ToDictionary(item => item.Id);
+        var rolesByUser = userRoles.ToLookup(item => item.UserId);
+        var membershipsByUser = memberships.ToLookup(item => item.UserId);
+        foreach (var user in users)
+        {
+            user.UserRoles = rolesByUser[user.Id].Where(item => roleLookup.ContainsKey(item.RoleId))
+                .Select(item => new UserRole { UserId = item.UserId, RoleId = item.RoleId, Role = roleLookup[item.RoleId] }).ToList();
+            user.OrganizationUsers = membershipsByUser[user.Id].Where(item => organizationLookup.ContainsKey(item.OrganizationId))
+                .Select(item => new OrganizationUser { UserId = item.UserId, OrganizationId = item.OrganizationId, IsPrimary = item.IsPrimary, IsAdSynced = item.IsAdSynced, Organization = organizationLookup[item.OrganizationId] }).ToList();
+        }
     }
 
     /// <summary>
@@ -256,6 +303,10 @@ public class UserManager(
         var user = await matchingNames.Where(item => item.UserName == userName)
             .OrderBy(item => item.CreatedTime).ThenBy(item => item.Id).FirstOrDefaultAsync();
         user ??= await matchingNames.OrderBy(item => item.CreatedTime).ThenBy(item => item.Id).FirstOrDefaultAsync();
+        if (user is not null)
+        {
+            await PopulateUserRelationsAsync([user]);
+        }
         return user is null ? null : UserDetailDto.FromEntity(user);
     }
 
@@ -614,18 +665,26 @@ public class UserManager(
         entity.ConcurrencyStamp = Guid.NewGuid().ToString();
         entity.UpdatedTime = DateTime.UtcNow;
 
-        await _dbContext.Users
-            .Where(item => item.Id == id)
-            .ExecuteUpdateAsync(update => update
-                .Set(item => item.Email, email)
-                .Set(item => item.NormalizedEmail, normalizedEmail)
-                .Set(item => item.PhoneNumber, entity.PhoneNumber)
-                .Set(item => item.EmailConfirmed, entity.EmailConfirmed)
-                .Set(item => item.PhoneNumberConfirmed, entity.PhoneNumberConfirmed)
-                .Set(item => item.IsTwoFactorEnabled, entity.IsTwoFactorEnabled)
-                .Set(item => item.LockoutEnabled, entity.LockoutEnabled)
-                .Set(item => item.ConcurrencyStamp, entity.ConcurrencyStamp)
-                .Set(item => item.UpdatedTime, entity.UpdatedTime));
+        await ExecuteInTransactionAsync(async () =>
+        {
+            if (dto.RoleIds is not null)
+            {
+                await ReplaceUserRolesAsync(id, dto.RoleIds, null, null);
+            }
+
+            await _dbContext.Users
+                .Where(item => item.Id == id)
+                .ExecuteUpdateAsync(update => update
+                    .Set(item => item.Email, email)
+                    .Set(item => item.NormalizedEmail, normalizedEmail)
+                    .Set(item => item.PhoneNumber, entity.PhoneNumber)
+                    .Set(item => item.EmailConfirmed, entity.EmailConfirmed)
+                    .Set(item => item.PhoneNumberConfirmed, entity.PhoneNumberConfirmed)
+                    .Set(item => item.IsTwoFactorEnabled, entity.IsTwoFactorEnabled)
+                    .Set(item => item.LockoutEnabled, entity.LockoutEnabled)
+                    .Set(item => item.ConcurrencyStamp, entity.ConcurrencyStamp)
+                    .Set(item => item.UpdatedTime, entity.UpdatedTime));
+        });
         return await GetDetailAsync(id);
     }
 
@@ -937,51 +996,93 @@ public class UserManager(
         {
             throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
         }
+        return await ExecuteInTransactionAsync(() => ReplaceUserRolesAsync(userId, roleIds, ipAddress, userAgent));
+    }
 
-        return await ExecuteInTransactionAsync(async () =>
+    private async Task<bool> ReplaceUserRolesAsync(Guid userId, List<Guid> roleIds, string? ipAddress, string? userAgent)
+    {
+        var requested = roleIds.Distinct().ToArray();
+        await ValidateRoleIdsAsync(requested);
+        var existing = await _dbContext.UserRoles.Where(item => item.UserId == userId)
+            .Select(item => item.RoleId).ToScalarListAsync();
+        var removed = existing.Except(requested).ToArray();
+        var added = requested.Except(existing).ToList();
+        if (removed.Length == 0 && added.Count == 0) return false;
+
+        if (removed.Length > 0)
         {
-            var oldRoleIds = await _dbContext.UserRoles
-                .Where(item => item.UserId == userId)
-                .Select(item => item.RoleId)
-                .ToScalarListAsync();
-            var desiredRoleIds = roleIds.Distinct().ToArray();
-            var toRemove = oldRoleIds.Except(desiredRoleIds).ToArray();
-            var toAdd = desiredRoleIds.Except(oldRoleIds).ToArray();
-            if (toRemove.Length > 0)
+            await _dbContext.UserRoles
+                .Where(item => item.UserId == userId && Enumerable.Contains(removed, item.RoleId))
+                .ExecuteDeleteAsync();
+        }
+        if (added.Count > 0)
+        {
+            await _dbContext.UserRoles.BulkInsertAsync(
+                added.Select(roleId => new UserRole { UserId = userId, RoleId = roleId }));
+        }
+
+        await _auditLogManager.AddAuditLogAsync(
+            category: "Authorization",
+            eventName: "UserRolesChanged",
+            subjectId: userId.ToString(),
+            payload: IamJson.Serialize(new IamAuditPayload { Added = added, Removed = removed.ToList() }),
+            ipAddress: ipAddress,
+            userAgent: userAgent);
+        return true;
+    }
+
+    private async Task ValidateRoleIdsAsync(Guid[] roleIds)
+    {
+        if (roleIds.Length > 0 && await _dbContext.Roles.Where(item => Enumerable.Contains(roleIds, item.Id)).CountAsync() != roleIds.Length)
+        {
+            throw new BusinessException("RoleNotFound", StatusCodes.Status404NotFound);
+        }
+    }
+
+    /// <summary>Append roles to each user without removing existing assignments.</summary>
+    public async Task<bool> AssignRolesToUsersAsync(
+        IReadOnlyCollection<Guid> userIds,
+        IReadOnlyCollection<Guid> roleIds,
+        string? ipAddress = null,
+        string? userAgent = null)
+    {
+        if (userIds is not { Count: > 0 } || roleIds is not { Count: > 0 })
+        {
+            throw new BusinessException("UserRoleAssignmentRequired", StatusCodes.Status400BadRequest);
+        }
+
+        var distinctUserIds = userIds.Distinct().ToArray();
+        var distinctRoleIds = roleIds.Distinct().ToArray();
+        var users = await _dbSet.Where(item => Enumerable.Contains(distinctUserIds, item.Id)).Select(item => item.Id).ToScalarListAsync();
+        if (users.Count != distinctUserIds.Length)
+        {
+            throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
+        }
+        await ValidateRoleIdsAsync(distinctRoleIds);
+
+        var changed = false;
+        await ExecuteInTransactionAsync(async () =>
+        {
+            var existing = await _dbContext.UserRoles
+                .Where(item => Enumerable.Contains(distinctUserIds, item.UserId))
+                .ToListAsync();
+            var byUser = existing.ToLookup(item => item.UserId, item => item.RoleId);
+            foreach (var userId in distinctUserIds)
             {
-                await _dbContext.UserRoles
-                    .Where(item => item.UserId == userId && Enumerable.Contains(toRemove, item.RoleId))
-                    .ExecuteDeleteAsync();
+                var additions = distinctRoleIds.Except(byUser[userId]).ToArray();
+                if (additions.Length == 0) continue;
+                changed = true;
+                await _dbContext.UserRoles.BulkInsertAsync(additions.Select(roleId => new UserRole { UserId = userId, RoleId = roleId }));
+                await _auditLogManager.AddAuditLogAsync(
+                    category: "Authorization",
+                    eventName: "UserRolesChanged",
+                    subjectId: userId.ToString(),
+                    payload: IamJson.Serialize(new IamAuditPayload { Added = additions.ToList() }),
+                    ipAddress: ipAddress,
+                    userAgent: userAgent);
             }
-            if (toAdd.Length > 0)
-            {
-                await _dbContext.UserRoles.BulkInsertAsync(
-                    toAdd.Select(roleId => new UserRole { UserId = userId, RoleId = roleId }));
-            }
-
-            var result = toRemove.Length > 0 || toAdd.Length > 0;
-
-            if (result)
-            {
-                // Write audit log for role assignment changes
-                var removed = oldRoleIds.Except(roleIds).ToList();
-                var added = roleIds.Except(oldRoleIds).ToList();
-
-                if (removed.Any() || added.Any())
-                {
-                    await _auditLogManager.AddAuditLogAsync(
-                        category: "Authorization",
-                        eventName: "UserRolesChanged",
-                        subjectId: userId.ToString(),
-                        payload: IamJson.Serialize(new IamAuditPayload { Added = added, Removed = removed }),
-                        ipAddress: ipAddress,
-                        userAgent: userAgent
-                    );
-                }
-            }
-
-            return result;
         });
+        return changed;
     }
 
     /// <summary>

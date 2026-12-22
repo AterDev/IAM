@@ -232,6 +232,7 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
         {
             new MigrationColumn("CreatedTime", "timestamp with time zone", false, false, false, null, null, null),
             new MigrationColumn("Id", "uuid", false, false, false, null, null, null),
+            new MigrationColumn("IsAdSynced", "boolean", false, false, false, null, null, null),
             new MigrationColumn("IsDeleted", "boolean", false, false, false, null, null, null),
             new MigrationColumn("IsPrimary", "boolean", false, false, false, null, null, null),
             new MigrationColumn("OrganizationId", "uuid", false, false, false, null, null, null),
@@ -466,6 +467,7 @@ public sealed class DefaultDbContextModelSnapshot : MigrationModelSnapshot
             new MigrationColumn("PasswordSalt", "text", false, false, false, null, null, null),
             new MigrationColumn("PhoneNumber", "text", true, false, false, null, null, null),
             new MigrationColumn("PhoneNumberConfirmed", "boolean", false, false, false, null, null, null),
+            new MigrationColumn("Position", "character varying(256)", true, false, false, null, null, null),
             new MigrationColumn("SecurityStamp", "text", true, false, false, null, null, null),
             new MigrationColumn("UpdatedTime", "timestamp with time zone", false, false, false, null, null, null),
             new MigrationColumn("UserName", "text", false, false, false, null, null, null),

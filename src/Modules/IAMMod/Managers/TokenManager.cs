@@ -315,7 +315,7 @@ public class TokenManager(
         var roleIds = userRoles.Select(item => item.RoleId).ToArray();
         var roles = roleIds.Length == 0
             ? []
-            : await _dbContext.Roles.Where(item => Enumerable.Contains(roleIds, item.Id)).ToListAsync();
+            : await _dbContext.Roles.Where(item => !item.IsDeleted && Enumerable.Contains(roleIds, item.Id)).ToListAsync();
         foreach (var userRole in userRoles)
         {
             userRole.User = user;
@@ -591,7 +591,7 @@ public class TokenManager(
         }
 
         // Generate access token
-        var accessToken = _oauthService.GenerateToken(claims, signingKey, policy.AccessTokenMinutes * 60);
+        var accessToken = _oauthService.GenerateToken(claims, signingKey, policy.AccessTokenMinutes * 60, roles: roles);
         var refreshTokenValue = OAuthService.GenerateTokenReference();
 
         // Create authorization if not exists
@@ -690,7 +690,8 @@ public class TokenManager(
                 idClaims,
                 signingKey,
                 policy.AccessTokenMinutes * 60,
-                includeDefaultAudience: false
+                includeDefaultAudience: false,
+                roles: roles
             );
         }
 

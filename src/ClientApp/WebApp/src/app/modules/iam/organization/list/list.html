@@ -48,7 +48,8 @@
             <mat-nested-tree-node *matTreeNodeDef="let node; when: hasChild">
               <li>
                 <div class="mat-tree-node" [class.selected]="selectedNode()?.id === node.id" (click)="selectNode(node)">
-                  <button mat-icon-button matTreeNodeToggle>
+                  <button mat-icon-button matTreeNodeToggle [attr.aria-label]="node.name"
+                    [attr.aria-expanded]="treeControl.isExpanded(node)" (click)="$event.stopPropagation()">
                     <mat-icon class="mat-icon-rtl-mirror">
                       {{treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right'}}
                     </mat-icon>

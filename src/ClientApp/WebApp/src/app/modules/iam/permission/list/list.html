@@ -6,7 +6,7 @@
         @if (clients().length > 0) {
         <mat-nav-list>
           @for (client of clients(); track trackByClientId($index, client)) {
-          <a mat-list-item [activated]="client.id === clientId" href="javascript:;" (click)="selectClient(client)">
+          <a mat-list-item [activated]="client.id === clientId()" href="javascript:;" (click)="selectClient(client)">
             <span matListItemTitle>{{ client.displayName || client.clientId }}</span>
             <span matListItemLine>{{ client.clientId }}</span>
           </a>
@@ -36,7 +36,7 @@
             </button>
           </div>
           <div>
-            <button matButton="filled" (click)="addRoot()" [disabled]="!clientId">
+            <button matButton="filled" (click)="addRoot()" [disabled]="!clientId()">
               <mat-icon class="primary">add</mat-icon>
               {{ i18n.iam.permission.add | translate }}
             </button>

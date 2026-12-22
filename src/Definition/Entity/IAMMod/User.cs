@@ -28,6 +28,11 @@ public class User : EntityBase
     public string? Description { get; set; }
 
     /// <summary>
+    /// Job position or title from the identity provider.
+    /// </summary>
+    public string? Position { get; set; }
+
+    /// <summary>
     /// Normalized DNS name of the Active Directory domain for this account.
     /// </summary>
     public string? AdDomainId { get; set; }

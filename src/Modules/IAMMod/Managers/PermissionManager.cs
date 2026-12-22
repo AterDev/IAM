@@ -139,6 +139,9 @@ public class PermissionManager(
         }).OrderBy(item => item.OwnedClientCode).ThenBy(item => item.Type).ThenBy(item => item.Code).ToList();
     }
 
+    public async Task<List<ApplicationPermissionsDto>> GetApplicationPermissionsAsync(Guid userId) =>
+        ApplicationPermissionsDto.GroupByClient(await GetCurrentUserPermissionsAsync(userId));
+
     /// <summary>
     /// Create a permission.
     /// </summary>

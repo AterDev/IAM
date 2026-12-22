@@ -10,6 +10,15 @@ public class UserFilterDto : FilterBase
     /// </summary>
     public string? UserName { get; set; }
 
+    /// <summary>Free text search across the user's common identity fields.</summary>
+    public string? Search { get; set; }
+
+    /// <summary>Filter users that have any of these roles.</summary>
+    public List<Guid>? RoleIds { get; set; }
+
+    /// <summary>Filter users belonging to this organization.</summary>
+    public Guid? OrganizationId { get; set; }
+
     /// <summary>
     /// Filter by email
     /// </summary>

@@ -35,7 +35,8 @@ public class OAuthService(
         int expiresInSeconds = 3600,
         string? issuer = null,
         bool includeDefaultAudience = true,
-        string? type = null
+        string? type = null,
+        string[]? roles = null
     )
     {
         issuer ??= Issuer;
@@ -79,6 +80,11 @@ public class OAuthService(
                 expires: issuedAt.UtcDateTime.AddSeconds(expiresInSeconds),
                 signingCredentials: signingCredentials
             );
+            if (roles is not null)
+            {
+                jwt.Payload["roles"] = roles;
+            }
+
             if (!string.IsNullOrWhiteSpace(type))
             {
                 jwt.Header["typ"] = type;

@@ -40,7 +40,8 @@ export class PermissionListComponent implements OnInit {
   readonly dataSource = new MatTreeNestedDataSource<PermissionTreeNodeDto>();
   readonly isLoading = signal(false);
   readonly clients = signal<ClientItemDto[]>([]);
-  readonly selectedClient = computed(() => this.clients().find((client) => client.id === this.clientId) ?? null);
+  readonly clientId = signal<string | null>(null);
+  readonly selectedClient = computed(() => this.clients().find((client) => client.id === this.clientId()) ?? null);
   readonly typeTabs = [
     { labelKey: I18N_KEYS.iam.permission.typeOptions.menu, value: PermissionType.Menu },
     { labelKey: I18N_KEYS.iam.permission.typeOptions.button, value: PermissionType.Button },
@@ -50,7 +51,6 @@ export class PermissionListComponent implements OnInit {
   readonly i18n = I18N_KEYS;
 
   keyword = '';
-  clientId: string | null = null;
   type = PermissionType.Menu;
   activeTabIndex = 0;
 
@@ -73,8 +73,8 @@ export class PermissionListComponent implements OnInit {
         const clients = result.data;
         this.clients.set(clients);
 
-        if (!this.clientId && clients.length > 0) {
-          this.clientId = clients[0].id;
+        if (!this.clientId() && clients.length > 0) {
+          this.clientId.set(clients[0].id);
         }
 
         this.loadTree();
@@ -86,14 +86,15 @@ export class PermissionListComponent implements OnInit {
   }
 
   loadTree(): void {
-    if (!this.clientId) {
+    const clientId = this.clientId();
+    if (!clientId) {
       this.dataSource.data = [];
       this.isLoading.set(false);
       return;
     }
 
     this.isLoading.set(true);
-    this.api.permissions.getPermissionTree(this.clientId, null, this.type, null, this.keyword || null, null, 1, 2000, null).subscribe({
+    this.api.permissions.getPermissionTree(clientId, null, this.type, null, this.keyword || null, null, 1, 2000, null).subscribe({
       next: (tree) => {
         this.dataSource.data = tree;
         this.expandAll(tree);
@@ -107,11 +108,11 @@ export class PermissionListComponent implements OnInit {
   }
 
   selectClient(client: ClientItemDto): void {
-    if (this.clientId === client.id) {
+    if (this.clientId() === client.id) {
       return;
     }
 
-    this.clientId = client.id;
+    this.clientId.set(client.id);
     this.loadTree();
   }
 
@@ -180,7 +181,7 @@ export class PermissionListComponent implements OnInit {
         permission,
         defaultParentId,
         parentOptions: this.flattenPermissions(this.dataSource.data),
-        currentClientId: permission?.ownedClientId ?? this.clientId,
+        currentClientId: permission?.ownedClientId ?? currentClient?.id ?? null,
         currentClientLabel: currentClient ? `${currentClient.displayName || currentClient.clientId} · ${currentClient.clientId}` : null,
       },
     });

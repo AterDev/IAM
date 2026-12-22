@@ -165,6 +165,9 @@
   <data name="UserNotFound" xml:space="preserve">
     <value>User not found</value>
   </data>
+  <data name="UserRoleAssignmentRequired" xml:space="preserve">
+    <value>Select at least one user and one role.</value>
+  </data>
   <data name="RoleNotFound" xml:space="preserve">
     <value>Role not found</value>
   </data>

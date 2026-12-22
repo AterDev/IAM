@@ -65,6 +65,7 @@ public partial class DefaultDbContext(DbContextOptions<DefaultDbContext> options
         {
             entity.Property(e => e.DisplayName).HasMaxLength(256);
             entity.Property(e => e.Description).HasMaxLength(4000);
+            entity.Property(e => e.Position).HasMaxLength(256);
             entity.HasIndex(e => e.NormalizedUserName);
             entity.HasIndex(e => e.NormalizedEmail).IsUnique();
             entity.HasIndex(e => e.AdUserName).IsUnique();

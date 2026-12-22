@@ -22,7 +22,7 @@
 | Token 端点 | 已支持 | 提供 `/connect/token`，支持授权码、刷新令牌、客户端凭证、密码模式、设备码 |
 | OIDC Discovery | 已支持 | 提供 `/.well-known/openid-configuration` |
 | JWKS | 已支持 | 提供 `/.well-known/jwks`，可供资源服务器验签 |
-| UserInfo | 已支持 | 提供 `/connect/userinfo` |
+| UserInfo | 已支持 | [PD0017](../../UserStory/V1/PD0017-UserInfo.md) 按授权范围返回 IAM 用户名、域账号、显示名、职位、描述与邮箱。 |
 | Token Revocation | 已支持 | 提供 `/connect/revoke` |
 | Token Introspection | 已支持 | 提供 `/connect/introspect` |
 | RP 发起登出 | 部分支持 | 提供 `/connect/logout`，但仅为本地登出与跳转，未覆盖联邦/全局会话注销 |
@@ -43,8 +43,9 @@
 | 角色管理 | 已支持 | 支持角色列表、详情、分配 |
 | 用户分配角色 | 已支持 | 支持角色关联与审计记录 |
 | 组织管理 | 部分支持 | 已有树形增删改和成员写入，成员回显、移动节点与外部标识见 [PD0009](../../UserStory/V1/PD0009-Organization.md) |
-| 用户按组织筛选 | 计划中 | 树形下拉选择组织，可包含下级 |
-| 用户列表批量操作 | 计划中 | 批量加入、移出组织或添加、移除角色，保留其他关联 |
+| 用户按组织筛选 | 部分支持 | 树形下拉选择直属组织，可结合角色和关键字。包含下级待实现 |
+| 用户列表批量操作 | 部分支持 | 批量追加多个角色，保留其他角色。组织增减及批量移除角色待实现 |
+| 用户授权对接 | 已支持 | [PD0018](../../UserStory/V1/PD0018-AccessManagement.md) 用户令牌角色数组、UserInfo 角色及组织、按客户端和类别分组的权限码 |
 | 用户自助资料中心 | 部分支持 | 更偏管理后台，缺少终端用户自助门户 |
 
 ### 3. 客户端、作用域与资源管理

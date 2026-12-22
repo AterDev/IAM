@@ -6,6 +6,8 @@ import { DeviceAuthorizationRequestDto } from '../models/iammod/device-authoriza
 import { IntrospectRequestDto } from '../models/iammod/introspect-request-dto.model';
 import { RevokeRequestDto } from '../models/iammod/revoke-request-dto.model';
 import { LogoutRequestDto } from '../models/iammod/logout-request-dto.model';
+import { ApplicationPermissionsDto } from '../models/iammod/application-permissions-dto.model';
+import { UserInfoDto } from '../models/iammod/user-info-dto.model';
 /**
  *
  */
@@ -68,11 +70,15 @@ export class OAuthService extends BaseService {
     const _url = `/connect/logout`;
     return this.request<void>('get', _url, data);
   }
+  permissions(): Observable<ApplicationPermissionsDto[]> {
+    return this.request<ApplicationPermissionsDto[]>('get', '/connect/permissions');
+  }
+
   /**
    * userInfo
    */
-  userInfo(): Observable<void> {
+  userInfo(): Observable<UserInfoDto> {
     const _url = `/connect/userinfo`;
-    return this.request<void>('get', _url);
+    return this.request<UserInfoDto>('get', _url);
   }
 }

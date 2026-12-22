@@ -4,6 +4,7 @@ using System.Text;
 using ApiService.Models;
 using IAMMod.Managers;
 using IAMMod.Models.OAuthDtos;
+using IAMMod.Models.PermissionDtos;
 using IAMMod.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -25,7 +26,10 @@ public sealed class OAuthEndpoints : RestEndpointBase
         group.MapPost("/revoke", Revoke).WithName("OAuth_Revoke").AllowAnonymous().RequireRateLimiting(WebConst.TokenEndpoint).Accepts<RevokeRequestDto>("application/x-www-form-urlencoded");
         group.MapGet("/logout", Logout).WithName("OAuth_Logout").AllowAnonymous();
         group.MapGet("/session-status", SessionStatus).WithName("OAuth_SessionStatus").RequireAuthorization();
-        group.MapGet("/userinfo", UserInfo).WithName("OAuth_UserInfo").RequireAuthorization();
+        group.MapGet("/permissions", Permissions).WithName("OAuth_Permissions").RequireAuthorization()
+            .Produces<List<ApplicationPermissionsDto>>().Produces(401);
+        group.MapGet("/userinfo", UserInfo).WithName("OAuth_UserInfo").RequireAuthorization()
+            .Produces<UserInfoDto>().Produces<OAuthErrorDto>(404).Produces(401);
     }
 
     private static async Task<IResult> Authorize(HttpContext context, [AsParameters] AuthorizeRequestDto request, AuthorizationManager authorization, ConsentManager consent, AuthorizationPolicyService policies, ILogger<OAuthEndpoints> logger)
@@ -213,16 +217,46 @@ public sealed class OAuthEndpoints : RestEndpointBase
         });
     }
 
-    private static async Task<IResult> UserInfo(HttpContext context, DiscoveryManager discovery, ILogger<OAuthEndpoints> logger)
+    public static async Task<IResult> Permissions(HttpContext context, PermissionManager permissions)
     {
-        var claim = context.User.FindFirst(ClaimTypes.NameIdentifier) ?? context.User.FindFirst(JwtRegisteredClaimNames.Sub);
-        if (claim is null || !Guid.TryParse(claim.Value, out var userId))
+        if (!TryGetUserId(context.User, out var userId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        return TypedResults.Ok(await permissions.GetApplicationPermissionsAsync(userId));
+    }
+
+    private static bool TryGetUserId(ClaimsPrincipal principal, out Guid userId)
+    {
+        var subject = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        return Guid.TryParse(subject, out userId) && !principal.HasClaim("gty", "client_credentials");
+    }
+
+    /// <summary>读取当前用户在已授权范围内的身份和企业资料。</summary>
+    public static async Task<IResult> UserInfo(HttpContext context, DiscoveryManager discovery, ILogger<OAuthEndpoints> logger)
+    {
+        if (!TryGetUserId(context.User, out var userId))
         {
             return TypedResults.Json(new OAuthErrorDto { Error = "invalid_token", ErrorDescription = Localizer.Message(Localizer.IAM_OAuthInvalidAccessToken) }, ApiJsonSerializerContext.Default.OAuthErrorDto, statusCode: 401);
         }
 
-        try { var scopes = context.User.FindFirst("scope")?.Value?.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList() ?? []; var result = await discovery.GetUserInfoAsync(userId, scopes); return result is null ? TypedResults.Json(new OAuthErrorDto { Error = "user_not_found", ErrorDescription = Localizer.Message(Localizer.IAM_UserNotFound) }, ApiJsonSerializerContext.Default.OAuthErrorDto, statusCode: 404) : TypedResults.Ok(result); }
-        catch (Exception ex) { logger.LogError(ex, "Failed to get user info"); return Problem(Localizer.Message(Localizer.IAM_OAuthUserInfoFailed), statusCode: StatusCodes.Status500InternalServerError); }
+        try
+        {
+            var scopes = context.User.FindAll("scope")
+                .SelectMany(scope => scope.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                .ToList();
+            var result = await discovery.GetUserInfoAsync(userId, scopes);
+            return result is null
+                ? TypedResults.Json(new OAuthErrorDto { Error = "user_not_found", ErrorDescription = Localizer.Message(Localizer.IAM_UserNotFound) },
+                    ApiJsonSerializerContext.Default.OAuthErrorDto, statusCode: 404)
+                : TypedResults.Ok(result);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to get user info");
+            return Problem(Localizer.Message(Localizer.IAM_OAuthUserInfoFailed), statusCode: StatusCodes.Status500InternalServerError);
+        }
     }
 
     private static IResult LoginRedirect(HttpContext context) => TypedResults.Redirect($"/Account/Login?returnUrl={Uri.EscapeDataString(context.Request.Path + context.Request.QueryString)}");

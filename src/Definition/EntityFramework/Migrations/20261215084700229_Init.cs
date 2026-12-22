@@ -190,6 +190,7 @@ public sealed class Init_20261215084700229Migration : Migration
             CREATE TABLE "OrganizationUsers" (
                 "CreatedTime" timestamp with time zone NOT NULL,
                 "Id" uuid NOT NULL,
+                "IsAdSynced" boolean NOT NULL,
                 "IsDeleted" boolean NOT NULL,
                 "IsPrimary" boolean NOT NULL,
                 "OrganizationId" uuid NOT NULL,
@@ -373,6 +374,7 @@ public sealed class Init_20261215084700229Migration : Migration
                 "PasswordSalt" text NOT NULL,
                 "PhoneNumber" text,
                 "PhoneNumberConfirmed" boolean NOT NULL,
+                "Position" character varying(256),
                 "SecurityStamp" text,
                 "UpdatedTime" timestamp with time zone NOT NULL,
                 "UserName" text NOT NULL,

@@ -145,6 +145,7 @@ export const I18N_KEYS = {
       "userName": "iam.user.userName",
       "email": "iam.user.email",
       "phoneNumber": "iam.user.phoneNumber",
+      "position": "iam.user.position",
       "password": "iam.user.password",
       "confirmPassword": "iam.user.confirmPassword",
       "status": "iam.user.status",
@@ -176,7 +177,17 @@ export const I18N_KEYS = {
       "batchLocked": "iam.user.batchLocked",
       "batchUnlocked": "iam.user.batchUnlocked",
       "invalidEmail": "iam.user.invalidEmail",
-      "passwordMismatch": "iam.user.passwordMismatch"
+      "passwordMismatch": "iam.user.passwordMismatch",
+      "roles": "iam.user.roles",
+      "organizations": "iam.user.organizations",
+      "accessFailedCount": "iam.user.accessFailedCount",
+      "assignRoles": "iam.user.assignRoles",
+      "searchPlaceholder": "iam.user.searchPlaceholder",
+      "assignRolesHint": "iam.user.assignRolesHint",
+      "rolesAssigned": "iam.user.rolesAssigned",
+      "rolesAssignFailed": "iam.user.rolesAssignFailed",
+      "expand": "iam.user.expand",
+      "collapse": "iam.user.collapse"
     },
     "organization": {
       "name": "iam.organization.name",

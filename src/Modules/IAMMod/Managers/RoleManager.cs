@@ -22,9 +22,15 @@ public class RoleManager(
     public async Task<PageList<RoleItemDto>> GetPageAsync(RoleFilterDto filter)
     {
         var query = _dbSet
-            .WhereNotNull(filter.Name, q => q.Name.Contains(filter.Name!))
             .WhereNotNull(filter.StartDate, q => q.CreatedTime >= filter.StartDate)
             .WhereNotNull(filter.EndDate, q => q.CreatedTime <= filter.EndDate);
+        var search = string.IsNullOrWhiteSpace(filter.Search) ? filter.Name : filter.Search;
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var normalizedSearch = search.Trim().ToUpperInvariant();
+            query = query.Where(q => q.Name.ToUpper().Contains(normalizedSearch)
+                || (q.Description != null && q.Description.ToUpper().Contains(normalizedSearch)));
+        }
 
         var count = await query.CountAsync();
         var rows = await query.OrderByDescending(item => item.CreatedTime)

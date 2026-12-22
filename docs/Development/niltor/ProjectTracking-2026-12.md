@@ -1,5 +1,17 @@
 # niltor · 2026-12 · V1
 
+## 2026-12-22 权限新增弹窗客户端回显
+
+[PD0007](../../UserStory/V1/PD0007-AdminNavigation.md) · [PT0007](../V1/PT0007-AdminNavigation.md) · implemented · 4/4
+
+2026-12-22 完成 TASK-004。`PermissionListComponent` 将 `clientId` 改为 signal，新增弹窗的客户端 ID 和标签统一取当前 `selectedClient`，修复固定显示第一项的问题。修复前权限列表 Jest 失败，修复后 `pnpm exec jest --runInBand permission/list/list.spec.ts` 1/1 通过，`pnpm exec ng build --configuration development` 通过。未浏览器实测，仅前端变更，无 Native AOT 影响。
+
+## 2026-12-21 UserInfo 字段调整
+
+[PD0017](../../UserStory/V1/PD0017-UserInfo.md) · [PT0017](../V1/PT0017-UserInfo.md) · implemented · 2/2
+
+精简 UserInfo，按 profile 和 email 返回企业资料。已同步发现文档、OpenAPI 和管理台客户端。Linux Native AOT 发布、四种授权范围及匿名请求验证、Angular 构建和 43 项测试通过。保留 HybridCache 告警。
+
 ## 2026-12-15 Windows AD 域登录
 
 [PD0010](../../UserStory/V1/PD0010-ActiveDirectory.md) · [PT0010](../V1/PT0010-ActiveDirectory.md) · in-progress · 9/10
@@ -45,3 +57,11 @@
 - 2026-12-17 V1 [PT0013](../V1/PT0013-ApiErrors.md) / PD0013 接口错误提示（实现 4/4）。补充业务拒绝原因、中英文资源、空错误响应及管理台展示。API 构建、Jest 32 项、Angular 开发构建、中间件 22 例和 Windows AOT 14 次请求通过。HybridCache 存在裁剪和 AOT 警告，Linux 跨系统发布受阻，未联调真实数据库。
 - 2026-12-18 V1 [PT0013](../V1/PT0013-ApiErrors.md) / PD0013 SC5（5/5）统一 IAM API 中英文错误和管理台语言请求头。API 与 Angular 构建、Jest 33 项、Windows Native AOT 双语 56 项及两次 500 验证通过。HybridCache 警告保留，未联调真实数据库或复验 Linux AOT。
 - 2026-12-18 [PT0014](../V1/PT0014-ClientConfigurationCopy.md) 同步客户端配置复制及手动回退。修复静态词典加载时的循环依赖。生产构建、37 项 Jest 与 Edge 模拟 HTTP 接口及剪贴板验证通过。仅前端变更，无 Native AOT 影响。
+
+## 2026-12-22 管理台与应用授权
+
+[PD0018](../../UserStory/V1/PD0018-AccessManagement.md) · [PT0018](../V1/PT0018-AccessManagement.md) · done 4/4
+
+完成用户角色和直属组织组合筛选、角色批量追加和编辑、详情、角色检索、客户端列表和组织树修复。新增用户令牌角色数组、UserInfo 角色组织及分应用权限。WebApp Jest 48/48、生产构建、Edge 模拟交互、ApiService 构建与 win-x64 Native AOT 发布通过。修复原生组织筛选 500 后，独立 PostgreSQL 18 联调通过。保留 HybridCache 分析警告，未发布 Linux 产物。
+
+2026-12-22 · PT0018 TASK-005 · done 5/5。usage.md 第 5 章补充 JWT、UserInfo、应用权限对接示例。校对契约及 JSON 样例，仅文档，无 AOT 影响。

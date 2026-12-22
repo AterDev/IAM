@@ -1,6 +1,6 @@
 # IAM 单点登录接入提示词
 
-先按第 1 章在 IAM 管理后台登记应用。前后端分离项目继续阅读第 2、3 章，FastAPI 服务端渲染项目跳到第 4 章。以下示例使用独立域名，接入时按实际环境替换。
+先按第 1 章在 IAM 管理后台登记应用。前后端分离项目继续阅读第 2、3 章，FastAPI 服务端渲染项目跳到第 4 章。登录后解析令牌、读取用户资料和获取应用权限见第 5 章。以下示例使用独立域名，接入时按实际环境替换。
 
 ## 1. IAM 管理后台配置
 
@@ -117,3 +117,132 @@ IAM_POST_LOGOUT_REDIRECT_URI=https://web.xxx.com/?logged_out=1
 4. 用户退出时清除本地会话并发起 IAM 退出。接收 IAM POST 的 logout_token，使用 JWKS 验签，校验 iss、aud、iat、exp、退出事件和 sid，拒绝 nonce，按 jti 防重放并按 sid 撤销会话。退出页显示“已退出”和“返回登录页”。
 5. 同一浏览器双向测试首次登录、跨系统免输密码、退出及重新登录。分别验证后端会话和旧访问令牌何时失效。
 ```
+
+## 5. 登录后读取令牌、用户资料和应用权限
+
+| 对接需求 | 数据来源 | 关键字段 |
+| --- | --- | --- |
+| 确认登录用户、读取签发时的角色 | OIDC 客户端校验后的 `id_token` | `iss`、`sub`、`roles` |
+| 访问业务 API | `access_token` | `aud`、`scope`、`client_id` |
+| 获取当前用户资料、角色和所属组织 | `GET /connect/userinfo` | `sub`、`roles`、`organizations` |
+| 获取当前用户在各应用的权限码 | `GET /connect/permissions` | `clientId`、`menus`、`buttons`、`business` |
+
+以下示例沿用第 1 章的 `react_spa`。为了展示邮箱，示例额外申请并获准了 `email`。所有用户、时间和权限码均为示例值。
+
+### 5.1 用户令牌的 JWT 载荷
+
+授权码登录后，`access_token` 解码得到的主要字段如下。解码只能查看内容，业务 API 仍须按第 2 章验证令牌。
+
+```json
+{
+  "iss": "https://iam.xxx.com",
+  "sub": "11111111-1111-4111-8111-111111111111",
+  "aud": ["sample_api", "iam_api"],
+  "client_id": "react_spa",
+  "scope": "openid profile email sample_api",
+  "sid": "session-example",
+  "name": "lin",
+  "email": "lin@example.com",
+  "roles": ["Editor"],
+  "iat": 1797897600,
+  "nbf": 1797897600,
+  "exp": 1797901200
+}
+```
+
+| 字段 | 含义和读取方式 |
+| --- | --- |
+| `iss`、`sub` | 签发方和用户 ID。用两者关联本地账号，用户名和邮箱可能变更。 |
+| `aud` | 访问令牌的目标资源，可能是字符串或数组。包含应用获准访问的资源名称，也可能含部署配置的默认受众。 |
+| `client_id`、`scope` | 发起请求的应用和获准的作用域。按空格拆分 `scope` 后逐项匹配。 |
+| `sid` | 登录会话标识，有会话时返回。设备授权流程可能没有此字段，并通过 `gty` 标明授权类型。 |
+| `name`、`email` | IAM 用户名和账号邮箱。邮箱有值时写入用户令牌。 |
+| `roles` | **角色名称字符串数组**。单个角色仍为数组，无角色为 `[]`。兼容旧客户端的角色声明未在示例中展开。 |
+| `iat`、`nbf`、`exp` | 签发、生效和过期时间，均为 Unix 时间戳，单位为秒。 |
+
+获准 `openid` 时还会签发 `id_token`。它同样包含签发方、用户 ID、用户名、角色数组和时间字段，邮箱和会话标识按实际情况返回。`aud` 为当前客户端 ID（如 `react_spa`），授权请求传入 `nonce` 时会原样返回。不要依赖 ID Token 提供 `scope`、`client_id` 或权限码。角色变更后，已签发令牌的内容保持不变，新令牌才反映最新角色。
+
+### 5.2 获取用户资料、角色与组织
+
+以下两个接口都向 IAM 发起请求，使用当前用户的访问令牌。不要传 ID Token、刷新令牌或客户端凭据模式的令牌。无需传入用户 ID。
+
+```http
+GET /connect/userinfo HTTP/1.1
+Host: iam.xxx.com
+Authorization: Bearer <access_token>
+```
+
+成功返回 HTTP 200，响应体直接是用户对象。
+
+```json
+{
+  "sub": "11111111-1111-4111-8111-111111111111",
+  "name": "lin",
+  "preferred_username": "lin",
+  "userName": "lin",
+  "adUserName": "lin.ad",
+  "displayName": "林晓",
+  "position": "产品经理",
+  "description": "负责订单系统",
+  "email": "lin@example.com",
+  "roles": [
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "name": "Editor",
+      "identifier": "EDITOR"
+    }
+  ],
+  "organizations": [
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "产品部",
+      "identifier": "/33333333-3333-4333-8333-333333333333/"
+    }
+  ]
+}
+```
+
+- `sub` 始终返回，应与 ID Token 中的 `sub` 一致。
+- 获准 `profile` 后，`name`、`preferred_username`、`userName` 均为 IAM 用户名。`adUserName` 为域账号，`displayName` 为显示名，`position` 为职位，`description` 为描述。
+- `profile` 还会返回 **角色和组织对象数组**。角色的 `identifier` 为规范化角色名，组织的 `identifier` 为组织层级路径。组织移动后路径可能改变，持久关联请使用 `id`。数组只列出用户直接关联的组织。
+- `email` 单独受同名作用域控制。未授权或值为 null 的字段会省略。已获准 `profile` 但没有角色或组织时，相应数组为 `[]`。
+
+### 5.3 按应用获取当前用户的权限
+
+```http
+GET /connect/permissions HTTP/1.1
+Host: iam.xxx.com
+Authorization: Bearer <access_token>
+```
+
+成功返回 HTTP 200，响应体直接是应用分组数组。接口汇总当前用户通过角色获得的权限，同一应用同一类别内的权限码会去重。
+
+```json
+[
+  {
+    "clientId": "fastapi_web",
+    "menus": ["reports"],
+    "buttons": [],
+    "business": ["reports.read"]
+  },
+  {
+    "clientId": "react_spa",
+    "menus": ["orders"],
+    "buttons": ["orders.export"],
+    "business": ["orders.approve"]
+  }
+]
+```
+
+先用应用登记的客户端 ID 精确匹配 `clientId`，再按类别判断权限。不要取数组第一项，也不要合并其他应用的同名权限。
+
+```ts
+const app = permissions.find(item => item.clientId === 'react_spa');
+const showOrders = app?.menus.includes('orders') ?? false;
+const showExport = app?.buttons.includes('orders.export') ?? false;
+const canApprove = app?.business.includes('orders.approve') ?? false;
+```
+
+`menus`、`buttons`、`business` 分别为菜单、按钮和业务权限码数组。未归属应用的权限不会返回。没有任何应用权限时返回 `[]`，找不到当前应用时按无权限处理。前端用这些结果控制界面，业务 API 仍需校验操作权限。
+
+两个接口遇到无效或过期访问令牌时返回 HTTP 401。UserInfo 在用户不存在时返回 HTTP 404。请求失败时不要沿用上一位用户的资料和权限。

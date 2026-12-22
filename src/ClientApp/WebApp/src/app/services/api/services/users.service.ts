@@ -6,6 +6,7 @@ import { UserItemDto } from '../models/iammod/user-item-dto.model';
 import { UserAddDto } from '../models/iammod/user-add-dto.model';
 import { UserDetailDto } from '../models/iammod/user-detail-dto.model';
 import { UserUpdateDto } from '../models/iammod/user-update-dto.model';
+import { UserRoleAssignmentDto } from '../models/iammod/user-role-assignment-dto.model';
 /**
  *
  */
@@ -23,9 +24,9 @@ export class UsersService extends BaseService {
    * @param pageSize any
    * @param orderBy string
    */
-  getUsers(userName: string | null, email: string | null, phoneNumber: string | null, lockoutEnabled: boolean | null, startDate: Date | null, endDate: Date | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null): Observable<PageList<UserItemDto>> {
+  getUsers(userName: string | null, email: string | null, phoneNumber: string | null, lockoutEnabled: boolean | null, startDate: Date | null, endDate: Date | null, pageIndex: any | null, pageSize: any | null, orderBy: string | null, search: string | null = null, roleIds: string[] | null = null, organizationId: string | null = null): Observable<PageList<UserItemDto>> {
     const _url = `/api/Users/filter`;
-    const data = { userName: userName ?? null, email: email ?? null, phoneNumber: phoneNumber ?? null, lockoutEnabled: lockoutEnabled ?? null, startDate: startDate ?? null, endDate: endDate ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null };
+    const data = { userName: userName ?? null, email: email ?? null, phoneNumber: phoneNumber ?? null, lockoutEnabled: lockoutEnabled ?? null, startDate: startDate ?? null, endDate: endDate ?? null, pageIndex: pageIndex ?? null, pageSize: pageSize ?? null, search: search ?? null, roleIds: roleIds ?? null, organizationId: organizationId ?? null };
     return this.request<PageList<UserItemDto>>('post', _url, data);
   }
   /**
@@ -95,6 +96,11 @@ export class UsersService extends BaseService {
    */
   assignRoles(id: string, data: string[]): Observable<boolean> {
     const _url = `/api/Users/${id}/roles`;
+    return this.request<boolean>('post', _url, data);
+  }
+  /** Append roles to multiple users without removing existing assignments. */
+  assignRolesToUsers(data: UserRoleAssignmentDto): Observable<boolean> {
+    const _url = `/api/Users/roles`;
     return this.request<boolean>('post', _url, data);
   }
 }

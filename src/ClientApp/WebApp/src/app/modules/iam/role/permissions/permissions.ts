@@ -47,7 +47,7 @@ export class RolePermissionsComponent implements OnInit {
   readonly clientTree = signal<PermissionTreeNodeDto[]>([]);
   readonly currentClientCodes = signal<Set<string>>(new Set());
   readonly baselineRoleCodes = signal<Set<string>>(new Set());
-  readonly selectedClient = computed(() => this.clients().find((client) => client.id === this.clientId) ?? null);
+  readonly selectedClient = computed(() => this.clients().find((client) => client.id === this.clientId()) ?? null);
   readonly selectedCodes = signal<Set<string>>(new Set());
   readonly typeTabs = [
     { labelKey: I18N_KEYS.iam.permission.typeOptions.menu, value: PermissionType.Menu },
@@ -55,7 +55,7 @@ export class RolePermissionsComponent implements OnInit {
     { labelKey: I18N_KEYS.iam.permission.typeOptions.business, value: PermissionType.Business },
   ];
 
-  clientId: string | null = null;
+  readonly clientId = signal<string | null>(null);
   type = PermissionType.Menu;
   keyword = '';
   activeTabIndex = 0;
@@ -82,7 +82,7 @@ export class RolePermissionsComponent implements OnInit {
   hasChild = (_: number, node: PermissionTreeNodeDto) => !!node.children && node.children.length > 0;
 
   loadTree(): void {
-    if (!this.clientId || !this.roleId) {
+    if (!this.clientId() || !this.roleId) {
       this.clientTree.set([]);
       this.currentClientCodes.set(new Set());
       this.selectedCodes.set(new Set());
@@ -92,7 +92,7 @@ export class RolePermissionsComponent implements OnInit {
     }
 
     this.isLoading.set(true);
-    this.api.roles.getPermissionTree(this.roleId, this.clientId, null, null, null, null, null, 1, 2000, null).subscribe({
+    this.api.roles.getPermissionTree(this.roleId, this.clientId(), null, null, null, null, null, 1, 2000, null).subscribe({
       next: (tree) => {
         this.clientTree.set(tree);
         this.currentClientCodes.set(new Set(this.collectCodes(tree)));
@@ -128,11 +128,11 @@ export class RolePermissionsComponent implements OnInit {
   }
 
   selectClient(client: ClientItemDto): void {
-    if (this.clientId === client.id) {
+    if (this.clientId() === client.id) {
       return;
     }
 
-    this.clientId = client.id;
+    this.clientId.set(client.id);
     this.keyword = '';
     this.activeTabIndex = 0;
     this.type = PermissionType.Menu;
@@ -231,8 +231,8 @@ export class RolePermissionsComponent implements OnInit {
         this.clients.set(clients.data);
         this.baselineRoleCodes.set(new Set(roleCodes));
 
-        if (!this.clientId && clients.data.length > 0) {
-          this.clientId = clients.data[0].id;
+        if (!this.clientId() && clients.data.length > 0) {
+          this.clientId.set(clients.data[0].id);
         }
 
         this.loadTree();

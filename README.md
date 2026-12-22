@@ -67,7 +67,9 @@ AppHost 在本地开发时注入两个示例配置，IAM 在空库首次初始�
 - 撤销端点：`/connect/revoke`
 - 登出端点：`/connect/logout`
 - 当前会话检查：`GET /connect/session-status`，使用 Bearer Access Token
-- UserInfo：`/connect/userinfo`
+- UserInfo：`/connect/userinfo`。返回 `sub`，授权 `profile` 后可读取 `name`、`preferred_username`、`userName`、`adUserName`、`displayName`、`position`、`description`、`roles`、`organizations`，授权 `email` 后可读取邮箱。缺失值省略。[字段兼容说明](docs/UserStory/V1/PD0017-UserInfo.md)
+- 用户访问令牌与 ID Token 的 `roles` 是角色名数组。UserInfo 中的角色与组织则包含 `id`、`name` 和 `identifier`。标识分别取规范化角色名与组织路径。
+- 使用用户访问令牌请求 `GET /connect/permissions`，可获取当前用户在各应用中的权限码。[分组格式与示例](docs/UserStory/V1/PD0018-AccessManagement.md)
 
 ### 登录与退出
 

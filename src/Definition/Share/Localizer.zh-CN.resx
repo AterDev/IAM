@@ -165,6 +165,9 @@
   <data name="UserNotFound" xml:space="preserve">
     <value>用户不存在</value>
   </data>
+  <data name="UserRoleAssignmentRequired" xml:space="preserve">
+    <value>请至少选择一个用户和一个角色。</value>
+  </data>
   <data name="RoleNotFound" xml:space="preserve">
     <value>角色不存在</value>
   </data>

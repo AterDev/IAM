@@ -1,0 +1,17 @@
+.d-flex.align-items-center.gap-1 {
+  flex-wrap: wrap;
+}
+
+.organization-tree-node {
+  display: flex;
+  align-items: center;
+  min-width: 220px;
+}
+
+.organization-tree-node [mat-menu-item] {
+  flex: 1;
+}
+
+.organization-tree-children {
+  margin-left: 16px;
+}

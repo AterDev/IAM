@@ -20,6 +20,9 @@ public class OrganizationUser : EntityBase
     /// </summary>
     public bool IsPrimary { get; set; }
 
+    /// <summary>Only directory-created memberships follow subsequent AD moves.</summary>
+    public bool IsAdSynced { get; set; }
+
     /// <summary>
     /// Organization navigation
     /// </summary>

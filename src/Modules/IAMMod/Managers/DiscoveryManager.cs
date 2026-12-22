@@ -58,24 +58,15 @@ public class DiscoveryManager(
             [
                 "sub",
                 "name",
-                "given_name",
-                "family_name",
-                "middle_name",
-                "nickname",
                 "preferred_username",
-                "profile",
-                "picture",
-                "website",
+                "userName",
+                "adUserName",
+                "displayName",
+                "position",
+                "roles",
+                "organizations",
+                "description",
                 "email",
-                "email_verified",
-                "gender",
-                "birthdate",
-                "zoneinfo",
-                "locale",
-                "phone_number",
-                "phone_number_verified",
-                "address",
-                "updated_at",
             ],
             CodeChallengeMethodsSupported = ["S256"],
             RequestParameterSupported = false,
@@ -183,35 +174,24 @@ public class DiscoveryManager(
             .Users.Where(u => u.Id == userId && !u.IsDeleted)
             .FirstOrDefaultAsync();
 
-        if (user == null)
+        if (user is null || !scopes.Contains("profile"))
         {
-            return null;
+            return user is null ? null : UserInfoDto.FromEntity(user, false, scopes.Contains("email"));
         }
 
-        var userInfo = new UserInfoDto { Sub = user.Id.ToString() };
+        var roleIds = await _dbContext.UserRoles.Where(item => item.UserId == userId)
+            .Select(item => item.RoleId).ToScalarListAsync();
+        List<Role> roles = roleIds.Count == 0 ? [] : await _dbContext.Roles
+            .Where(item => !item.IsDeleted && Enumerable.Contains(roleIds, item.Id)).ToListAsync();
+        var organizationIds = await _dbContext.OrganizationUsers.Where(item => item.UserId == userId)
+            .Select(item => item.OrganizationId).ToScalarListAsync();
+        List<Organization> organizations = organizationIds.Count == 0 ? [] : await _dbContext.Organizations
+            .Where(item => !item.IsDeleted && Enumerable.Contains(organizationIds, item.Id)).ToListAsync();
 
-        // Add profile claims if 'profile' scope is included
-        if (scopes.Contains("profile"))
-        {
-            userInfo.Name = user.UserName;
-            userInfo.PreferredUsername = user.UserName;
-            // Additional profile fields can be added based on user properties
-        }
-
-        // Add email claims if 'email' scope is included
-        if (scopes.Contains("email"))
-        {
-            userInfo.Email = user.Email;
-            userInfo.EmailVerified = user.EmailConfirmed;
-        }
-
-        // Add phone claims if 'phone' scope is included
-        if (scopes.Contains("phone"))
-        {
-            userInfo.PhoneNumber = user.PhoneNumber;
-            userInfo.PhoneNumberVerified = user.PhoneNumberConfirmed;
-        }
-
-        return userInfo;
+        return UserInfoDto.FromEntity(user, true, scopes.Contains("email"),
+            roles.OrderBy(role => role.Name)
+                .Select(role => new UserAffiliationDto(role.Id, role.Name, role.NormalizedName)).ToList(),
+            organizations.OrderBy(org => org.Path)
+                .Select(org => new UserAffiliationDto(org.Id, org.Name, org.Path ?? $"/{org.Id}/")).ToList());
     }
 }

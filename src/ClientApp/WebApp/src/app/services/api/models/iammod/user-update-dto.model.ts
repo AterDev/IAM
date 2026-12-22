@@ -14,4 +14,6 @@ export interface UserUpdateDto {
   isTwoFactorEnabled?: boolean | null;
   /** lockoutEnabled */
   lockoutEnabled?: boolean | null;
+  /** Complete role assignment when supplied */
+  roleIds?: string[] | null;
 }

@@ -42,6 +42,18 @@
           <span>{{ user()!.phoneNumber || '-' }}</span>
         </div>
         <div class="info-item">
+          <label>{{ i18n.iam.user.position | translate }}:</label>
+          <span>{{ user()!.position || '-' }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.user.roles | translate }}:</label>
+          <span>{{ roleNames() }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.user.organizations | translate }}:</label>
+          <span>{{ organizationNames() }}</span>
+        </div>
+        <div class="info-item">
           <label>{{ i18n.iam.user.status | translate }}:</label>
           <span>
             <mat-chip [class.locked]="isUserLocked(user()!.lockoutEnd)" [class.active]="!isUserLocked(user()!.lockoutEnd)">
@@ -75,6 +87,14 @@
               {{ user()!.isTwoFactorEnabled ? 'check_circle' : 'cancel' }}
             </mat-icon>
           </span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.user.accessFailedCount | translate }}:</label>
+          <span>{{ user()!.accessFailedCount }}</span>
+        </div>
+        <div class="info-item">
+          <label>{{ i18n.iam.common.updatedTime | translate }}:</label>
+          <span>{{ user()!.updatedTime | date:'yyyy-MM-dd HH:mm:ss' }}</span>
         </div>
         <div class="info-item">
           <label>{{ i18n.iam.common.createdTime | translate }}:</label>

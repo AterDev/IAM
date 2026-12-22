@@ -1,0 +1,22 @@
+<h2 mat-dialog-title>{{ i18n.iam.user.assignRoles | translate }}</h2>
+<mat-dialog-content>
+  <p>{{ i18n.iam.user.assignRolesHint | translate: { count: data.userIds.length } }}</p>
+  @if (isLoading()) {
+    <mat-spinner diameter="40"></mat-spinner>
+  } @else {
+    <mat-form-field appearance="outline" class="w-100">
+      <mat-label>{{ i18n.iam.user.roles | translate }}</mat-label>
+      <mat-select [formControl]="selectedRoleIds" multiple>
+        @for (role of roles(); track role.id) {
+          <mat-option [value]="role.id">{{ role.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close [disabled]="isSubmitting">{{ i18n.iam.common.cancel | translate }}</button>
+  <button mat-raised-button (click)="submit()" [disabled]="isSubmitting || isLoading() || selectedRoleIds.value.length === 0">
+    {{ i18n.iam.common.save | translate }}
+  </button>
+</mat-dialog-actions>

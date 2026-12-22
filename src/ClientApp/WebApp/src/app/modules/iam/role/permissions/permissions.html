@@ -18,7 +18,7 @@
         @if (clients().length > 0) {
         <mat-nav-list>
           @for (client of clients(); track trackByClientId($index, client)) {
-          <button mat-list-item type="button" class="rounded-3 mb-1" [activated]="client.id === clientId"
+          <button mat-list-item type="button" [activated]="client.id === clientId()"
             (click)="selectClient(client)">
             <mat-icon matListItemIcon>apps</mat-icon>
             <span matListItemTitle>{{ client.displayName || client.clientId }}</span>
