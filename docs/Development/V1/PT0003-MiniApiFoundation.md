@@ -32,3 +32,9 @@
 - 旧的增量升级和归档逻辑已随迁移重建移除。旧库不能直接套用当前 Init。
 - ApiService 的 dotnet build 和 linux-x64 Native AOT 发布、启动通过，HybridCache 仍有裁剪和 AOT 告警。原生产物 OpenAPI 88 条路径，无旧契约，旧路径 GET 404、POST 405，行为与未知路径一致。IAM 用户筛选仍要求身份认证。
 - WebApp 的 node scripts/check-module-i18n.js、pnpm build 和 Jest 9 套 25 项通过。
+
+### 2026-12-24 类型拆分
+- [x] 拆分终结点及其他手写多类型文件，复核注册清单、构建与 AOT 发布。
+- 25 个多类型文件拆为 94 个独立文件，含 12 个终结点类。Roslyn 复查仓库 349 个 C# 文件，无多类型声明。OAuthConst 内的常量类和 RestEndpointBase.ApiResult<T> 提至各自命名空间，直接引用旧嵌套类型的外部程序集需调整并重编译。
+- dotnet build IAM.slnx --no-restore 和单独构建 Perigon.AspNetCore.SourceGeneration 通过。19 个终结点组生成注册文件哈希与拆分前一致。dotnet publish src/Services/ApiService -c Release -r win-x64 --self-contained true 通过，保留实体 CS8618 和 HybridCache IL2026、IL3053、IL2104 警告。
+- Windows 原生产物配合隔离 PostgreSQL 验证管理员登录、9 组分页查询、授权查询及 TestApiErrorLanguages.ps1 的 64 项用例通过。未执行 Linux 原生发布。

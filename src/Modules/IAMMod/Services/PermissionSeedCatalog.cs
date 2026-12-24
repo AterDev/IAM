@@ -1,5 +1,3 @@
-using Entity.IAMMod;
-
 namespace IAMMod.Services;
 
 /// <summary>
@@ -58,18 +56,4 @@ public static class PermissionSeedCatalog
                 Type: PermissionType.Business);
         }
     }
-}
-
-/// <summary>
-/// Permission seed record.
-/// </summary>
-public sealed record PermissionSeedDefinition(
-    string Code,
-    string Name,
-    PermissionType Type,
-    string? path = null,
-    IReadOnlyList<PermissionSeedDefinition>? children = null)
-{
-    public string? Path { get; init; } = path;
-    public IReadOnlyList<PermissionSeedDefinition> Children { get; init; } = children ?? [];
 }

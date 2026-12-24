@@ -29,6 +29,7 @@
         });
       </script>
       <p>已通过 IAM 登录：{{ user.get('preferred_username') or user.get('name') or user.get('email') or user.get('sub') }}</p>
+      <p>角色：{{ user.get('roles', []) | join('、') or '无' }}</p>
       <p><a href="/api/me">查看当前会话</a></p>
       <p><a href="/api/protected">查看受保护的 Python 服务数据</a></p>
       <form method="post" action="/logout">

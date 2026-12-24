@@ -1,4 +1,5 @@
 import { OidcSessionService } from '../shared/oidc-session.service';
+import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -33,11 +34,23 @@ export class ProtectedComponent {
   private readonly translate = inject(TranslateService);
 
   readonly userData = inject(OidcSessionService).user;
+  readonly tokenRoles = signal<string[]>([]);
   readonly apiResponse = signal<unknown>(null);
   readonly loading = signal(false);
   readonly i18n = I18N_KEYS;
 
+  constructor() {
+    inject(OidcSecurityService).getPayloadFromAccessToken().pipe(takeUntilDestroyed()).subscribe((payload) => {
+      const roles = payload?.roles;
+      if (Array.isArray(roles) && roles.every((role): role is string => typeof role === 'string')) {
+        this.tokenRoles.set(roles);
+      }
+    });
+  }
 
+  rolesLabel(): string {
+    return this.tokenRoles().join(', ') || this.translate.instant(this.i18n.common.notAvailable);
+  }
 
   callPublicApi() {
     this.invokeApi('/api/public', this.i18n.protected.publicApiSuccess, this.i18n.protected.publicApiError);

@@ -65,7 +65,7 @@ public class OrganizationManager(
         // Check if name already exists under same parent
         if (await _dbSet.Where(q => q.Name == dto.Name && q.ParentId == dto.ParentId).AnyAsync())
         {
-            throw new BusinessException("OrganizationNameExists", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.OrganizationNameExists, StatusCodes.Status400BadRequest);
         }
 
         return await ExecuteInTransactionAsync(async () =>
@@ -78,7 +78,7 @@ public class OrganizationManager(
                 parent = await FindAsync(parentId);
                 if (parent == null)
                 {
-                    throw new BusinessException("ParentOrganizationNotFound", StatusCodes.Status404NotFound);
+                    throw new BusinessException(Localizer.ParentOrganizationNotFound, StatusCodes.Status404NotFound);
                 }
                 level = parent.Level + 1;
             }
@@ -103,7 +103,7 @@ public class OrganizationManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("OrganizationNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.OrganizationNotFound, StatusCodes.Status404NotFound);
         }
 
         // Check the effective target sibling scope before changing any entity values.
@@ -115,7 +115,7 @@ public class OrganizationManager(
         if ((nameChanged || parentChanged)
             && await _dbSet.Where(q => q.Name == targetName && q.ParentId == targetParentId && q.Id != id).AnyAsync())
         {
-            throw new BusinessException("OrganizationNameExists", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.OrganizationNameExists, StatusCodes.Status400BadRequest);
         }
 
         if (nameChanged)
@@ -129,13 +129,13 @@ public class OrganizationManager(
             // Check for circular reference
             if (await IsCircularReferenceAsync(id, parentId))
             {
-                throw new BusinessException("CircularReference", StatusCodes.Status400BadRequest);
+                throw new BusinessException(Localizer.CircularReference, StatusCodes.Status400BadRequest);
             }
 
             var parent = await FindAsync(parentId);
             if (parent == null)
             {
-                throw new BusinessException("ParentOrganizationNotFound", StatusCodes.Status404NotFound);
+                throw new BusinessException(Localizer.ParentOrganizationNotFound, StatusCodes.Status404NotFound);
             }
 
             entity.ParentId = parentId;
@@ -184,18 +184,18 @@ public class OrganizationManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("OrganizationNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.OrganizationNotFound, StatusCodes.Status404NotFound);
         }
 
         // Check if has children
         if (await _dbSet.Where(q => q.ParentId == id).AnyAsync())
         {
-            throw new BusinessException("OrganizationHasChildren", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.OrganizationHasChildren, StatusCodes.Status400BadRequest);
         }
 
         if (await _dbContext.OrganizationUsers.Where(item => item.OrganizationId == id).AnyAsync())
         {
-            throw new BusinessException("OrganizationHasUsers", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.OrganizationHasUsers, StatusCodes.Status400BadRequest);
         }
 
         await DeleteOrUpdateAsync([id], softDelete);
@@ -246,7 +246,7 @@ public class OrganizationManager(
         var organization = await FindAsync(organizationId);
         if (organization == null)
         {
-            throw new BusinessException("OrganizationNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.OrganizationNotFound, StatusCodes.Status404NotFound);
         }
 
         var existing = await _dbContext.OrganizationUsers
@@ -272,7 +272,7 @@ public class OrganizationManager(
         var organization = await FindAsync(organizationId);
         if (organization == null)
         {
-            throw new BusinessException("OrganizationNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.OrganizationNotFound, StatusCodes.Status404NotFound);
         }
 
         return await _dbContext.OrganizationUsers

@@ -6,14 +6,6 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace ApiService.Browser;
 
-internal sealed record PendingMfaState(
-    Guid UserId,
-    string UserName,
-    bool RememberMe,
-    string? ReturnUrl,
-    DateTimeOffset ExpiresAt,
-    bool IsDomainLogin = false);
-
 public sealed class BrowserFlowState(
     IDataProtectionProvider dataProtectionProvider,
     IMemoryCache memoryCache)

@@ -84,7 +84,7 @@ public class ScopeManager(
     {
         if (await _dbSet.Where(q => q.Name == dto.Name).AnyAsync())
         {
-            throw new BusinessException("ScopeNameExists", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.ScopeNameExists, StatusCodes.Status400BadRequest);
         }
 
         var entity = new ApiScope
@@ -120,7 +120,7 @@ public class ScopeManager(
 
         if (entity == null)
         {
-            throw new BusinessException("ScopeNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.ScopeNotFound, StatusCodes.Status404NotFound);
         }
 
         if (dto.DisplayName != null)
@@ -171,7 +171,7 @@ public class ScopeManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("ScopeNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.ScopeNotFound, StatusCodes.Status404NotFound);
         }
 
         await DeleteOrUpdateAsync([id], softDelete: true);

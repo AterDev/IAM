@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace ApiSampleService;
@@ -18,7 +19,7 @@ internal static class WeatherForecastEndpoints
 
     public static Ok<WeatherForecastDto> Get(HttpContext context, ILoggerFactory loggerFactory)
     {
-        var userId = context.User.FindFirst("sub")?.Value;
+        var userId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         loggerFactory.CreateLogger(typeof(WeatherForecastEndpoints).FullName!)
             .LogInformation("Weather forecast requested by user: {UserId}", userId);
         return TypedResults.Ok(new WeatherForecastDto("成功获取天气预报",

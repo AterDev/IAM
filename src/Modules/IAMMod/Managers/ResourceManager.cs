@@ -64,7 +64,7 @@ public class ResourceManager(
     {
         if (await _dbSet.Where(q => q.Name == dto.Name).AnyAsync())
         {
-            throw new BusinessException("ResourceNameExists", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.ResourceNameExists, StatusCodes.Status400BadRequest);
         }
 
         var entity = new ApiResource { Name = dto.Name, DisplayName = dto.DisplayName, Description = dto.Description };
@@ -83,7 +83,7 @@ public class ResourceManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("ResourceNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.ResourceNotFound, StatusCodes.Status404NotFound);
         }
 
         if (dto.DisplayName != null)
@@ -113,7 +113,7 @@ public class ResourceManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("ResourceNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.ResourceNotFound, StatusCodes.Status404NotFound);
         }
 
         await DeleteOrUpdateAsync([id], softDelete: true);

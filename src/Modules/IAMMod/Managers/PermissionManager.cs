@@ -177,7 +177,7 @@ public class PermissionManager(
 
         if (entity == null)
         {
-            throw new BusinessException("PermissionNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.PermissionNotFound, StatusCodes.Status404NotFound);
         }
 
         await ValidatePermissionUpsertAsync(dto, id);
@@ -224,7 +224,7 @@ public class PermissionManager(
         var permissionIds = await CollectPermissionIdsAsync(id);
         if (permissionIds.Count == 0)
         {
-            throw new BusinessException("PermissionNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.PermissionNotFound, StatusCodes.Status404NotFound);
         }
 
         await _dbContext.RolePermissions
@@ -254,7 +254,7 @@ public class PermissionManager(
         var role = await _dbContext.Roles.Where(item => item.Id == roleId).FirstOrDefaultAsync();
         if (role == null)
         {
-            throw new BusinessException("RoleNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.RoleNotFound, StatusCodes.Status404NotFound);
         }
 
         var permissionCodes = NormalizePermissionCodes(dto.PermissionCodes);
@@ -266,7 +266,7 @@ public class PermissionManager(
 
         if (permissions.Count != permissionCodes.Count)
         {
-            throw new BusinessException("PermissionNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.PermissionNotFound, StatusCodes.Status404NotFound);
         }
 
         await _dbContext.TransactionAsync(async ct =>
@@ -332,7 +332,7 @@ public class PermissionManager(
 
         if (permissions.Count != normalizedPermissionCodes.Count)
         {
-            throw new BusinessException("PermissionNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.PermissionNotFound, StatusCodes.Status404NotFound);
         }
 
         await _dbContext.TransactionAsync(async ct =>
@@ -567,7 +567,7 @@ public class PermissionManager(
     {
         if (await _dbContext.Permissions.Where(item => item.Code == dto.Code && item.Id != currentId).AnyAsync())
         {
-            throw new BusinessException("PermissionCodeExists", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.PermissionCodeExists, StatusCodes.Status400BadRequest);
         }
 
         if (dto.ParentId.HasValue)
@@ -575,12 +575,12 @@ public class PermissionManager(
             var parent = await _dbContext.Permissions.Where(item => item.Id == dto.ParentId).FirstOrDefaultAsync();
             if (parent == null)
             {
-                throw new BusinessException("PermissionParentNotFound", StatusCodes.Status404NotFound);
+                throw new BusinessException(Localizer.PermissionParentNotFound, StatusCodes.Status404NotFound);
             }
 
             if (currentId.HasValue && parent.Id == currentId.Value)
             {
-                throw new BusinessException("PermissionParentInvalid", StatusCodes.Status400BadRequest);
+                throw new BusinessException(Localizer.PermissionParentInvalid, StatusCodes.Status400BadRequest);
             }
         }
 
@@ -708,7 +708,7 @@ public class PermissionManager(
         {
             if (node.Type == PermissionType.Business)
             {
-                throw new BusinessException("ClientMenuSyncDoesNotSupportBusinessPermission", StatusCodes.Status400BadRequest);
+                throw new BusinessException(Localizer.ClientMenuSyncDoesNotSupportBusinessPermission, StatusCodes.Status400BadRequest);
             }
 
             ValidateSyncTree(node.Children);

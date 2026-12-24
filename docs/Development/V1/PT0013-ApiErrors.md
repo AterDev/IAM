@@ -21,3 +21,10 @@ API 验证使用隔离的无数据库连接环境，未操作真实用户或租�
 - dotnet build src/Services/ApiService --no-restore 通过，0 警告 0 错误。dotnet publish src/Services/ApiService -c Release -r win-x64 --no-restore 通过，HybridCache 仍有 IL2026、IL3053、IL2104 警告。
 - Windows 原生产物隔离运行，./scripts/TestApiErrorLanguages.ps1 -BaseUri http://127.0.0.1:52743 通过 8 种语言请求 × 7 个场景，涵盖简短和地区语言、权重、多语言回退、无请求头、400/401/404/415 及 OAuth 码。另以数据库不可用模拟签发失败，确认中英文 500 标题和详情。git diff --check 通过。
 - 未执行真实数据库业务全路径或 Linux 原生复验，跨系统编译限制同上。
+
+### SC6 业务错误详情
+- [x] 检查业务异常资源键、管理台错误提示和重复创建权限的双语响应。
+- 2026-12-24 · IAMMod 业务异常改用生成的资源键常量，Localizer 缺失文案时按语言兜底。管理台解析 Blob 和 JSON，13 个新增或编辑弹窗保留拦截器已提示的错误详情。
+- dotnet build src/Services/ApiService --no-restore 通过。对编译产物逐项核对中英文各 252 项及缺失键兜底通过。WebApp 执行 pnpm build、pnpm exec jest --runInBand 通过，16 套 50 项。
+- dotnet publish src/Services/ApiService -c Release -r win-x64 --no-restore 通过，保留 HybridCache IL2026、IL3053、IL2104 警告。隔离 PostgreSQL 配合测试管理员环境变量 IAM_TEST_ACCESS_TOKEN，执行 ./scripts/TestApiErrorLanguages.ps1 -BaseUri http://127.0.0.1:55484 -TestDuplicatePermission，8 种语言请求各 8 项通过。该开关仅用于隔离测试库。
+- 修改前后的本机原生产物均返回重复权限编码文案，未复现现场键名。未验证现场部署、Linux AOT 和浏览器端到端交互。最后一处授权策略字面量改为等值常量后已复验构建。

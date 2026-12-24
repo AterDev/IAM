@@ -95,6 +95,9 @@ export class ResourceEditComponent implements OnInit {
       },
       error: (error) => {
         this.isSubmitting = false;
+        if (error?.handledByInterceptor) {
+          return;
+        }
         const errorMsg = error?.error?.message || this.translate.instant(this.i18n.iam.error.updateResourceFailed);
         this.snackBar.open(errorMsg, this.translate.instant(this.i18n.iam.common.close), { duration: 3000 });
       }

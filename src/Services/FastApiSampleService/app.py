@@ -216,9 +216,13 @@ async def auth_callback(request: Request) -> RedirectResponse:
         logger.warning("OIDC callback failed: %s", type(exc).__name__)
         return RedirectResponse(url="/?error=oidc_callback_failed", status_code=303)
 
+    roles = userinfo.get("roles")
+    if not isinstance(roles, list) or not all(isinstance(role, str) for role in roles):
+        roles = []
+
     session_id = secrets.token_urlsafe(32)
     _sessions[session_id] = {
-        "userinfo": dict(userinfo),
+        "userinfo": {**userinfo, "roles": roles},
         "token": token,
         "csrf_token": secrets.token_urlsafe(32),
         "expires_at": time.time() + 3600,
@@ -245,6 +249,7 @@ async def protected_api(request: Request) -> JSONResponse:
     user = session["userinfo"]
     return JSONResponse({
         "service": "FastAPI + Jinja2",
+        "roles": user["roles"],
         "message": "受保护的 Python 服务数据",
         "user": user.get("preferred_username") or user.get("email") or user.get("sub"),
     })

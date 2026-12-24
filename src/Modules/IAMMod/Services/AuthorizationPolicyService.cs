@@ -16,7 +16,7 @@ public sealed class AuthorizationPolicyService(DefaultDbContext db, AuditLogMana
     public async Task<AuthorizationPolicyDetailDto> ResolveAsync(Guid? clientId)
         => clientId.HasValue
             ? (await ReadAsync(clientId))?.Effective
-                ?? throw new BusinessException("ClientNotFound", StatusCodes.Status404NotFound)
+                ?? throw new BusinessException(Localizer.ClientNotFound, StatusCodes.Status404NotFound)
             : await DefaultsAsync();
 
     public async Task<AuthorizationPolicyItemDto?> ReadAsync(Guid? clientId)
@@ -101,7 +101,7 @@ public sealed class AuthorizationPolicyService(DefaultDbContext db, AuditLogMana
         }
         var row = await db.AuthorizationPolicyDefaults.Where(x => x.Id == DefaultsId).FirstOrDefaultAsync()
             ?? throw new BusinessException(
-                "AuthorizationPolicyDefaultsMissing",
+                Localizer.AuthorizationPolicyDefaultsMissing,
                 StatusCodes.Status500InternalServerError);
         return _defaults = new()
         {

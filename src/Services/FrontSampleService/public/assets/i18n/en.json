@@ -70,6 +70,7 @@
     "name": "Name",
     "email": "Email",
     "userId": "User ID",
+    "roles": "Roles",
     "viewClaims": "View user claims",
     "apiTestTitle": "API Test",
     "apiTestSubtitle": "Angular calls the ASP.NET Core API with an access token.",

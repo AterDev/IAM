@@ -73,6 +73,7 @@ export const I18N_KEYS = {
     "name": "protected.name",
     "email": "protected.email",
     "userId": "protected.userId",
+    "roles": "protected.roles",
     "viewClaims": "protected.viewClaims",
     "apiTestTitle": "protected.apiTestTitle",
     "apiTestSubtitle": "protected.apiTestSubtitle",

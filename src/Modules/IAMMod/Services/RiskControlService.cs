@@ -160,31 +160,4 @@ public class RiskControlService(
         var normalizedClientId = string.IsNullOrWhiteSpace(clientId) ? "anonymous" : clientId.Trim();
         return $"risk:device:poll:{normalizedClientId}:{deviceCode.Trim()}";
     }
-
-    private sealed class SlidingWindowCounter
-    {
-        public DateTimeOffset WindowStartedAt { get; set; }
-
-        public int Count { get; set; }
-    }
 }
-
-/// <summary>
-/// Login anomaly evaluation result.
-/// </summary>
-public sealed record LoginRiskAssessment(
-    bool HasKnownIp,
-    bool HasKnownUserAgent,
-    bool RequiresStepUp,
-    string? LastKnownIpAddress,
-    string? LastKnownUserAgent);
-
-/// <summary>
-/// Failed-login sliding window counters.
-/// </summary>
-public sealed record LoginFailureTrackingResult(int UserFailureCount, int IpFailureCount);
-
-/// <summary>
-/// Device-code polling risk evaluation result.
-/// </summary>
-public sealed record DevicePollingAssessment(int AttemptCount, bool IsBlocked, DateTimeOffset? BlockedUntil);

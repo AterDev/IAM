@@ -66,12 +66,15 @@ export class RoleAddComponent implements OnInit {
         },
         error: (error) => {
           console.error('Failed to create role:', error);
+          this.isSubmitting = false;
+          if (error?.handledByInterceptor) {
+            return;
+          }
           this.snackBar.open(
             this.translate.instant(this.i18n.iam.error.createRoleFailed),
             this.translate.instant(this.i18n.iam.common.close),
             { duration: 3000 }
           );
-          this.isSubmitting = false;
         }
       });
     }

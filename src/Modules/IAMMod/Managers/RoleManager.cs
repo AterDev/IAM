@@ -83,7 +83,7 @@ public class RoleManager(
         // Check if role name already exists
         if (await _dbSet.Where(q => q.NormalizedName == normalizedName).AnyAsync())
         {
-            throw new BusinessException("RoleNameExists", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.RoleNameExists, StatusCodes.Status400BadRequest);
         }
 
         var entity = new Role { Name = dto.Name, Description = dto.Description };
@@ -105,7 +105,7 @@ public class RoleManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("RoleNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.RoleNotFound, StatusCodes.Status404NotFound);
         }
 
         // Check if name already exists (if changing)
@@ -114,7 +114,7 @@ public class RoleManager(
             var normalizedName = dto.Name.ToUpperInvariant();
             if (await _dbSet.Where(q => q.NormalizedName == normalizedName && q.Id != id).AnyAsync())
             {
-                throw new BusinessException("RoleNameExists", StatusCodes.Status400BadRequest);
+                throw new BusinessException(Localizer.RoleNameExists, StatusCodes.Status400BadRequest);
             }
             entity.Name = dto.Name;
             entity.NormalizedName = normalizedName;
@@ -154,13 +154,13 @@ public class RoleManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("RoleNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.RoleNotFound, StatusCodes.Status404NotFound);
         }
 
         // Check if role has users
         if (await _dbContext.UserRoles.Where(item => item.RoleId == id).AnyAsync())
         {
-            throw new BusinessException("RoleHasUsers", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.RoleHasUsers, StatusCodes.Status400BadRequest);
         }
 
         await DeleteOrUpdateAsync([id], softDelete);

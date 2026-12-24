@@ -17,7 +17,7 @@ V1 · [PD0016](../../UserStory/V1/PD0016-WebsiteSettings.md) · implemented · 4
 
 ## 2026-12-21 实现与验证
 
-- PermissionSeedCatalog 与 InitModule 为 AdminWebClient 添加 customize、website-settings。两项菜单现随标准权限目录初始化。AuthService 兼容短角色名和 ASP.NET 角色声明 URI。网站设置支持中英文、预览、图片加载失败提示、读取重试与保存。
+- PermissionSeedCatalog 与 InitModule 为 AdminWebClient 添加 customize、website-settings。两项菜单现随标准权限目录初始化。AuthService 统一读取 JWT 的 `roles` 字符串数组。网站设置支持中英文、预览、图片加载失败提示、读取重试与保存。
 - SysConfigManager 使用源生成 JSON 和分类唯一索引。SysConfigEndpoints 对管理读写使用 AdminUser 策略，匿名路由只返回公开品牌。BrowserEndpoints 复用已校验授权请求，在登录和失败回显时使用 DisplayName。
 - 早期增量迁移验证已由 TASK-004 的标准空库验证取代。未执行破坏性 Down。
 - `dotnet build src/Services/ApiService --no-restore -v:q` 通过。WSLC SDK 中执行 `dotnet publish src/Services/ApiService -c Release -r linux-x64 --self-contained true -p:PublishAot=true --no-restore -o /out/result` 通过，仍有 HybridCache IL2026、IL3053、IL2104。原生产物导出 OpenAPI，确认三个路由。

@@ -58,7 +58,7 @@
 ```
 
 - `Program.cs` 注册 `AddControllers()`。用 `AddCors` 配置默认策略，仅允许上述前端来源、所需 HTTP 方法以及 Authorization、Content-Type 请求头。
-- 用 `AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(...)` 注册认证。将 Authority 设为 Issuer，Audience 设为 API 受众，保留 HTTPS 元数据校验，设置 `MapInboundClaims = false`。通过发现文档和 JWKS 验签，校验 iss、aud 和有效期。
+- 用 `AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(...)` 注册认证。将 Authority 设为 Issuer，Audience 设为 API 受众，保留 HTTPS 元数据校验并使用 ASP.NET Core JwtBearer 的默认声明映射。默认映射会把 JWT 的 `roles` 映射为 `ClaimTypes.Role`，因此业务代码可直接使用 `User.IsInRole(...)`、`policy.RequireRole(...)`，或读取 `User.FindAll(ClaimTypes.Role)`。通过发现文档和 JWKS 验签，校验 iss、aud 和有效期。
 - 在 `OnTokenValidated` 中用命名 HttpClient 携带原 Authorization 头请求 `GET https://iam.xxx.com/connect/session-status`。禁用自动重定向与 Cookie，超时 5 秒。仅 200 放行，其他状态或请求失败调用 `context.Fail(...)`。
 - 用 `AddAuthorization` 注册 SampleApi 策略，要求已认证并检查所有 scope 声明，按空格拆分后精确匹配 sample_api。用户专用接口拒绝 `gty=client_credentials`，按业务要求追加权限检查。
 - 依次调用 `app.UseRouting()`、`app.UseCors()`、`app.UseAuthentication()`、`app.UseAuthorization()`、`app.MapControllers()`。在继承 ControllerBase 的控制器上标注 `[ApiController]`、`[Route("api/me")]` 和 `[Authorize(Policy = "SampleApi")]`，用 `[HttpGet]` 返回当前用户标识 sub 和实际权限。
@@ -157,10 +157,16 @@ IAM_POST_LOGOUT_REDIRECT_URI=https://web.xxx.com/?logged_out=1
 | `client_id`、`scope` | 发起请求的应用和获准的作用域。按空格拆分 `scope` 后逐项匹配。 |
 | `sid` | 登录会话标识，有会话时返回。设备授权流程可能没有此字段，并通过 `gty` 标明授权类型。 |
 | `name`、`email` | IAM 用户名和账号邮箱。邮箱有值时写入用户令牌。 |
-| `roles` | **角色名称字符串数组**。单个角色仍为数组，无角色为 `[]`。兼容旧客户端的角色声明未在示例中展开。 |
+| `roles` | **角色名称字符串数组**。单个角色仍为数组，无角色为 `[]`。用户令牌只使用此字段，省略 `role` 和微软角色声明 URI。 |
 | `iat`、`nbf`、`exp` | 签发、生效和过期时间，均为 Unix 时间戳，单位为秒。 |
 
-获准 `openid` 时还会签发 `id_token`。它同样包含签发方、用户 ID、用户名、角色数组和时间字段，邮箱和会话标识按实际情况返回。`aud` 为当前客户端 ID（如 `react_spa`），授权请求传入 `nonce` 时会原样返回。不要依赖 ID Token 提供 `scope`、`client_id` 或权限码。角色变更后，已签发令牌的内容保持不变，新令牌才反映最新角色。
+升级时先确认各业务 API 使用 ASP.NET Core JwtBearer 的默认声明映射。它会把令牌中的 `roles` 映射为 `ClaimTypes.Role`，应用代码无需自行读取 JWT 原始字段。可以直接使用 `User.IsInRole("Editor")` 或 `policy.RequireRole("Editor")`。默认映射也会将 `sub` 和 `email` 分别映射为 `ClaimTypes.NameIdentifier` 和 `ClaimTypes.Email`。管理台直接解析 JWT，只含旧角色声明的令牌需刷新或重新登录。客户端凭据模式没有用户角色。
+
+仓库示例中，Angular 从访问令牌读取角色，ASP.NET Core 的 `/api/protected` 从已验证的用户声明返回角色。FastAPI 从 Authlib 校验后的 ID Token 读取角色并保存在服务端会话中。
+
+令牌中的 `roles` 是角色名数组，例如 `["Editor", "Reviewer"]`。下一节 UserInfo 的同名字段是对象数组，含角色 ID、名称和标识，请分别解析。
+
+获准 `openid` 时还会签发 `id_token`。它同样包含签发方、用户 ID、用户名、`roles` 字符串数组和时间字段，邮箱和会话标识按实际情况返回。`aud` 为当前客户端 ID（如 `react_spa`），授权请求传入 `nonce` 时会原样返回。不要依赖 ID Token 提供 `scope`、`client_id` 或权限码。角色变更后，已签发令牌的内容保持不变，新令牌才反映最新角色。
 
 **为什么同一枚访问令牌能调用 IAM 接口？** 当前 IAM 签发访问令牌时，会把 `Authentication:Jwt:ValidAudiences` 配置的默认受众（默认值为 `IAM.SELF`）加入 `aud`。IAM 用同一个配置值校验受众。业务 API 仍应校验自己的资源名称，例如 `sample_api`。
 

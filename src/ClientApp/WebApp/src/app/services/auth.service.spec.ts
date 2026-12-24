@@ -2,13 +2,14 @@ import { TextEncoder } from 'node:util';
 import { AuthService } from './auth.service';
 
 describe('Admin menu roles', () => {
-  it('reads ASP.NET role URIs and short role claims', () => {
+  it('reads only the standard roles array claim', () => {
     const auth = Object.create(AuthService.prototype) as AuthService;
     const token = (claims: object) => `header.${btoa(JSON.stringify(claims))}.signature`;
-    expect(auth.getRoles(token({ 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': 'SuperAdmin' })))
-      .toEqual(['SuperAdmin']);
-    expect(auth.getRoles(token({ role: ['AdminUser', 'User'] }))).toEqual(['AdminUser', 'User']);
     expect(auth.getRoles(token({ roles: ['AdminUser', 'User'] }))).toEqual(['AdminUser', 'User']);
+    expect(auth.getRoles(token({ roles: 'AdminUser' }))).toEqual([]);
+    expect(auth.getRoles(token({ role: ['AdminUser', 'User'] }))).toEqual([]);
+    expect(auth.getRoles(token({ 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role': 'SuperAdmin' })))
+      .toEqual([]);
     expect(auth.getRoles(token({}))).toEqual([]);
   });
 });

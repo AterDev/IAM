@@ -48,7 +48,7 @@ V1 · draft · [开发计划](../../Development/V1/PT0009-Organization.md)
 
 ## 服务契约与一致性
 
-在 ApiService 的 `Endpoints/ManagementEndpoints.cs` 延续 `WebConst.AdminUser`，服务端校验操作人、目标及全部用户的可管理范围。现有模型无租户字段，不以根组织模拟租户。批量角色变更遵循单用户分配的授权和审计规则。
+在 ApiService 的 `Endpoints/OrganizationsEndpoints.cs` 延续 `WebConst.AdminUser`，服务端校验操作人、目标及全部用户的可管理范围。现有模型无租户字段，不以根组织模拟租户。批量角色变更遵循单用户分配的授权和审计规则。
 
 | 入口 | 行为 |
 | --- | --- |

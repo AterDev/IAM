@@ -1,3 +1,3 @@
 namespace ApiSampleService;
 
-internal sealed record ProtectedMessageDto(string Message, string? RequestedBy, DateTime Timestamp);
+internal sealed record ProtectedMessageDto(string Message, string? RequestedBy, string[] Roles, DateTime Timestamp);

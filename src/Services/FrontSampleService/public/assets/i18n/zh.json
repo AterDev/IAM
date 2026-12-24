@@ -70,6 +70,7 @@
     "name": "姓名",
     "email": "邮箱",
     "userId": "用户 ID",
+    "roles": "角色",
     "viewClaims": "查看用户声明",
     "apiTestTitle": "API 调用测试",
     "apiTestSubtitle": "Angular 使用访问令牌调用 ASP.NET Core API。",

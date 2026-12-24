@@ -12,11 +12,12 @@ public partial class Localizer
 
     public static string Message(string key, params object[] arguments)
     {
-        var resources = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? English : Chinese;
+        var english = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
+        var resources = english ? English : Chinese;
         var message = resources.GetString(key, CultureInfo.InvariantCulture);
         if (string.IsNullOrWhiteSpace(message))
         {
-            return key;
+            return english ? "Unable to process the request. Please try again later." : "无法处理请求，请稍后重试。";
         }
 
         return arguments.Length == 0 ? message : string.Format(CultureInfo.CurrentCulture, message, arguments);

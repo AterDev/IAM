@@ -83,13 +83,4 @@ public sealed class EnumSchemaTransformer : IOpenApiSchemaTransformer
         }
         return result;
     }
-
-    // Microsoft.OpenApi 3.x models Const as string; write the validated numeric JSON literal.
-    private sealed class NumericConstExtension(string value) : IOpenApiExtension
-    {
-        public void Write(IOpenApiWriter writer, OpenApiSpecVersion version) => writer.WriteRaw(value);
-    }
-
-    private sealed record EnumInfo(bool Flags, IReadOnlyList<EnumMember> Members);
-    private sealed record EnumMember(string Name, string Description, string Value);
 }

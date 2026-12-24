@@ -1,5 +1,8 @@
 #Requires -Version 7.0
-param([Parameter(Mandatory)][uri]$BaseUri)
+param(
+    [Parameter(Mandatory)][uri]$BaseUri,
+    [switch]$TestDuplicatePermission
+)
 
 $ErrorActionPreference = 'Stop'
 $catalogs = @{}
@@ -27,11 +30,24 @@ $cases = @(
     @{ Path='/connect/token'; Status=400; Key='IAM_OAuthUnsupportedGrantType'; Body='grant_type=unknown'; Type='application/x-www-form-urlencoded'; Code='unsupported_grant_type' }
     @{ Path='/Account/Login?ad=invalid'; Status=404; Key='BrowserDomainLoginInvalid'; Html=$true }
 )
+# Only run the POST regression against an isolated test database.
+if ($TestDuplicatePermission) {
+    if (!$env:IAM_TEST_ACCESS_TOKEN) { throw 'Set IAM_TEST_ACCESS_TOKEN to a test administrator token.' }
+    $authorization = "Bearer $env:IAM_TEST_ACCESS_TOKEN"
+    $permissions = Invoke-RestMethod -Uri ([uri]::new($BaseUri, '/api/Permissions/user-permissions')) -Headers @{ Authorization=$authorization }
+    $code = $permissions[0].code
+    if (!$code) { throw 'No existing permission code available.' }
+    $cases += @{
+        Path='/api/Permissions'; Status=400; Key='PermissionCodeExists'; Authenticated=$true
+        Body=(@{ code=$code; name='Duplicate'; type=1 } | ConvertTo-Json); Type='application/json'
+    }
+}
 foreach ($language in 'zh-CN', 'en-US', 'en', 'zh-TW', 'en-GB', 'zh;q=0.3,en;q=0.9', 'fr', '') {
     $culture = if ($language -match '^en|en;q=0.9') { 'en-US' } else { 'zh-CN' }
     foreach ($case in $cases) {
         $request = @{ Uri=[uri]::new($BaseUri, $case.Path); Headers=@{}; SkipHttpErrorCheck=$true; TimeoutSec=10 }
         if ($language) { $request.Headers['Accept-Language'] = $language }
+        if ($case.Authenticated) { $request.Headers.Authorization = $authorization }
         if ($case.Body) {
             $request.Method = 'POST'
             $request.Body = $case.Body

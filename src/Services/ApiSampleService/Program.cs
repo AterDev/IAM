@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using ApiSampleService;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -33,7 +34,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     {
         options.Authority = issuer;
         options.RequireHttpsMetadata = true;
-        options.MapInboundClaims = false;
         // JWT signature validation alone cannot detect an IAM session that has ended.
         options.Events = new JwtBearerEvents
         {
@@ -67,7 +67,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
             NameClaimType = "name",
-            RoleClaimType = "role",
             ClockSkew = TimeSpan.FromMinutes(1),
         };
     });
@@ -93,7 +92,9 @@ app.MapGet("/api/public", () => TypedResults.Ok(
     new SampleMessageDto("这是一个公开端点，无需认证", DateTime.UtcNow)));
 app.MapGet("/api/protected", (HttpContext context) => TypedResults.Ok(
     new ProtectedMessageDto("这是一个受保护端点，需要有效的 JWT 令牌",
-        context.User.FindFirst("sub")?.Value, DateTime.UtcNow)))
+        context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+        context.User.FindAll(ClaimTypes.Role).Select(claim => claim.Value).ToArray(),
+        DateTime.UtcNow)))
     .RequireAuthorization("SampleApi");
 WeatherForecastEndpoints.MapEndpoints(app);
 

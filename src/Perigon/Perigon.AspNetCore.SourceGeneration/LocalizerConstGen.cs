@@ -131,49 +131,4 @@ public class LocalizerConstGen : IIncrementalGenerator
             _ => "Share",
         };
     }
-
-    #region 数据结构
-
-    private readonly struct ResxData(string className, ImmutableArray<string> keys) : IEquatable<ResxData>
-    {
-        public string ClassName { get; } = className;
-        public ImmutableArray<string> Keys { get; } = keys;
-
-        public bool Equals(ResxData other)
-        {
-            return ClassName == other.ClassName && Keys.SequenceEqual(other.Keys);
-        }
-
-        public override bool Equals(object obj) => obj is ResxData other && Equals(other);
-
-        public override int GetHashCode()
-        {
-            var hash = ClassName?.GetHashCode() ?? 0;
-            foreach (var key in Keys)
-            {
-                hash = (hash * 31) + (key?.GetHashCode() ?? 0);
-            }
-            return hash;
-        }
-    }
-
-    private readonly struct ClassInfo(string className, string ns) : IEquatable<ClassInfo>
-    {
-        public string ClassName { get; } = className;
-        public string Namespace { get; } = ns;
-
-        public bool Equals(ClassInfo other)
-        {
-            return ClassName == other.ClassName && Namespace == other.Namespace;
-        }
-
-        public override bool Equals(object obj) => obj is ClassInfo other && Equals(other);
-
-        public override int GetHashCode()
-        {
-            return ((ClassName?.GetHashCode() ?? 0) * 31) + (Namespace?.GetHashCode() ?? 0);
-        }
-    }
-
-    #endregion
 }

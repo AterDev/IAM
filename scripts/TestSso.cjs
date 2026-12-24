@@ -31,8 +31,15 @@ async function loginAngular(page, expectPassword) {
       !form.get('code_verifier') || form.has('client_secret') || response.request().headers().authorization) {
     throw Error('Unexpected Angular PKCE exchange');
   }
-  const token = (await response.json()).access_token;
-  if (!token) throw Error('Missing access token');
+  const { access_token: token, id_token: idToken } = await response.json();
+  for (const jwt of [token, idToken]) {
+    if (!jwt) throw Error('Missing access token or ID token');
+    const claims = JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString('utf8'));
+    if (!Array.isArray(claims.roles) || !claims.roles.every(role => typeof role === 'string') ||
+        'role' in claims || 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role' in claims) {
+      throw Error('Expected only a roles string array for user roles');
+    }
+  }
   return { token };
 }
 async function api(request, token) {

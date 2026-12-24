@@ -177,16 +177,10 @@ export class AuthService {
       return [];
     }
 
-    const value = claims['roles'] ?? claims['role'] ?? claims['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
-    if (typeof value === 'string' && value.trim().length > 0) {
-      return [value];
-    }
-
-    if (Array.isArray(value)) {
-      return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
-    }
-
-    return [];
+    const value = claims['roles'];
+    return Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      : [];
   }
 
   private readJwtPayload(token: string): Record<string, unknown> | null {

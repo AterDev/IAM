@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Perigon.AspNetCore.Constants;
 
 namespace Perigon.AspNetCore.Services;
 
@@ -28,18 +29,11 @@ public class JwtService(IOptions<JwtOption> options)
     /// <returns>JWT token string</returns>
     public string GetToken(IEnumerable<Claim> claims, int expiresIn = 3600)
     {
-        SymmetricSecurityKey signingKey = new(Encoding.UTF8.GetBytes(Sign));
-        SigningCredentials signingCredentials = new(signingKey, SecurityAlgorithms.HmacSha256);
-        JwtSecurityToken jwt = new(
-            Issuer,
-            Audience,
-            claims,
-            expires: DateTime.UtcNow.AddSeconds(expiresIn),
-            signingCredentials: signingCredentials
-        );
-        var encodedJwt = new JwtSecurityTokenHandler().WriteToken(jwt);
-        return encodedJwt;
+        return CreateSignedToken(claims, CreateSigningCredentials(), expiresIn, null);
     }
+
+    private SigningCredentials CreateSigningCredentials() =>
+        new(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Sign)), SecurityAlgorithms.HmacSha256);
 
     /// <summary>
     /// 使用外部签名凭据生成 JWT，供 IAM 的 RSA 签名密钥链路使用。
@@ -58,7 +52,7 @@ public class JwtService(IOptions<JwtOption> options)
         );
         if (roles is not null)
         {
-            jwt.Payload["roles"] = roles;
+            jwt.Payload[CustomClaimTypes.Roles] = roles;
         }
         return new JwtSecurityTokenHandler().WriteToken(jwt);
     }
@@ -69,10 +63,6 @@ public class JwtService(IOptions<JwtOption> options)
     public string GetToken(SigningCredentials signingCredentials, string id, string[] roles)
     {
         List<Claim> claims = [new Claim(ClaimTypes.NameIdentifier, id)];
-        foreach (var role in roles)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, role));
-        }
         if (Claims != null && Claims.Count != 0)
         {
             claims.AddRange(Claims);
@@ -86,22 +76,8 @@ public class JwtService(IOptions<JwtOption> options)
     /// <param name="id"></param>
     /// <param name="roles">角色</param>
     /// <returns></returns>
-    public string GetToken(string id, string[] roles)
-    {
-        List<Claim> claims = [new Claim(ClaimTypes.NameIdentifier, id)];
-        if (roles.Length != 0)
-        {
-            foreach (var role in roles)
-            {
-                claims.Add(new Claim(ClaimTypes.Role, role));
-            }
-        }
-        if (Claims != null && Claims.Count != 0)
-        {
-            claims.AddRange(Claims);
-        }
-        return GetToken(claims, ExpiredSecond);
-    }
+    public string GetToken(string id, string[] roles) =>
+        GetToken(CreateSigningCredentials(), id, roles);
 
     /// <summary>
     /// refresh token

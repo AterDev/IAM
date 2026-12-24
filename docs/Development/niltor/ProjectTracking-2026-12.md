@@ -87,3 +87,11 @@
 2026-12-22 · PT0018 TASK-005 · done 5/5。usage.md 第 5 章补充 JWT、UserInfo、应用权限对接示例。校对契约及 JSON 样例，仅文档，无 AOT 影响。
 
 2026-12-22 · PT0015、PT0016、PT0018 提交复核。ApiService 构建、管理台和 Angular 示例生产构建、Jest 15 套 48 项与 TestSso.cjs 语法检查通过。隔离 PostgreSQL 18 验证 IAM.SELF 受众、撤销会话后三接口 401 和网站设置读写。补充 usage.md，无新增 AOT 影响。
+
+2026-12-23 · PT0018 TASK-006 · done 6/6。统一用户令牌 roles 数组及校验，修正直登缺失签发方。ASP.NET Core JwtBearer 恢复默认声明映射，UserContext 通过 ClaimTypes.Role 读取角色。同步管理台、ASP.NET Core、Angular、FastAPI 示例和 usage.md。两项 Windows Native AOT 发布、两项前端构建、Jest 48 项、FastAPI 模拟 5 项、隔离 PostgreSQL 授权及刷新联调通过。未执行完整 SSO 和 Linux 发布。
+
+2026-12-23 · PT0018 TASK-006 默认声明映射复验通过。UserContext 仅消费 ClaimTypes.Role，示例使用 ClaimTypes.NameIdentifier。两项 win-x64 发布、JwtBearer 映射和隔离数据库授权测试通过。
+
+2026-12-24 · PT0013 SC6 业务异常资源键和管理台重复提示修复。双语资源核对、后端构建、win-x64 AOT 隔离接口 64 项、前端构建及 Jest 50 项通过。现场返回键名未在本机复现。
+
+2026-12-24 · PT0003 拆分 25 个多类型文件，Roslyn 全仓复查通过。19 组终结点注册不变，解决方案、源生成器、win-x64 AOT 发布及隔离接口验证通过。

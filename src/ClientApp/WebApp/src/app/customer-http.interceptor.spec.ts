@@ -46,9 +46,20 @@ describe('CustomerHttpInterceptor', () => {
     [404, null, '未找到请求的资源，请刷新后重试。'],
   ] as const)('displays the response for %i', async (status, error, detail) => {
     const interceptor = TestBed.inject(CustomerHttpInterceptor);
-    await expect(firstValueFrom(interceptor.handleError(new HttpErrorResponse({ status, error }))))
-      .rejects.toEqual({ status, detail });
+      await expect(firstValueFrom(interceptor.handleError(new HttpErrorResponse({ status, error }))))
+        .rejects.toEqual({ status, detail, handledByInterceptor: true });
     expect(open).toHaveBeenCalledWith(detail, '了解', expect.anything());
+  });
+
+  it('parses a problem-details Blob and displays its Detail field', async () => {
+    const interceptor = TestBed.inject(CustomerHttpInterceptor);
+    const blob = new Blob([
+      JSON.stringify({ Title: 'error', Detail: '权限编码已被使用，请更换编码。', Status: 400 }),
+    ], { type: 'application/problem+json' });
+
+    await expect(firstValueFrom(interceptor.handleError(new HttpErrorResponse({ status: 400, error: blob }))))
+      .rejects.toEqual({ status: 400, detail: '权限编码已被使用，请更换编码。', handledByInterceptor: true });
+    expect(open).toHaveBeenCalledWith('权限编码已被使用，请更换编码。', '了解', expect.anything());
   });
 
   it('keeps the retry failure instead of the original 401', async () => {
@@ -57,7 +68,7 @@ describe('CustomerHttpInterceptor', () => {
       .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 401 })))
       .mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 403, error: { detail: 'Denied' } })));
     await expect(firstValueFrom(interceptor.intercept(new HttpRequest('GET', '/api'), { handle })))
-      .rejects.toEqual({ status: 403, detail: 'Denied' });
+      .rejects.toEqual({ status: 403, detail: 'Denied', handledByInterceptor: true });
     expect(open).toHaveBeenCalledTimes(1);
   });
 });

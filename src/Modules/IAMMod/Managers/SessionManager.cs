@@ -134,7 +134,7 @@ public class SessionManager(
         var session = await FindAsync(id);
         if (session == null)
         {
-            throw new BusinessException("SessionNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.SessionNotFound, StatusCodes.Status404NotFound);
         }
 
         session.IsActive = false;

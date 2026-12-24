@@ -311,11 +311,6 @@ public class TokenManager(
         }
     }
 
-    private static IEnumerable<Claim> BuildRoleClaims(IEnumerable<string> roles)
-    {
-        return roles.Select(role => new Claim(ClaimTypes.Role, role));
-    }
-
     private async Task<User?> GetUserWithRolesAsync(string? subjectId)
     {
         if (string.IsNullOrWhiteSpace(subjectId) || !Guid.TryParse(subjectId, out var userId))
@@ -594,8 +589,6 @@ public class TokenManager(
 
         claims.AddRange(BuildStandardUserClaims(user));
 
-        claims.AddRange(BuildRoleClaims(roles));
-
         claims.AddRange(BuildAudienceClaims(client));
 
         if (!string.IsNullOrEmpty(scope))
@@ -694,8 +687,6 @@ public class TokenManager(
         if (HasScope(scope, Scopes.OpenId))
         {
             var idClaims = new List<Claim>(BuildStandardUserClaims(user));
-
-            idClaims.AddRange(BuildRoleClaims(roles));
 
             idClaims.Add(new Claim(JwtRegisteredClaimNames.Aud, client.ClientId));
 

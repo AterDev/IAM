@@ -7,6 +7,7 @@
           <mat-list-item>{{ i18n.protected.name | translate }}: {{ userData()?.['name'] || userData()?.['preferred_username'] || (i18n.common.notAvailable | translate) }}</mat-list-item>
           <mat-list-item>{{ i18n.protected.email | translate }}: {{ userData()?.['email'] || (i18n.common.notAvailable | translate) }}</mat-list-item>
           <mat-list-item>{{ i18n.protected.userId | translate }}: <code>{{ userData()?.['sub'] || (i18n.common.notAvailable | translate) }}</code></mat-list-item>
+          <mat-list-item>{{ i18n.protected.roles | translate }}: {{ rolesLabel() }}</mat-list-item>
         </mat-list>
         <mat-expansion-panel class="mt-2">
           <mat-expansion-panel-header>

@@ -8,9 +8,11 @@
 - REQ-004 / SC-004 GET /connect/permissions 仅查询当前用户，按 clientId 返回 menus、buttons、business 三类去重权限码。无权限返回空数组，无应用归属的权限不跨应用分发。保留管理台原扁平契约。匿名及客户端凭据不能读取用户授权。
 - 复用现有关系，不新增数据库列。通过静态 DTO 和 JSON 源生成支持 Native AOT。
 
+- REQ-006 / SC-006 用户访问令牌和 ID Token 仅含一份角色名数组。空角色和单角色仍为数组。管理台直登与 OAuth 共用签发服务和签发方配置。管理员角色在数组中任意位置均有效，普通用户不能访问管理员接口。
+
 ## 调用示例
 
-用户访问令牌中的 roles 示例为 ["Editor"]。旧角色声明继续保留。已有令牌中的角色在重新签发后更新。UserInfo 和权限接口读取数据库当前关系。
+用户访问令牌和 ID Token 中只使用 roles 字符串数组，例如 ["Editor"]。ASP.NET Core JWT Bearer 消费端使用默认声明映射，将 `roles` 映射为 `ClaimTypes.Role`，业务代码通过标准角色声明和授权 API 读取角色。已有令牌中的角色在重新签发后更新。UserInfo 和权限接口读取数据库当前关系。
 
 ```json
 [{"clientId":"AdminWebClient","menus":["users"],"buttons":["users.edit"],"business":[]}]

@@ -8,6 +8,12 @@ import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from './services/auth.service';
 
+export interface InterceptorError {
+  detail: string;
+  status: number;
+  handledByInterceptor: true;
+}
+
 @Injectable()
 export class CustomerHttpInterceptor implements HttpInterceptor {
   private snb = inject(MatSnackBar);
@@ -73,7 +79,7 @@ export class CustomerHttpInterceptor implements HttpInterceptor {
 
   handleError(error: HttpErrorResponse) {
     if (error.error instanceof Blob) {
-      return from(error.error.text()).pipe(
+      return this.readBlob(error.error).pipe(
         switchMap((text: string) => {
           let errorBody = error.error;
           try {
@@ -93,6 +99,23 @@ export class CustomerHttpInterceptor implements HttpInterceptor {
     }
     return this.showError(error);
   }
+
+  private readBlob(blob: Blob): Observable<string> {
+    if (typeof blob.text === 'function') {
+      return from(blob.text());
+    }
+
+    return new Observable<string>((subscriber) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        subscriber.next(typeof reader.result === 'string' ? reader.result : '');
+        subscriber.complete();
+      };
+      reader.onerror = () => subscriber.error(reader.error);
+      reader.readAsText(blob);
+    });
+  }
+
   showError(error: HttpErrorResponse) {
     const { status, error: body } = error;
     const message = [body?.detail, body?.Detail, body?.error_description, body?.errorDescription,
@@ -110,7 +133,10 @@ export class CustomerHttpInterceptor implements HttpInterceptor {
       detail += (this.english ? ' Trace ID ' : ' 追踪标识 ') + traceId;
     }
     this.snb.open(detail, this.english ? 'OK' : '了解', { duration: 10000 });
-    return throwError(() => ({ detail, status }));
+    // The interceptor already showed this message. Consumers can use the marker
+    // to reset local state without opening a second, generic snackbar.
+    const result: InterceptorError = { detail, status, handledByInterceptor: true };
+    return throwError(() => result);
   }
 
   private fallbackMessage(status: number): string {

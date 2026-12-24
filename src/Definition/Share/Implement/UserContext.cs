@@ -48,17 +48,14 @@ public class UserContext : IUserContext
             ?? principal?.FindFirstValue(JwtRegisteredClaimNames.Name);
         Email = principal?.FindFirstValue(ClaimTypes.Email)
             ?? principal?.FindFirstValue(JwtRegisteredClaimNames.Email);
-        CurrentRole = principal?.FindFirstValue(ClaimTypes.Role);
-        Roles = principal?.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
+        Roles = principal?.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList() ?? [];
+        CurrentRole = Roles.FirstOrDefault();
         RoleIds = principal?.FindAll(CustomClaimTypes.RoleId)
             .Select(claim => Guid.TryParse(claim.Value, out var roleId) ? roleId : Guid.Empty)
             .Where(roleId => roleId != Guid.Empty)
             .ToArray() ?? [];
 
-        if (Roles != null)
-        {
-            IsAdmin = Roles.Any(r => r.Equals(WebConst.AdminUser) || r.Equals(WebConst.SuperAdmin));
-        }
+        IsAdmin = Roles.Contains(WebConst.AdminUser) || Roles.Contains(WebConst.SuperAdmin);
     }
 
     /// <summary>

@@ -38,11 +38,11 @@ public class UserManager(
         if (account.UserName.Length > 256 || account.DisplayName?.Length > 256 || account.Description?.Length > 4000
             || account.Position?.Length > 256 || account.OrganizationalUnits?.Any(name => name.Length > 256) == true)
         {
-            throw new BusinessException("ActiveDirectoryAttributeTooLong", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.ActiveDirectoryAttributeTooLong, StatusCodes.Status400BadRequest);
         }
         if (normalizedDomainId.Length == 0 || account.ObjectGuid == Guid.Empty)
         {
-            throw new BusinessException("InvalidActiveDirectoryIdentity", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.InvalidActiveDirectoryIdentity, StatusCodes.Status400BadRequest);
         }
 
         var providerKey = Convert.ToHexString(SHA256.HashData(
@@ -85,18 +85,18 @@ public class UserManager(
         {
             if (existingLogin.IsDeleted)
             {
-                throw new BusinessException("ActiveDirectoryIdentityUnavailable", StatusCodes.Status409Conflict);
+                throw new BusinessException(Localizer.ActiveDirectoryIdentityUnavailable, StatusCodes.Status409Conflict);
             }
             var boundUser = await _dbContext.Users
                 .Where(q => !q.IsDeleted && q.Id == existingLogin.UserId)
                 .FirstOrDefaultAsync(cancellationToken);
             if (boundUser is null)
             {
-                throw new BusinessException("ActiveDirectoryIdentityUnavailable", StatusCodes.Status409Conflict);
+                throw new BusinessException(Localizer.ActiveDirectoryIdentityUnavailable, StatusCodes.Status409Conflict);
             }
             if (IsUserLocked(boundUser))
             {
-                throw new BusinessException("UserLocked", StatusCodes.Status403Forbidden);
+                throw new BusinessException(Localizer.UserLocked, StatusCodes.Status403Forbidden);
             }
 
             var effectiveDisplay = account.DisplayName ?? boundUser.DisplayName;
@@ -115,7 +115,7 @@ public class UserManager(
                     .FirstOrDefaultAsync(cancellationToken);
                 if (conflictingUser is not null)
                 {
-                    throw new BusinessException("ActiveDirectoryUserNameExists", StatusCodes.Status409Conflict);
+                    throw new BusinessException(Localizer.ActiveDirectoryUserNameExists, StatusCodes.Status409Conflict);
                 }
                 boundUser.AdDomainId = normalizedDomainId;
                 boundUser.AdUserName = account.SamAccountName;
@@ -148,17 +148,17 @@ public class UserManager(
             .FirstOrDefaultAsync(cancellationToken);
         if (existingName is not null)
         {
-            throw new BusinessException("ActiveDirectoryUserNameExists", StatusCodes.Status409Conflict);
+            throw new BusinessException(Localizer.ActiveDirectoryUserNameExists, StatusCodes.Status409Conflict);
         }
 
         var normalizedEmail = account.Email?.ToUpperInvariant();
         if (normalizedEmail is null)
         {
-            throw new BusinessException("ActiveDirectoryEmailRequired", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.ActiveDirectoryEmailRequired, StatusCodes.Status400BadRequest);
         }
         if (await _dbSet.AnyAsync(q => !q.IsDeleted && q.NormalizedEmail == normalizedEmail, cancellationToken))
         {
-            throw new BusinessException("EmailExists", StatusCodes.Status409Conflict);
+            throw new BusinessException(Localizer.EmailExists, StatusCodes.Status409Conflict);
         }
 
         var user = new User
@@ -381,7 +381,7 @@ public class UserManager(
         // Check if email already exists
         if (await _dbSet.Where(q => q.NormalizedEmail == normalizedEmail).AnyAsync())
         {
-            throw new BusinessException("EmailExists", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.EmailExists, StatusCodes.Status400BadRequest);
         }
 
         var entity = new User
@@ -663,7 +663,7 @@ public class UserManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.UserNotFound, StatusCodes.Status404NotFound);
         }
 
         // Check if email already exists (if changing)
@@ -681,7 +681,7 @@ public class UserManager(
             if (!string.Equals(updatedNormalizedEmail, entity.NormalizedEmail, StringComparison.Ordinal)
                 && await _dbSet.Where(q => q.NormalizedEmail == updatedNormalizedEmail && q.Id != id).AnyAsync())
             {
-                throw new BusinessException("EmailExists", StatusCodes.Status400BadRequest);
+                throw new BusinessException(Localizer.EmailExists, StatusCodes.Status400BadRequest);
             }
 
             email = updatedEmail;
@@ -750,7 +750,7 @@ public class UserManager(
         var deleted = await DeleteOrUpdateAsync([id], softDelete);
         if (deleted == 0)
         {
-            throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.UserNotFound, StatusCodes.Status404NotFound);
         }
         return true;
     }
@@ -766,7 +766,7 @@ public class UserManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.UserNotFound, StatusCodes.Status404NotFound);
         }
 
         entity.LockoutEnd = lockoutEnd;
@@ -802,11 +802,11 @@ public class UserManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.UserNotFound, StatusCodes.Status404NotFound);
         }
         if (entity.AdDomainId is not null)
         {
-            throw new BusinessException("ActiveDirectoryPasswordManagedExternally", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.ActiveDirectoryPasswordManagedExternally, StatusCodes.Status400BadRequest);
         }
 
         var salt = HashCrypto.BuildSalt();
@@ -838,11 +838,11 @@ public class UserManager(
         var entity = await FindAsync(id);
         if (entity == null)
         {
-            throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.UserNotFound, StatusCodes.Status404NotFound);
         }
         if (entity.AdDomainId is not null)
         {
-            throw new BusinessException("ActiveDirectoryPasswordManagedExternally", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.ActiveDirectoryPasswordManagedExternally, StatusCodes.Status400BadRequest);
         }
 
         if (string.IsNullOrWhiteSpace(entity.PasswordHash)
@@ -957,7 +957,7 @@ public class UserManager(
         }
         if (user.AdDomainId is not null)
         {
-            throw new BusinessException("ActiveDirectoryPasswordManagedExternally", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.ActiveDirectoryPasswordManagedExternally, StatusCodes.Status400BadRequest);
         }
 
         var entity = await _dbContext.UserTokens
@@ -1045,7 +1045,7 @@ public class UserManager(
         var user = await FindAsync(userId);
         if (user == null)
         {
-            throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.UserNotFound, StatusCodes.Status404NotFound);
         }
         return await ExecuteInTransactionAsync(() => ReplaceUserRolesAsync(userId, roleIds, ipAddress, userAgent));
     }
@@ -1086,7 +1086,7 @@ public class UserManager(
     {
         if (roleIds.Length > 0 && await _dbContext.Roles.Where(item => Enumerable.Contains(roleIds, item.Id)).CountAsync() != roleIds.Length)
         {
-            throw new BusinessException("RoleNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.RoleNotFound, StatusCodes.Status404NotFound);
         }
     }
 
@@ -1099,7 +1099,7 @@ public class UserManager(
     {
         if (userIds is not { Count: > 0 } || roleIds is not { Count: > 0 })
         {
-            throw new BusinessException("UserRoleAssignmentRequired", StatusCodes.Status400BadRequest);
+            throw new BusinessException(Localizer.UserRoleAssignmentRequired, StatusCodes.Status400BadRequest);
         }
 
         var distinctUserIds = userIds.Distinct().ToArray();
@@ -1107,7 +1107,7 @@ public class UserManager(
         var users = await _dbSet.Where(item => Enumerable.Contains(distinctUserIds, item.Id)).Select(item => item.Id).ToScalarListAsync();
         if (users.Count != distinctUserIds.Length)
         {
-            throw new BusinessException("UserNotFound", StatusCodes.Status404NotFound);
+            throw new BusinessException(Localizer.UserNotFound, StatusCodes.Status404NotFound);
         }
         await ValidateRoleIdsAsync(distinctRoleIds);
 

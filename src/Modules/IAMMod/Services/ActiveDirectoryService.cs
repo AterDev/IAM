@@ -47,7 +47,7 @@ public sealed class ActiveDirectoryService(
         {
             logger.LogWarning("LDAP operation failed (TLS: {EnableTLS}): {Failure}, code {Code}",
                 options.EnableTLS, ex.GetType().Name, (ex as LdapException)?.ErrorCode);
-            throw new BusinessException("ActiveDirectoryUnavailable", StatusCodes.Status503ServiceUnavailable);
+            throw new BusinessException(Localizer.ActiveDirectoryUnavailable, StatusCodes.Status503ServiceUnavailable);
         }
 
         if (account is null || !string.Equals(name, account.SamAccountName, StringComparison.OrdinalIgnoreCase))

@@ -63,7 +63,7 @@ public class DiscoveryManager(
                 "adUserName",
                 "displayName",
                 "position",
-                "roles",
+                CustomClaimTypes.Roles,
                 "organizations",
                 "description",
                 "email",

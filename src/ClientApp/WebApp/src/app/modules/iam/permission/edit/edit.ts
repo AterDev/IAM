@@ -122,8 +122,11 @@ export class PermissionEditComponent implements OnInit {
         );
         this.dialogRef.close(result);
       },
-      error: () => {
+      error: (error) => {
         this.isSaving.set(false);
+        if (error?.handledByInterceptor) {
+          return;
+        }
         this.snackBar.open(
           this.translate.instant(this.i18n.iam.permission.saveFailed),
           this.translate.instant(this.i18n.iam.common.close),

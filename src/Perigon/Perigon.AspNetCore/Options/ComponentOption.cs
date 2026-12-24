@@ -29,25 +29,3 @@ public class ComponentOption
         get; set;
     }
 }
-
-public enum AuthType
-{
-    Jwt,
-    Cookie,
-    OAuth,
-}
-
-public enum CacheType
-{
-    Memory,
-    Redis,
-    Hybrid,
-}
-
-public enum MQType
-{
-    None,
-    Nats,
-    RabbitMQ,
-    KafKa
-}

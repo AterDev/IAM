@@ -326,15 +326,4 @@ public class HashCrypto
             throw new ArgumentException($"AES IV must be {AesIvSize} bytes.", nameof(iv));
         }
     }
-
-}
-
-/// <summary>
-/// hash type
-/// </summary>
-public enum HashType
-{
-    MD5,
-    SHA256,
-    SHA512,
 }
